@@ -7,6 +7,8 @@
 #include <QDir>
 #include <QDragEnterEvent>
 #include <QDropEvent>
+#include <QElapsedTimer>
+#include <QEvent>
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -58,6 +60,67 @@ void clearLayout(QLayout *layout) {
     }
   }
 }
+
+class WindowEffectOverlay final : public QWidget {
+  ui::ThemeRuntime *runtime = nullptr;
+  const ui::Palette *pal = nullptr;
+  const bool *japanese = nullptr;
+  QElapsedTimer clock;
+  QTimer timer;
+  bool active = false;
+
+public:
+  WindowEffectOverlay(QWidget *parent, ui::ThemeRuntime *rt,
+                      const ui::Palette *palette, const bool *ja)
+      : QWidget(parent), runtime(rt), pal(palette), japanese(ja) {
+    setObjectName("WindowEffectOverlay");
+    setAttribute(Qt::WA_TransparentForMouseEvents, true);
+    setAttribute(Qt::WA_TranslucentBackground, true);
+    setAttribute(Qt::WA_NoSystemBackground, true);
+    setFocusPolicy(Qt::NoFocus);
+    clock.start();
+    connect(&timer, &QTimer::timeout, this, [this]() {
+      if (active && isVisible())
+        update();
+    });
+    hide();
+  }
+
+  void sync(bool windowVisible) {
+    const bool want = runtime && runtime->hasWindowEffect();
+    active = want;
+    if (!want) {
+      timer.stop();
+      hide();
+      return;
+    }
+    if (parentWidget())
+      setGeometry(parentWidget()->rect());
+    show();
+    raise();
+    if (windowVisible) {
+      const int ms = runtime->windowAnimationIntervalMs();
+      if (!timer.isActive() || timer.interval() != ms)
+        timer.start(ms);
+    } else {
+      timer.stop();
+    }
+    update();
+  }
+
+protected:
+  void paintEvent(QPaintEvent *) override {
+    if (!active || !runtime || !pal || !japanese || width() < 16 ||
+        height() < 16)
+      return;
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing, true);
+    const QRectF bounds(0.0, 0.0, width(), height());
+    const double sec = clock.isValid() ? clock.elapsed() / 1000.0 : 0.0;
+    runtime->renderOverlay(p, bounds, bounds, 0.0, "window", pal->dark,
+                           *japanese, sec, false);
+  }
+};
 
 class ChevronStyle final : public QProxyStyle {
   QColor arrowColor;
@@ -238,6 +301,10 @@ SettingsWindow::SettingsWindow(std::filesystem::path configPath,
 
   rootLayout->addWidget(surface, 1);
   setCentralWidget(root);
+
+  windowEffectOverlay =
+      new WindowEffectOverlay(root, &themeRuntime, &pal, &japanese);
+  root->installEventFilter(this);
 
   auto *closeSc = new QShortcut(QKeySequence::Close, this);
   connect(closeSc, &QShortcut::activated, this, &QWidget::close);
@@ -453,11 +520,11 @@ void SettingsWindow::buildInputPage() {
     lbl->setObjectName("RowTitle");
     switchCombo = new QComboBox();
     switchCombo->setMinimumWidth(140);
+    switchCombo->addItem("CapsLock", "CapsLock");
     switchCombo->addItem("Ctrl+;", "Ctrl+;");
     switchCombo->addItem("Ctrl+J", "Ctrl+J");
-    switchCombo->addItem("None", "None");
-    switchCombo->addItem("CapsLock", "CapsLock");
     switchCombo->addItem("Alt+Shift", "Alt+Shift");
+    switchCombo->addItem("None", "None");
     connect(switchCombo, &QComboBox::currentIndexChanged, this, [this](int i) {
       if (loading || i < 0)
         return;
@@ -467,7 +534,8 @@ void SettingsWindow::buildInputPage() {
     });
     retranslators.push_back([this, lbl](bool ja) {
       lbl->setText(ui::trUi("Switch", ja));
-      switchCombo->setItemText(2, ui::trUi("NoneEffect", ja));
+      if (int idx = switchCombo->findData("None"); idx >= 0)
+        switchCombo->setItemText(idx, ui::trUi("NoneEffect", ja));
     });
     row->addWidget(lbl, 1);
     row->addWidget(switchCombo, 0, Qt::AlignVCenter);
@@ -483,9 +551,9 @@ void SettingsWindow::buildInputPage() {
     lbl->setObjectName("RowTitle");
     englishCombo = new QComboBox();
     englishCombo->setMinimumWidth(140);
+    englishCombo->addItem("Shift", "Shift");
     englishCombo->addItem("Ctrl+'", "Ctrl+'");
     englishCombo->addItem("None", "None");
-    englishCombo->addItem("Shift", "Shift");
     connect(englishCombo, &QComboBox::currentIndexChanged, this,
             [this](int i) {
               if (loading || i < 0)
@@ -496,7 +564,8 @@ void SettingsWindow::buildInputPage() {
             });
     retranslators.push_back([this, lbl](bool ja) {
       lbl->setText(ui::trUi("EnglishShortcut", ja));
-      englishCombo->setItemText(1, ui::trUi("NoneEffect", ja));
+      if (int idx = englishCombo->findData("None"); idx >= 0)
+        englishCombo->setItemText(idx, ui::trUi("NoneEffect", ja));
     });
     row->addWidget(lbl, 1);
     row->addWidget(englishCombo, 0, Qt::AlignVCenter);
@@ -2269,6 +2338,39 @@ void SettingsWindow::applyTheme() {
     sg->setPaletteColors(pal);
   if (candPreview)
     candPreview->setPaletteColors(pal);
+  syncWindowEffect();
+}
+
+void SettingsWindow::syncWindowEffect() {
+  if (!windowEffectOverlay)
+    return;
+  const bool running = isVisible() && !isMinimized();
+  static_cast<WindowEffectOverlay *>(windowEffectOverlay)->sync(running);
+}
+
+bool SettingsWindow::eventFilter(QObject *obj, QEvent *event) {
+  if (obj == centralWidget() && event->type() == QEvent::Resize &&
+      windowEffectOverlay) {
+    windowEffectOverlay->setGeometry(centralWidget()->rect());
+    windowEffectOverlay->raise();
+  }
+  return QMainWindow::eventFilter(obj, event);
+}
+
+void SettingsWindow::showEvent(QShowEvent *event) {
+  QMainWindow::showEvent(event);
+  syncWindowEffect();
+}
+
+void SettingsWindow::hideEvent(QHideEvent *event) {
+  QMainWindow::hideEvent(event);
+  syncWindowEffect();
+}
+
+void SettingsWindow::changeEvent(QEvent *event) {
+  QMainWindow::changeEvent(event);
+  if (event && event->type() == QEvent::WindowStateChange)
+    syncWindowEffect();
 }
 
 void SettingsWindow::retranslateUi() {
@@ -2280,6 +2382,8 @@ void SettingsWindow::retranslateUi() {
   sectionDesc->setText(ui::trUi(kPages[currentPageIdx].descKey, japanese));
   for (const auto &fn : retranslators)
     fn(japanese);
+  if (windowEffectOverlay && !windowEffectOverlay->isHidden())
+    windowEffectOverlay->update();
 }
 
 void SettingsWindow::updatePreviews() {

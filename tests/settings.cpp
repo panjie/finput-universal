@@ -12,6 +12,7 @@
 #include <QComboBox>
 #include <QKeyEvent>
 #include <QListWidget>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <chrono>
 #include <cstdlib>
@@ -112,8 +113,8 @@ void testRoundTripAndLegacy(const fs::path &dir) {
   check(!parsed.candidateRerank, "legacy ChineseRerank");
   check(!parsed.continuousPunctuation, "legacy JapaneseContinuousPunctuation");
   check(parsed.emoji, "null keeps default");
-  check(parsed.switchShortcut == "Ctrl+;", "invalid switchShortcut normalized");
-  check(parsed.englishShortcut == "Ctrl+'", "invalid englishShortcut normalized");
+  check(parsed.switchShortcut == "CapsLock", "invalid switchShortcut normalized");
+  check(parsed.englishShortcut == "Shift", "invalid englishShortcut normalized");
 }
 
 void testLiveEngineReload(const fs::path &dir) {
@@ -617,6 +618,91 @@ collectgarbage("collect")
 
     check(finput::ui::uninstallThemePlugin("overhang-test", themesDir, &err),
           "uninstall overhang-test theme");
+
+    // Window effect overlay: seasonal effects + theme "window" Lua layer
+    // render over SettingsWindow without capturing mouse events.
+    auto *overlay = win.findChild<QWidget *>("WindowEffectOverlay");
+    check(overlay != nullptr &&
+              overlay->testAttribute(Qt::WA_TransparentForMouseEvents),
+          "WindowEffectOverlay exists and is click-through");
+
+    finput::Settings ws = finput::loadSettings(cfg);
+    ws.theme = "Dark";
+    ws.colorScheme = "Green";
+    ws.colorSeed = 0;
+    ws.effectId = "None";
+    ws.effectSeed = 0;
+    check(finput::saveSettings(cfg, ws), "save baseline window settings");
+    win.reloadFromDisk();
+    win.selectPage(1);
+    app.processEvents();
+    check(overlay->isHidden(), "overlay hidden when no window effect active");
+    const QImage baseShot = win.grab().toImage();
+
+    ws.effectId = "Christmas";
+    check(finput::saveSettings(cfg, ws), "save Christmas window settings");
+    win.reloadFromDisk();
+    app.processEvents();
+    check(!overlay->isHidden(), "overlay visible for Christmas seasonal effect");
+    const QImage snowShot = win.grab().toImage();
+    check(snowShot != baseShot, "Christmas effect renders onto SettingsWindow");
+
+    // Theme plugin with "window" overlay layer (like Matrix code rain)
+    const auto winThemeDir = dir / "window-fx-theme-src";
+    fs::remove_all(winThemeDir);
+    fs::create_directories(winThemeDir);
+    {
+      std::ofstream out(winThemeDir / "theme.json");
+      out << R"({
+        "apiVersion": 1,
+        "id": "window-fx-test",
+        "kind": "theme",
+        "version": "1.0.0",
+        "name": { "zh": "窗口特效测试" },
+        "palettes": {
+          "dark": { "canvas": "#070D0A", "card": "#0A140E", "ink": "#C4FFD9", "accent": "#39FF88" },
+          "light": { "canvas": "#EAE6DC", "card": "#F3F0E7", "ink": "#11261B", "accent": "#136B42" }
+        },
+        "options": [
+          { "key": "rain", "type": "bool", "scope": "window", "default": false, "label": { "zh": "代码雨" } }
+        ],
+        "overlay": { "script": "overlay.lua", "layers": ["background", "window"], "enabledBy": "rain", "fps": 18 }
+      })";
+    }
+    {
+      std::ofstream out(winThemeDir / "overlay.lua");
+      out << R"(
+        function on_draw(ctx)
+          if ctx.layer == "window" then
+            ctx:fillRect(24, 24, 18, 18, 0x39FF88, 0.85)
+          end
+        end
+      )";
+    }
+    std::string winFxId;
+    check(finput::ui::installThemePackage(winThemeDir, themesDir, &winFxId, &err),
+          ("install window-fx theme: " + err).c_str());
+
+    ws.colorScheme = "window-fx-test";
+    ws.effectId = "None";
+    ws.themeOptions["window-fx-test"]["rain"] = "0";
+    check(finput::saveSettings(cfg, ws), "save window-fx off");
+    win.reloadFromDisk();
+    app.processEvents();
+    check(overlay->isHidden(), "window layer overlay hidden when option off");
+    const QImage rainOffShot = win.grab().toImage();
+
+    ws.themeOptions["window-fx-test"]["rain"] = "1";
+    check(finput::saveSettings(cfg, ws), "save window-fx on");
+    win.reloadFromDisk();
+    app.processEvents();
+    check(!overlay->isHidden(), "window layer overlay visible when option on");
+    const QImage rainOnShot = win.grab().toImage();
+    check(rainOnShot != rainOffShot,
+          "theme window-layer Lua overlay renders onto SettingsWindow");
+
+    check(finput::ui::uninstallThemePlugin("window-fx-test", themesDir, &err),
+          "uninstall window-fx-test theme");
   }
 
   // Immersive A4 editor offscreen render, preview toggle, and acknowledged Esc commit
@@ -626,6 +712,16 @@ collectgarbage("collect")
     finput::ImmersiveWindow imm(cfg, pipes[1]);
     imm.resize(1100, 820);
     imm.show();
+    app.processEvents();
+    {
+      auto *ed = imm.findChild<QPlainTextEdit *>();
+      const auto immCfg = finput::loadSettings(cfg);
+      check(ed != nullptr &&
+                ed->viewport()->font().family() ==
+                    QString::fromStdString(immCfg.immersiveFont) &&
+                ed->viewport()->font().pointSize() == immCfg.immersiveFontSize,
+            "immersive editor viewport keeps configured font after show");
+    }
     imm.setEditorText("# 标题\n这是一段沉浸式写作测试。");
     app.processEvents();
     check(imm.grab().save("immersive-editor.png"), "save immersive editor PNG");

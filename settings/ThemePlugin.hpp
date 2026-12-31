@@ -198,11 +198,13 @@ public:
   bool hasAnyOverlay() const {
     return hasLuaOverlay() || builtInEffect != SeasonalEffect::None;
   }
+  bool hasWindowEffect() const;
   double overhangHeight() const;
   bool hasShadow(bool dark) const;
   QMargins outerMargins(bool dark) const;
   bool wantsAnimation() const { return hasSurfaceShader() || hasAnyOverlay(); }
   int animationIntervalMs() const;
+  int windowAnimationIntervalMs() const;
 
   bool handlesDoubleClick(bool right) const {
     return activeTheme && activeTheme->gestureOption(right) != nullptr;

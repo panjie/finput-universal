@@ -108,7 +108,10 @@ void drawSakura(QPainter &p, const QRectF &card, bool dark, double t) {
     p.restore();
   };
 
-  int count = static_cast<int>(std::clamp(w * h / 1600.0, 10.0, 32.0));
+  const bool large = (w >= 480.0 && h >= 300.0);
+  int count = static_cast<int>(
+      large ? std::clamp(w * h / 11000.0, 24.0, 46.0)
+            : std::clamp(w * h / 1600.0, 10.0, 32.0));
   for (int i = 0; i < count; ++i) {
     double z = (i % 3) * 0.5;
     double phase = t * (0.10 + 0.05 * z) + (i + 0.5) / count;
@@ -135,9 +138,13 @@ void drawFirefly(QPainter &p, const QRectF &card, bool dark, double t) {
   if (w < 12 || h < 12)
     return;
 
+  const bool large = (w >= 480.0 && h >= 300.0);
+
   // Swaying grass tufts along bottom edge
   {
-    int tufts = static_cast<int>(std::clamp(w / 70.0, 3.0, 7.0));
+    int tufts = static_cast<int>(
+        large ? std::clamp(w / 70.0, 6.0, 14.0)
+              : std::clamp(w / 70.0, 3.0, 7.0));
     QPainterPath grass;
     for (int tuft = 0; tuft < tufts; ++tuft) {
       double tx = w * (0.07 + 0.86 * (tuft + 0.5) / tufts) +
@@ -212,7 +219,9 @@ void drawFirefly(QPainter &p, const QRectF &card, bool dark, double t) {
     p.restore();
   };
 
-  int count = static_cast<int>(std::clamp(w * h / 2200.0, 7.0, 16.0));
+  int count = static_cast<int>(
+      large ? std::clamp(w * h / 20000.0, 14.0, 26.0)
+            : std::clamp(w * h / 2200.0, 7.0, 16.0));
   for (int i = 0; i < count; ++i) {
     int base = i * 7919 + 31;
     double period = 6.0 + 4.0 * hash01(base);
@@ -275,13 +284,15 @@ void drawGinkgo(QPainter &p, const QRectF &card, bool dark, double t) {
   if (w < 16 || h < 16)
     return;
 
+  const bool large = (w >= 480.0 && h >= 300.0);
+
   // Dark-mode autumn harvest moon with drifting mist
   if (dark) {
-    double r = std::min({11.0, w * 0.08, h * 0.17});
+    double r = std::min({large ? 18.0 : 11.0, w * 0.08, h * 0.17});
     if (r >= 2.0) {
       // Position moon in the open upper-right sky clear of the right-aligned header hint.
       double cx = ox + w - (w > 220.0 ? 86.0 : 2.2 * r);
-      double cy = oy + 1.35 * r;
+      double cy = oy + (large ? 2.1 : 1.35) * r;
       auto oval = [&](double x, double y, double a, double b, uint32_t hex,
                       double op) {
         p.setPen(Qt::NoPen);
@@ -353,7 +364,9 @@ void drawGinkgo(QPainter &p, const QRectF &card, bool dark, double t) {
     p.restore();
   };
 
-  int count = static_cast<int>(std::clamp(w * h / 3400.0, 5.0, 16.0));
+  int count = static_cast<int>(
+      large ? std::clamp(w * h / 22000.0, 12.0, 26.0)
+            : std::clamp(w * h / 3400.0, 5.0, 16.0));
   for (int i = 0; i < count; ++i) {
     double z = (i % 3) * 0.5;
     double phase = t * (0.072 + 0.036 * z) + (i + 0.5) / count;
@@ -378,10 +391,12 @@ void drawChristmas(QPainter &p, const QRectF &card, qreal cornerRadius,
   if (w < 16 || h < 12)
     return;
 
+  const bool large = (w >= 480.0 && h >= 300.0);
+
   // 1. Corner frost mist & needles
   {
-    double baseRx = std::min(w * 0.34, 92.0);
-    double baseRy = std::min(h * 0.82, 64.0);
+    double baseRx = std::min(w * 0.34, large ? 150.0 : 92.0);
+    double baseRy = std::min(h * 0.82, large ? 120.0 : 64.0);
     struct Corner {
       double x, y, sx, sy, a, dx, dy;
       int needles;
@@ -413,7 +428,7 @@ void drawChristmas(QPainter &p, const QRectF &card, qreal cornerRadius,
       p.restore();
     }
 
-    double maxReach = std::min({w * 0.16, h * 0.56, 26.0});
+    double maxReach = std::min({w * 0.16, h * 0.56, large ? 42.0 : 26.0});
     if (maxReach >= 5.0) {
       uint32_t lineCol = dark ? 0xE8F5FF : 0x5C9ED9;
       uint32_t branchCol = dark ? 0xEDF7FF : 0x6BADE6;
@@ -459,7 +474,8 @@ void drawChristmas(QPainter &p, const QRectF &card, qreal cornerRadius,
 
     // Twinkling corner frost speckles
     p.setPen(Qt::NoPen);
-    for (int i = 0; i < 60; ++i) {
+    const int speckleCount = large ? 96 : 60;
+    for (int i = 0; i < speckleCount; ++i) {
       int seed = i * 31 + 701;
       double pick = hash01(seed);
       int c = pick < 0.36 ? 0 : (pick < 0.66 ? 1 : (pick < 0.88 ? 2 : 3));
@@ -520,7 +536,9 @@ void drawChristmas(QPainter &p, const QRectF &card, qreal cornerRadius,
 
   // 3. Drifting snowfall
   {
-    int count = static_cast<int>(std::clamp(w * h / 2400.0, 16.0, 36.0));
+    int count = static_cast<int>(
+        large ? std::clamp(w * h / 8000.0, 32.0, 72.0)
+              : std::clamp(w * h / 2400.0, 16.0, 36.0));
     double margin = 6.0;
     double spanW = w + margin * 2.0, spanH = h + margin * 2.0;
     uint32_t haloCol = dark ? 0xD6F0FF : 0x73B8ED;

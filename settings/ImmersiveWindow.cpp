@@ -411,10 +411,33 @@ void ImmersiveWindow::deleteDraft() {
 }
 
 void ImmersiveWindow::applyTypography() {
-  QFont f(QString::fromStdString(settings.immersiveFont),
-          std::clamp(settings.immersiveFontSize, 14, 40));
+  const QString family = QString::fromStdString(
+      settings.immersiveFont.empty() ? "Noto Serif CJK SC"
+                                     : settings.immersiveFont);
+  const int pt = std::clamp(settings.immersiveFontSize, 14, 40);
+  QFont f(family, pt);
+
+  QString cssFamily = family;
+  cssFamily.replace('\\', "\\\\").replace('"', "\\\"");
+  const QString editorCss =
+      QStringLiteral(
+          "QPlainTextEdit, QPlainTextEdit > QWidget, "
+          "QTextBrowser, QTextBrowser > QWidget {"
+          " background: transparent; border: none; color: #EBE3D4;"
+          " selection-background-color: #7D633E; selection-color: #F8F3E8;"
+          " font-family: \"%1\"; font-size: %2pt; }")
+          .arg(cssFamily)
+          .arg(pt);
+
+  editor->setStyleSheet(editorCss);
+  preview->setStyleSheet(editorCss);
   editor->setFont(f);
+  editor->viewport()->setFont(f);
+  editor->document()->setDefaultFont(f);
   preview->setFont(f);
+  preview->viewport()->setFont(f);
+  preview->document()->setDefaultFont(f);
+
   QFontMetrics fm(f);
   if (auto *sheet = dynamic_cast<StationerySheet *>(sheetWidget))
     sheet->setRuledMetrics(fm.lineSpacing() + 2, 114);

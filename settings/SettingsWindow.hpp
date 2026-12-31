@@ -38,6 +38,10 @@ public:
   void importThemeFromFile(const QString &filePath);
 
 protected:
+  bool eventFilter(QObject *obj, QEvent *event) override;
+  void showEvent(QShowEvent *event) override;
+  void hideEvent(QHideEvent *event) override;
+  void changeEvent(QEvent *event) override;
   void closeEvent(QCloseEvent *event) override;
   void dragEnterEvent(QDragEnterEvent *event) override;
   void dropEvent(QDropEvent *event) override;
@@ -71,6 +75,7 @@ private:
   void rebuildAppRulesList();
   void showStatusDialog();
   void applyTheme();
+  void syncWindowEffect();
   void retranslateUi();
   void syncUiFromSettings();
   void saveNow();
@@ -86,6 +91,7 @@ private:
 
   // Shell chrome
   ui::BrandLogoWidget *brandLogo = nullptr;
+  QWidget *windowEffectOverlay = nullptr;
   std::vector<ui::NavRailButton *> navButtons;
   QPushButton *versionBtn = nullptr;
   QLabel *sectionTitle = nullptr;

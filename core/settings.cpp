@@ -591,11 +591,11 @@ void normalizeSettings(Settings &s) {
   if (s.switchShortcut != "Ctrl+;" && s.switchShortcut != "Ctrl+J" &&
       s.switchShortcut != "CapsLock" && s.switchShortcut != "Alt+Shift" &&
       s.switchShortcut != "None")
-    s.switchShortcut = "Ctrl+;";
+    s.switchShortcut = "CapsLock";
   s.hotkey = s.switchShortcut;
   if (s.englishShortcut != "Ctrl+'" && s.englishShortcut != "Shift" &&
       s.englishShortcut != "None")
-    s.englishShortcut = "Ctrl+'";
+    s.englishShortcut = "Shift";
 
   if (s.prevPage.empty())
     s.prevPage = "[";

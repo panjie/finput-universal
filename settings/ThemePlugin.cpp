@@ -1060,7 +1060,7 @@ void ThemeRuntime::rebuildRuntime(const Settings &settings, bool dark) {
         it != settings.themeOptions.end() ? &it->second : nullptr;
     for (const auto &o : activeEffectPlugin->options)
       activeEffectOpts[o.key] = activeEffectPlugin->optionValue(o.key, saved);
-    if (!activeEffectPlugin->overlayScriptFile.empty()) {
+    if (activeEffectPlugin->overlayEnabled(saved)) {
       fs::path full;
       if (safeRelativePath(activeEffectPlugin->directory,
                            activeEffectPlugin->overlayScriptFile, full)) {
@@ -1078,6 +1078,12 @@ void ThemeRuntime::rebuildRuntime(const Settings &settings, bool dark) {
   }
 }
 
+bool ThemeRuntime::hasWindowEffect() const {
+  return hasLuaOverlay("window") ||
+         (effectOverlay && effectOverlay->isLoaded()) ||
+         builtInEffect != SeasonalEffect::None;
+}
+
 int ThemeRuntime::animationIntervalMs() const {
   int fps = 30;
   if (shader && activeTheme)
@@ -1086,6 +1092,19 @@ int ThemeRuntime::animationIntervalMs() const {
     fps = std::min(fps, activeTheme->overlayFps);
   if (effectOverlay && activeEffectPlugin)
     fps = std::min(fps, activeEffectPlugin->overlayFps);
+  return std::clamp(int(std::lround(1000.0 / std::clamp(fps, 1, 60))), 16, 200);
+}
+
+int ThemeRuntime::windowAnimationIntervalMs() const {
+  int fps = 0;
+  if (themeOverlay && activeTheme && themeOverlay->isActiveForLayer("window"))
+    fps = std::max(fps, activeTheme->overlayFps);
+  if (effectOverlay && activeEffectPlugin && effectOverlay->isLoaded())
+    fps = std::max(fps, activeEffectPlugin->overlayFps);
+  if (builtInEffect != SeasonalEffect::None)
+    fps = std::max(fps, 30);
+  if (fps <= 0)
+    fps = 30;
   return std::clamp(int(std::lround(1000.0 / std::clamp(fps, 1, 60))), 16, 200);
 }
 
@@ -1194,9 +1213,10 @@ void ThemeRuntime::renderOverlay(QPainter &p, const QRectF &layerRect,
                                  qreal cornerRadius, const std::string &layer,
                                  bool dark, bool japaneseUi, double timeSec,
                                  bool clipToCard) {
-  auto runLua = [&](finputTheme::LuaOverlayScript *script) {
-    if (!script || !script->isActiveForLayer(layer))
-      return;
+  auto runLua = [&](finputTheme::LuaOverlayScript *script,
+                    const std::string &targetLayer) -> bool {
+    if (!script || !script->isActiveForLayer(targetLayer))
+      return false;
     finputTheme::OverlayDrawContext ctx;
     ctx.width = float(layerRect.width());
     ctx.height = float(layerRect.height());
@@ -1207,7 +1227,7 @@ void ThemeRuntime::renderOverlay(QPainter &p, const QRectF &layerRect,
     ctx.cornerRadius = float(cornerRadius);
     ctx.time = float(timeSec);
     ctx.dark = dark;
-    ctx.layer = layer;
+    ctx.layer = targetLayer;
     ctx.lang = japaneseUi ? "ja" : "zh";
     p.save();
     if (clipToCard) {
@@ -1221,13 +1241,18 @@ void ThemeRuntime::renderOverlay(QPainter &p, const QRectF &layerRect,
     p.translate(layerRect.topLeft());
     script->draw(p, ctx);
     p.restore();
+    return true;
   };
 
   if (themeOverlay)
-    runLua(themeOverlay.get());
-  if (effectOverlay)
-    runLua(effectOverlay.get());
-  else if (builtInEffect != SeasonalEffect::None && layer == "background")
+    runLua(themeOverlay.get(), layer);
+  if (effectOverlay) {
+    if (!runLua(effectOverlay.get(), layer) && layer == "window") {
+      if (!runLua(effectOverlay.get(), "background"))
+        runLua(effectOverlay.get(), "foreground");
+    }
+  } else if (builtInEffect != SeasonalEffect::None &&
+             (layer == "background" || layer == "window"))
     paintSeasonalEffect(p, layerRect, cornerRadius, builtInEffect, dark,
                         timeSec);
 }

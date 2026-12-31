@@ -26,14 +26,14 @@
 
 ## 使用
 
-在有焦点的终端中运行 `fcitx5-remote -s finput`，或通过 Fcitx5 输入法列表选择 Finput。仅在组中已添加 pinyin 时才可通过 `fcitx5-remote -s pinyin` 切回拼音。当前桌面把 Caps Lock 映射为 Compose，Fcitx5 配置使用 Multi_key 向前轮换；实际是否收到该键取决于应用和桌面快捷键。默认由 Fcitx5 处理 Shift。
+在有焦点的终端中运行 `fcitx5-remote -s finput`，或通过 Fcitx5 输入法列表选择 Finput。仅在组中已添加 pinyin 时才可通过 `fcitx5-remote -s pinyin` 切回拼音。当前桌面把 Caps Lock 映射为 Compose，Finput 默认以 CapsLock（同时识别 Multi_key）切换中日文、以轻按 Shift 切换英文并返回；也可在设置中改为 Ctrl+; / Ctrl+' 等快捷键。
 
 | 操作 | 按键 |
 | --- | --- |
 | 中文拼音选词 | 键入 nihao，按空格确认「你好」 |
-| 中日文切换 | 组合为空时按 Ctrl + 分号 |
+| 中日文切换 | 组合为空时轻按 CapsLock（可选 Ctrl+;、Ctrl+J、Alt+Shift） |
 | 日文变换 | 键入 nihongo，空格预览，回车确认「日本語」 |
-| 英文透传及返回 | 组合为空时按 Ctrl + 单引号 |
+| 英文透传及返回 | 组合为空时轻按 Shift（可选 Ctrl+'） |
 | 取消当前输入 | Esc |
 | 删除当前高亮词的学习记录 | 打开候选窗，选中目标，按 Ctrl+D。已自定义为翻页键时优先翻页 |
 
@@ -43,7 +43,7 @@
 
 开启个人学习后，应用偏好使用 Windows 兼容的进程文件名 16 位十六进制标识，旧版 Linux 学习标识继续用于查找，并在选词时合并迁移。未提供应用名时仅使用通用学习。输入框支持前后文时，每次开始组合最多读取选区前 64 个和选区后 6 个字符用于本地排序，跳过选区内容。密码或敏感输入框不读取前后文，并清除当前组合。
 
-可选 CapsLock 或 Alt+Shift 切换中日文，Shift 轻按切换英文并返回。轻按判定小于 500 毫秒。选择 CapsLock 后也识别此桌面的 Multi_key，按住 CapsLock 和 Shift 再输入可打印 ASCII 键可以输出全角字符，已有候选时先选中当前项。系统或应用截获的按键无法由 Finput 处理。CustomHotkey 可在配置文件里指定 F8 或 Ctrl+Shift+J 等快捷键。未更改桌面键盘映射。
+默认使用 CapsLock 切换中日文、Shift 轻按切换英文并返回，也可选 Ctrl+;、Ctrl+J、Alt+Shift 或 Ctrl+'。轻按判定小于 500 毫秒。选择 CapsLock 后也识别此桌面的 Multi_key，按住 CapsLock 和 Shift 再输入可打印 ASCII 键可以输出全角字符，已有候选时先选中当前项。系统或应用截获的按键无法由 Finput 处理。CustomHotkey 可在配置文件里指定 F8 或 Ctrl+Shift+J 等快捷键。未更改桌面键盘映射。
 
 ## 验证记录
 

@@ -78,6 +78,9 @@ int main(int argc, char **argv) try {
         << R"({"CandidateLines":2,"PageSize":7})";
     setenv("FINPUT_TEST_PEER", "1", 1);
     setenv("FINPUT_POPUP", argv[0], 1);
+  } else {
+    std::ofstream(getenv("FINPUT_CONFIG"))
+        << R"({"SwitchShortcut":"Ctrl+;","EnglishShortcut":"Ctrl+'"})";
   }
   char name[] = "finput-test", disable[] = "--disable=all",
        enable[] = "--enable=finput";
@@ -200,7 +203,7 @@ int main(int argc, char **argv) try {
   group.setDefaultInputMethod("finput-ja");
   instance.inputMethodManager().setGroup(group);
   std::ofstream(getenv("FINPUT_CONFIG"))
-      << R"({"DefaultInputLanguage":"zh","AppInputModes":{"FINPUT-TEST.exe":"ja"},"EnglishShortcut":"Shift","SwitchShortcut":"CapsLock"})";
+      << R"({"DefaultInputLanguage":"zh","AppInputModes":{"FINPUT-TEST.exe":"ja"}})";
   Context c(instance.inputContextManager());
   c.focusIn();
   check(instance.inputMethod(&c) == "finput-ja", "app overrides default");
