@@ -1,0 +1,7 @@
+chinese-ime-lm model weights (finput-zh-v1.safetensors / rerank-6x256.safetensors and finput-zh-rerank-v1.safetensors / rerank-8x448.safetensors)
+Copyright 2026 chinese-ime-lm contributors
+Licensed under the Apache License, Version 2.0 (see ChineseLM-LICENSE).
+
+Attribution notice from rerank-6x256.safetensors and rerank-8x448.safetensors (__metadata__.attribution):
+
+Trained on the Chinese portion of C4 (ODC-BY, https://huggingface.co/datasets/allenai/c4), FineWeb-2 (cmn_Hani) (ODC-BY, https://huggingface.co/datasets/HuggingFaceFW/fineweb-2), LCCC (MIT, https://github.com/thu-coai/CDial-GPT) and synthetic one-sided chat messages written by DeepSeek deepseek-v4-pro for this project (neural/teacher/gen_chat.py) (DeepSeek Terms of Use, outputs assigned to the user and usable to train other models, https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html).

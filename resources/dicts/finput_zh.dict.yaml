@@ -1,0 +1,11 @@
+# Finput Chinese composite dictionary (Simplified Wanxiang base + curated IT/AI terms).
+---
+name: finput_zh
+version: "2"
+sort: by_weight
+use_preset_vocabulary: false
+import_tables:
+  - finput_zh_zi
+  - finput_zh_wanxiang
+  - finput_zh_it
+...

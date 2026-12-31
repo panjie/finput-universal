@@ -1,0 +1,1010 @@
+# id	family	domain	kind	context	input	expected
+# === DIMENSION 1: DIVERSE FULL-SENTENCE JAPANESE (NO CONTEXT) ===
+fd-01	fd-01	daily	full		kyouhaiitenkidesune	今日はいい天気ですね|今日は良い天気ですね
+fd-02	fd-02	daily	full		ashitanogozenchuuhaamegafuru	明日の午前中は雨が降る
+fd-03	fd-03	daily	full		ashitanoasahaichijikanhayakuokiru	明日の朝は一時間早く起きる
+fd-04	fd-04	daily	full		kinounoyoruhaosokumadeokiteita	昨日の夜は遅くまで起きていた
+fd-05	fd-05	daily	full		shuumatsunimin'nadeeigawominiiku	週末にみんなで映画を見に行く|週末にみんなで映画を観に行く
+fd-06	fd-06	daily	full		konokafenoko-hi-haoishii	このカフェのコーヒーはおいしい|このカフェのコーヒーは美味しい
+fd-07	fd-07	daily	full		shoushouomachikudasaisuguniikimasu	少々お待ちくださいすぐに行きます
+fd-08	fd-08	daily	full		ienikagiwowasureteshimatta	家に鍵を忘れてしまった
+fd-09	fd-09	daily	full		su-pa-degyuunyuutotamagowokatta	スーパーで牛乳と卵を買った
+fd-10	fd-10	daily	full		konoekikaraaruitejuppunkakaru	この駅から歩いて十分かかる
+fd-11	fd-11	daily	full		sumahonojuudenwowasurenaide	スマホの充電を忘れないで
+fd-12	fd-12	daily	full		min'nadeisshonigohanwotaberu	みんなで一緒にご飯を食べる|皆で一緒にご飯を食べる
+fd-13	fd-13	daily	full		hitorideshizukanihonwoyomu	一人で静かに本を読む
+fd-14	fd-14	daily	full		futaridekouenwosanposhita	二人で公園を散歩した
+fd-15	fd-15	daily	full		otousantohatakewotagayasu	お父さんと畑を耕す
+fd-16	fd-16	daily	full		okaasan'niryouriwooshietemorau	お母さんに料理を教えてもらう
+fd-17	fd-17	daily	full		karadanochoushigaamariyokunai	体の調子があまり良くない|体の調子があまりよくない
+fd-18	fd-18	daily	full		kokorokaraoreiwomoushiagemasu	心からお礼を申し上げます
+fd-19	fd-19	daily	full		karenoiutooridatoomou	彼の言う通りだと思う|彼の言うとおりだと思う
+fd-20	fd-20	daily	full		raishuukyoutoheikuyoteidesu	来週京都へ行く予定です
+fd-21	fd-21	office	full		shihankihoukokushowohayameniteishutsusuru	四半期報告書を早めに提出する
+fd-22	fd-22	office	full		gogosanjikarakaigishitsudekaigi	午後三時から会議室で会議
+fd-23	fd-23	office	full		konoteianhasaranishuuseigahitsuyou	この提案はさらに修正が必要|この提案は更に修正が必要
+fd-24	fd-24	office	full		keiyakushononaiyouwokakuninshita	契約書の内容を確認した
+fd-25	fd-25	office	full		otesuudesugade-tawokakuninshitekudasai	お手数ですがデータを確認してください
+fd-26	fd-26	office	full		purojekutonorisukuwosaikentousuru	プロジェクトのリスクを再検討する
+fd-27	fd-27	office	full		tantoushanirenrakushitetaiouwotanomu	担当者に連絡して対応を頼む
+fd-28	fd-28	office	full		raishuunogetsuyoubinikikkuofu	来週の月曜日にキックオフ
+fd-29	fd-29	office	full		konokeihihakeirinoshounin'gahitsuyou	この経費は経理の承認が必要
+fd-30	fd-30	office	full		gijirokuwomatometesoufushimashita	議事録をまとめて送付しました
+fd-31	fd-31	office	full		seikyuushonokingakugaseikakukakakunin	請求書の金額が正確か確認
+fd-32	fd-32	office	full		shinchokujoukyouwohoukokusuru	進捗状況を報告する
+fd-33	fd-33	office	full		koutsuuhiseisanwoshinseishita	交通費精算を申請した
+fd-34	fd-34	office	full		kenshuuyounokaigishitsuwoyoyakusuru	研修用の会議室を予約する
+fd-35	fd-35	office	full		houmunikakuninwoshitemorau	法務に確認をしてもらう
+fd-36	fd-36	office	full		torihikisakinime-ruwookuru	取引先にメールを送る
+fd-37	fd-37	office	full		shimekirimadenishiryouwoshiageru	締め切りまでに資料を仕上げる|締切までに資料を仕上げる
+fd-38	fd-38	office	full		saishin'nomitsumorishowookuttekudasai	最新の見積書を送ってください
+fd-39	fd-39	office	full		yosan'nohan'inaidekeikakuwotateru	予算の範囲内で計画を立てる
+fd-40	fd-40	office	full		taikinmaenishuuhouwoteishutsusuru	退勤前に週報を提出する
+fd-41	fd-41	tech	full		outoujikangaosokunatteiru	応答時間が遅くなっている
+fd-42	fd-42	tech	full		sa-ba-nomemorishiyouritsugakyuuzoushita	サーバーのメモリ使用率が急増した
+fd-43	fd-43	tech	full		konoba-jon'nijuudainazeijakuseigaaru	このバージョンに重大な脆弱性がある
+fd-44	fd-44	tech	full		de-tabe-sunokensakuseinouwokaizensuru	データベースの検索性能を改善する
+fd-45	fd-45	tech	full		so-suko-dotosetteifairuwobakkuappu	ソースコードと設定ファイルをバックアップ
+fd-46	fd-46	tech	full		kyasshugakiretefukagatakamatta	キャッシュが切れて負荷が高まった
+fd-47	fd-47	tech	full		heiretsushorinoseinougatarinai	並列処理の性能が足りない
+fd-48	fd-48	tech	full		saikidousezunisetteiwohan'eisaseru	再起動せずに設定を反映させる
+fd-49	fd-49	tech	full		komittomaenizentesutowojikkousuru	コミット前に全テストを実行する
+fd-50	fd-50	tech	full		izonkankeikoushinshitesaikonpairu	依存関係更新して再コンパイル
+fd-51	fd-51	tech	full		nettowa-kuchien'gatakakuanteishinai	ネットワーク遅延が高く安定しない
+fd-52	fd-52	tech	full		rogunisetsuzokutaimuautoera-gadeteiru	ログに接続タイムアウトエラーが出ている
+fd-53	fd-53	tech	full		arugorizumugakyokutan'nanyuuryokudeochiru	アルゴリズムが極端な入力で落ちる
+fd-54	fd-54	tech	full		depuroisukuriputogaro-rubakkutaiouka	デプロイスクリプトがロールバック対応か
+fd-55	fd-55	tech	full		indekkusuwotsukuttekensakuwokousokuka	インデックスを作って検索を高速化
+fd-56	fd-56	tech	full		po-togashiyouchuudekidounishippaishita	ポートが使用中で起動に失敗した
+fd-57	fd-57	tech	full		moju-ruwoatarashiifure-muwa-kuniikou	モジュールを新しいフレームワークに移行
+fd-58	fd-58	tech	full		debaggurogunoshutsuryokuwokakuninsuru	デバッグログの出力を確認する
+fd-59	fd-59	tech	full		de-taharo-karudhisukunibakkuappuzumi	データはローカルディスクにバックアップ済み
+fd-60	fd-60	tech	full		doraibakoushingonisaikidougairu	ドライバ更新後に再起動がいる|ドライバ更新後に再起動が要る
+fd-61	fd-61	travel	full		chikakunichikatetsunoekihaarimasuka	近くに地下鉄の駅はありますか
+fd-62	fd-62	travel	full		hoterunoheyawomikkakan'yoyakushita	ホテルの部屋を三日間予約した|ホテルの部屋を3日間予約した
+fd-63	fd-63	travel	full		konobinhaashitananjinishuppatsushimasuka	この便は明日何時に出発しますか
+fd-64	fd-64	travel	full		ekinohigashiguchideshuugoushimashou	駅の東口で集合しましょう
+fd-65	fd-65	travel	full		pasupo-tototoujoukenwoteijishitekudasai	パスポートと搭乗券を提示してください
+fd-66	fd-66	travel	full		kokokarakuukoumadeatodorekuraikakaru	ここから空港まであとどれくらいかかる
+fd-67	fd-67	travel	full		ashitanogozenhakubutsukanwootozureru	明日の午前博物館を訪れる
+fd-68	fd-68	travel	full		norikaerosen'totoujouguchiwokakuninsuru	乗り換え路線と搭乗口を確認する
+fd-69	fd-69	travel	full		juutaideatonijuppunkakarisoudesu	渋滞であと二十分かかりそうです
+fd-70	fd-70	travel	full		yokeinikattakippuwoharaimodosu	余計に買った切符を払い戻す
+fd-71	fd-71	study	full		konosuugakunomondainotokikata	この数学の問題の解き方
+fd-72	fd-72	study	full		kagakuhan'noushikiwofukushuushiteiru	化学反応式を復習している
+fd-73	fd-73	study	full		sotsugyouronbunhasangatsumatsushimekiri	卒業論文は三月末締め切り|卒業論文は3月末締め切り
+fd-74	fd-74	study	full		konoshousetsunotenkaihaomoshiroi	この小説の展開は面白い|この小説の展開はおもしろい
+fd-75	fd-75	study	full		ashitajikkenshitsudede-tawobunsekisuru	明日実験室でデータを分析する
+fd-76	fd-76	health	full		mainichiran'nin'guwotsuzuketeiru	毎日ランニングを続けている
+fd-77	fd-77	health	full		saikinsuimin'noshitsugayokunai	最近睡眠の質が良くない|最近睡眠の質がよくない
+fd-78	fd-78	health	full		ishakarasuibunwoookutoruyouniiwareta	医者から水分を多く取るように言われた
+fd-79	fd-79	daily	full		juufukushitachuumonwokyanserusuru	重複した注文をキャンセルする
+fd-80	fd-80	daily	full		tsukuenouewokireinikatazukeru	机の上をきれいに片付ける|机の上を綺麗に片付ける
+fd-101	fd-101	chat	full		imaokitatokoro	今起きたところ
+fd-102	fd-102	chat	full		henjiosokunattegomen	返事遅くなってごめん
+fd-103	fd-103	chat	full		mouiedetayo	もう家出たよ
+fd-104	fd-104	chat	full		sakkinodenwanandatta	さっきの電話何だった
+fd-105	fd-105	chat	full		imachottohanaseru	今ちょっと話せる
+fd-106	fd-106	chat	full		kidokutsuketamamaneteta	既読つけたまま寝てた
+fd-107	fd-107	chat	full		sorehajimetekiita	それ初めて聞いた
+fd-108	fd-108	chat	full		ukkariokucchatta	うっかり送っちゃった
+fd-109	fd-109	chat	full		atodeyukkuriyomune	後でゆっくり読むね
+fd-110	fd-110	chat	full		sutanpumachigaeta	スタンプ間違えた
+fd-111	fd-111	chat	full		kocchikosoarigatou	こっちこそありがとう
+fd-112	fd-112	chat	full		nankahisashiburidane	なんか久しぶりだね
+fd-113	fd-113	chat	full		souiukotodattanoka	そういうことだったのか
+fd-114	fd-114	chat	full		chottomattewaraigatomaranai	ちょっと待って笑いが止まらない
+fd-115	fd-115	chat	full		tekkiriashitakatoomotteta	てっきり明日かと思ってた
+fd-116	fd-116	chat	full		sokomadehakangaetenakatta	そこまでは考えてなかった
+fd-117	fd-117	chat	full		kinishinakuteiiyo	気にしなくていいよ
+fd-118	fd-118	chat	full		matarenrakusurune	また連絡するね
+fd-119	fd-119	chat	full		shashinmiteomoidashita	写真見て思い出した
+fd-120	fd-120	chat	full		nandeshitteruno	なんで知ってるの
+fd-121	fd-121	friends	full		doyounoyoruaiteru	土曜の夜空いてる
+fd-122	fd-122	friends	full		hisabisaninominiikanai	久々に飲みに行かない
+fd-123	fd-123	friends	full		ekimaenoitsumonomisededou	駅前のいつもの店でどう
+fd-124	fd-124	friends	full		ninzuudakesakinioshiete	人数だけ先に教えて
+fd-125	fd-125	friends	full		okuretegouryuushimasu	遅れて合流します
+fd-126	fd-126	friends	full		sakinihaittete	先に入ってて
+fd-127	fd-127	friends	full		sekitotteoitayo	席取っておいたよ
+fd-128	fd-128	friends	full		darekamukaeniikouka	誰か迎えに行こうか
+fd-129	fd-129	friends	full		kyouhaogoruyo	今日はおごるよ
+fd-130	fd-130	friends	full		tsugihauchiniasobinikite	次はうちに遊びに来て
+fd-131	fd-131	friends	full		son'nanikiwotsukawanaide	そんなに気を遣わないで
+fd-132	fd-132	friends	full		koraresounaraoshietene	来られそうなら教えてね
+fd-133	fd-133	friends	full		kyuunisasottegomen	急に誘ってごめん
+fd-134	fd-134	friends	full		kaerimichidaijoubudatta	帰り道大丈夫だった
+fd-135	fd-135	friends	full		matamin'nadeatsumaritaina	またみんなで集まりたいな
+fd-136	fd-136	friends	full		anofutarikekkonsurundatte	あの二人結婚するんだって
+fd-137	fd-137	friends	full		hikkoshiiwainanigaiikana	引っ越し祝い何がいいかな
+fd-138	fd-138	friends	full		otanjoubiomedetou	お誕生日おめでとう
+fd-139	fd-139	friends	full		sutekinaichinen'ninarimasuyouni	素敵な一年になりますように
+fd-140	fd-140	friends	full		kondokososankashitai	今度こそ参加したい
+fd-141	fd-141	family	full		okaasankaranimotsugatodoita	お母さんから荷物が届いた
+fd-142	fd-142	family	full		chichinohihananiwookurou	父の日は何を贈ろう
+fd-143	fd-143	family	full		jikkaniyottekarakaerune	実家に寄ってから帰るね
+fd-144	fd-144	family	full		imoutogamenkyotottarashii	妹が免許取ったらしい
+fd-145	fd-145	family	full		oniichan'nimokiitemite	お兄ちゃんにも聞いてみて
+fd-146	fd-146	family	full		obaachangenkisoudatta	おばあちゃん元気そうだった
+fd-147	fd-147	family	full		yuuhan'iranainararenrakushite	夕飯いらないなら連絡して
+fd-148	fd-148	family	full		ofurosakinihaitteiiyo	お風呂先に入っていいよ
+fd-149	fd-149	family	full		papanobunmonokoshiteoite	パパの分も残しておいて
+fd-150	fd-150	family	full		kaettaratewoarattene	帰ったら手を洗ってね
+fd-151	fd-151	family	full		akachan'yattonetayo	赤ちゃんやっと寝たよ
+fd-152	fd-152	family	full		negaogasokkuridane	寝顔がそっくりだね
+fd-153	fd-153	family	full		shichigosan'noshashingadekita	七五三の写真ができた
+fd-154	fd-154	family	full		otoutonoheyawokariteru	弟の部屋を借りてる
+fd-155	fd-155	family	full		ojiichan'nidenwashiyou	おじいちゃんに電話しよう
+fd-156	fd-156	family	full		oshougatsuhananpakusuruno	お正月は何泊するの
+fd-157	fd-157	family	full		kesahamusumeniokosareta	今朝は娘に起こされた
+fd-158	fd-158	family	full		musukogahajimetearuita	息子が初めて歩いた
+fd-159	fd-159	family	full		shinsekinonamaegadetekonai	親戚の名前が出てこない
+fd-160	fd-160	family	full		kazokudeonsen'niikitai	家族で温泉に行きたい
+fd-161	fd-161	home	full		sentakumonotorikondekureru	洗濯物取り込んでくれる
+fd-162	fd-162	home	full		genkan'niokippanashidayo	玄関に置きっぱなしだよ
+fd-163	fd-163	home	full		soujikinootourusaikana	掃除機の音うるさいかな
+fd-164	fd-164	home	full		daidokoronodenkitsuketamamadayo	台所の電気つけたままだよ
+fd-165	fd-165	home	full		oyugadenakunatta	お湯が出なくなった
+fd-166	fd-166	home	full		rimokondokonioitakke	リモコンどこに置いたっけ
+fd-167	fd-167	home	full		berandanifutonhoshiteru	ベランダに布団干してる
+fd-168	fd-168	home	full		eakon'nosetteiondosagete	エアコンの設定温度下げて
+fd-169	fd-169	home	full		madosukoshiaketemoii	窓少し開けてもいい
+fd-170	fd-170	home	full		kutsushitagakatahoumitsukaranai	靴下が片方見つからない
+fd-171	fd-171	home	full		gomibukuromounaiyo	ゴミ袋もうないよ
+fd-172	fd-172	home	full		ashitahamoerugominohida	明日は燃えるゴミの日だ
+fd-173	fd-173	home	full		shokkiaratteoitakarane	食器洗っておいたからね
+fd-174	fd-174	home	full		taorukaetabakarinanoni	タオル替えたばかりなのに
+fd-175	fd-175	home	full		senzaihatsumekaeyoudeiiyo	洗剤は詰め替え用でいいよ
+fd-176	fd-176	home	full		ofuronooyunuiteoite	お風呂のお湯抜いておいて
+fd-177	fd-177	home	full		kokonitanawookutosemaikana	ここに棚を置くと狭いかな
+fd-178	fd-178	home	full		ka-ten'nonagasawohakaritai	カーテンの長さを測りたい
+fd-179	fd-179	home	full		konsentogatarinai	コンセントが足りない
+fd-180	fd-180	home	full		tokeinodenchigakireta	時計の電池が切れた
+fd-181	fd-181	cooking	full		reizoukoninaniganokotteru	冷蔵庫に何が残ってる
+fd-182	fd-182	cooking	full		okometoideoite	お米研いでおいて
+fd-183	fd-183	cooking	full		tamanegikirutonamidagaderu	玉ねぎ切ると涙が出る
+fd-184	fd-184	cooking	full		onikuhakaitouchuudesu	お肉は解凍中です
+fd-185	fd-185	cooking	full		ajimishitekurenai	味見してくれない
+fd-186	fd-186	cooking	full		chottoshioiresugitakamo	ちょっと塩入れすぎたかも
+fd-187	fd-187	cooking	full		dashinokaorigaiine	だしの香りがいいね
+fd-188	fd-188	cooking	full		tamagohahanjukugasuki	卵は半熟が好き
+fd-189	fd-189	cooking	full		gohangatakerumadeatosukoshi	ご飯が炊けるまであと少し
+fd-190	fd-190	cooking	full		obentounookazunikomaru	お弁当のおかずに困る
+fd-191	fd-191	cooking	full		amattakare-hareitoushiyou	余ったカレーは冷凍しよう
+fd-192	fd-192	cooking	full		sakanayaiterukarakiwotsukete	魚焼いてるから気をつけて
+fd-193	fd-193	cooking	full		daikon'nokawamuitekureru	大根の皮むいてくれる
+fd-194	fd-194	cooking	full		komugikonokawarinikatakurikotsukaeru	小麦粉の代わりに片栗粉使える
+fd-195	fd-195	cooking	full		shiagenigomaaburawoshoushou	仕上げにごま油を少々
+fd-196	fd-196	cooking	full		tsukuriokigaarutorakudane	作り置きがあると楽だね
+fd-197	fd-197	cooking	full		hiwotomerunowasureteta	火を止めるの忘れてた
+fd-198	fd-198	cooking	full		osaradasunotetsudatte	お皿出すの手伝って
+fd-199	fd-199	cooking	full		nabenofutagaakanai	鍋のふたが開かない
+fd-200	fd-200	cooking	full		hajimetepanwoyaitemita	初めてパンを焼いてみた
+fd-201	fd-201	food	full		nanitabetaikakimatta	何食べたいか決まった
+fd-202	fd-202	food	full		ra-men'nokuchininatteru	ラーメンの口になってる
+fd-203	fd-203	food	full		asakarananimotabetenai	朝から何も食べてない
+fd-204	fd-204	food	full		ekinosobaniteishokuyagaaru	駅のそばに定食屋がある
+fd-205	fd-205	food	full		asokonokaraagematatabetai	あそこの唐揚げまた食べたい
+fd-206	fd-206	food	full		karainonigatenandayone	辛いの苦手なんだよね
+fd-207	fd-207	food	full		saradamotanondewakeyou	サラダも頼んで分けよう
+fd-208	fd-208	food	full		gohanhasukunamedeonegaishimasu	ご飯は少なめでお願いします
+fd-209	fd-209	food	full		omizumouippaikudasai	お水もう一杯ください
+fd-210	fd-210	food	full		neginukinidekimasuka	ネギ抜きにできますか
+fd-211	fd-211	food	full		deza-tohabetsubaradayo	デザートは別腹だよ
+fd-212	fd-212	food	full		okaikeihabetsubetsude	お会計は別々で
+fd-213	fd-213	food	full		terasusekidemodaijoubudesu	テラス席でも大丈夫です
+fd-214	fd-214	food	full		yoyakunashidehairemasuka	予約なしで入れますか
+fd-215	fd-215	food	full		osusumenonihonshuhaarimasuka	おすすめの日本酒はありますか
+fd-216	fd-216	food	full		sorosorochuumonshiyouka	そろそろ注文しようか
+fd-217	fd-217	food	full		onakaippaideugokenai	おなかいっぱいで動けない
+fd-218	fd-218	food	full		mochikaeriyounofukurokudasai	持ち帰り用の袋ください
+fd-219	fd-219	food	full		rasutoo-da-nanjidesuka	ラストオーダー何時ですか
+fd-220	fd-220	food	full		kokonoranchiharyougaooi	ここのランチは量が多い
+fd-221	fd-221	shopping	full		kaerinigyuunyuukattekite	帰りに牛乳買ってきて
+fd-222	fd-222	shopping	full		tokubainochirashimita	特売のチラシ見た
+fd-223	fd-223	shopping	full		kyouhapointogabaininaru	今日はポイントが倍になる
+fd-224	fd-224	shopping	full		rejigasugoigyouretsudatta	レジがすごい行列だった
+fd-225	fd-225	shopping	full		maibaggumottekurunowasureta	マイバッグ持ってくるの忘れた
+fd-226	fd-226	shopping	full		ohashihananzen'otsukeshimasuka	お箸は何膳お付けしますか
+fd-227	fd-227	shopping	full		kochiraatatamemasuka	こちら温めますか
+fd-228	fd-228	shopping	full		reshi-tomorattenaiyo	レシートもらってないよ
+fd-229	fd-229	shopping	full		nefudagatsuitenaindesuga	値札が付いてないんですが
+fd-230	fd-230	shopping	full		shichakushitemoiidesuka	試着してもいいですか
+fd-231	fd-231	shopping	full		mousukoshichiisaisaizuarimasuka	もう少し小さいサイズありますか
+fd-232	fd-232	shopping	full		irochigaidemayotteru	色違いで迷ってる
+fd-233	fd-233	shopping	full		konokutsudatoashigaitakunaru	この靴だと足が痛くなる
+fd-234	fd-234	shopping	full		susoagewoonegaishitaidesu	裾上げをお願いしたいです
+fd-235	fd-235	shopping	full		okurimononanodetsutsundekudasai	贈り物なので包んでください
+fd-236	fd-236	shopping	full		zaikogaarebatoriokishitai	在庫があれば取り置きしたい
+fd-237	fd-237	shopping	full		otoriyoseninarimasuka	お取り寄せになりますか
+fd-238	fd-238	shopping	full		hangakuninarumadematoukana	半額になるまで待とうかな
+fd-239	fd-239	shopping	full		atarashiisaifugahoshii	新しい財布が欲しい
+fd-240	fd-240	shopping	full		yapparisaishononishimasu	やっぱり最初のにします
+fd-241	fd-241	delivery	full		chuumonrirekinidetekonai	注文履歴に出てこない
+fd-242	fd-242	delivery	full		souryoukomideikuradesuka	送料込みでいくらですか
+fd-243	fd-243	delivery	full		todokesakiwohenkoushitai	届け先を変更したい
+fd-244	fd-244	delivery	full		haitatsuyoteibiwosugiteiru	配達予定日を過ぎている
+fd-245	fd-245	delivery	full		okihaideonegaishimasu	置き配でお願いします
+fd-246	fd-246	delivery	full		takuhaibokkusugaippaidatta	宅配ボックスがいっぱいだった
+fd-247	fd-247	delivery	full		fuzaihyouhaittetayo	不在票入ってたよ
+fd-248	fd-248	delivery	full		saihaitatsuhayorunishita	再配達は夜にした
+fd-249	fd-249	delivery	full		nimotsunotsuisekibangouwooshietekudasai	荷物の追跡番号を教えてください
+fd-250	fd-250	delivery	full		nakamigachigaundesuga	中身が違うんですが
+fd-251	fd-251	delivery	full		hakonokadogatsubureteita	箱の角がつぶれていた
+fd-252	fd-252	delivery	full		henpin'notetsudukihasumimashita	返品の手続きは済みました
+fd-253	fd-253	delivery	full		okurijouhadokoniharimasuka	送り状はどこに貼りますか
+fd-254	fd-254	delivery	full		chakubaraideokuttemoiidesuka	着払いで送ってもいいですか
+fd-255	fd-255	delivery	full		reitoubindetodokuyo	冷凍便で届くよ
+fd-256	fd-256	delivery	full		yuubinkyokuniyorunowasureta	郵便局に寄るの忘れた
+fd-257	fd-257	delivery	full		kittedaiikuradakke	切手代いくらだっけ
+fd-258	fd-258	delivery	full		posutonihairanaikamoshirenai	ポストに入らないかもしれない
+fd-259	fd-259	delivery	full		furimadeuretahonwohassoushita	フリマで売れた本を発送した
+fd-260	fd-260	delivery	full		bujiniuketorimashita	無事に受け取りました
+fd-261	fd-261	commute	full		denshaippon'nogashita	電車一本逃した
+fd-262	fd-262	commute	full		imaho-munitsuitatokoro	今ホームに着いたところ
+fd-263	fd-263	commute	full		tsuginoekideoriruyo	次の駅で降りるよ
+fd-264	fd-264	commute	full		norikaemaniaukana	乗り換え間に合うかな
+fd-265	fd-265	commute	full		kaisokuttekokotomarukke	快速ってここ止まるっけ
+fd-266	fd-266	commute	full		hantaihoukouninocchatta	反対方向に乗っちゃった
+fd-267	fd-267	commute	full		kaisatsudetarahidarinimagatte	改札出たら左に曲がって
+fd-268	fd-268	commute	full		higashiguchitonishiguchidocchi	東口と西口どっち
+fd-269	fd-269	commute	full		saikoubinosharyouniiru	最後尾の車両にいる
+fd-270	fd-270	commute	full		asanoman'indenshahatsurai	朝の満員電車はつらい
+fd-271	fd-271	commute	full		jinshinjikodeuntenmiawasedatte	人身事故で運転見合わせだって
+fd-272	fd-272	commute	full		basugazenzenkonai	バスが全然来ない
+fd-273	fd-273	commute	full		shuuden'nakunacchauyo	終電なくなっちゃうよ
+fd-274	fd-274	commute	full		teikiken'nokigengakireteta	定期券の期限が切れてた
+fd-275	fd-275	commute	full		zandakafusokudehikkakatta	残高不足で引っかかった
+fd-276	fd-276	commute	full		kyouhajitenshadetsuukinshita	今日は自転車で通勤した
+fd-277	fd-277	commute	full		chuurinjouniakiganai	駐輪場に空きがない
+fd-278	fd-278	commute	full		ekimadearuitemukaeniikune	駅まで歩いて迎えに行くね
+fd-279	fd-279	commute	full		chienshoumeishowomorattekita	遅延証明書をもらってきた
+fd-280	fd-280	commute	full		suwaretakarasukoshineru	座れたから少し寝る
+fd-281	fd-281	car	full		chuushajounoiriguchigawakarinikui	駐車場の入り口が分かりにくい
+fd-282	fd-282	car	full		kurumadokonitometakke	車どこに停めたっけ
+fd-283	fd-283	car	full		joshusekininimotsuoiteii	助手席に荷物置いていい
+fd-284	fd-284	car	full		chairudoshi-totsukekaeta	チャイルドシート付け替えた
+fd-285	fd-285	car	full		gasorin'iretekaraikune	ガソリン入れてから行くね
+fd-286	fd-286	car	full		kokokarasakihaippoutsuukoudesu	ここから先は一方通行です
+fd-287	fd-287	car	full		tsuginoshingouwomiginionegaishimasu	次の信号を右にお願いします
+fd-288	fd-288	car	full		kousokugajuutaishiterumitai	高速が渋滞してるみたい
+fd-289	fd-289	car	full		shitamichidekaerouka	下道で帰ろうか
+fd-290	fd-290	car	full		sa-bisueriadekyuukeishiyou	サービスエリアで休憩しよう
+fd-291	fd-291	car	full		untenkawarouka	運転代わろうか
+fd-292	fd-292	car	full		nabigahen'namichiwoan'naisuru	ナビが変な道を案内する
+fd-293	fd-293	car	full		taiyanokuukiganuketeru	タイヤの空気が抜けてる
+fd-294	fd-294	car	full		waipa-nootogakininaru	ワイパーの音が気になる
+fd-295	fd-295	car	full		senshashitabakkarinanoni	洗車したばっかりなのに
+fd-296	fd-296	car	full		shaken'nomitsumorigatodoita	車検の見積もりが届いた
+fd-297	fd-297	car	full		koinpa-kinguwosagashiteru	コインパーキングを探してる
+fd-298	fd-298	car	full		konohendeoroshitekudasai	この辺で降ろしてください
+fd-299	fd-299	car	full		takushi-yondeoitayo	タクシー呼んでおいたよ
+fd-300	fd-300	car	full		ushironodoachantoshimatteru	後ろのドアちゃんと閉まってる
+fd-301	fd-301	travel	full		raigetsudokokaryokoushiyouyo	来月どこか旅行しようよ
+fd-302	fd-302	travel	full		shinkansen'noshiteisekitoretayo	新幹線の指定席取れたよ
+fd-303	fd-303	travel	full		madogawanosekigaiina	窓側の席がいいな
+fd-304	fd-304	travel	full		renkyuuhadokomokonderune	連休はどこも混んでるね
+fd-305	fd-305	travel	full		joushakendakesakinikatta	乗車券だけ先に買った
+fd-306	fd-306	travel	full		kuukounihananjinitsukebaii	空港には何時に着けばいい
+fd-307	fd-307	travel	full		toujoukuchigahenkouninatta	搭乗口が変更になった
+fd-308	fd-308	travel	full		tenimotsuwoazuketekimasu	手荷物を預けてきます
+fd-309	fd-309	travel	full		pasupo-tonokigenwokakuninshita	パスポートの期限を確認した
+fd-310	fd-310	travel	full		hikoukiganigatedenemurenai	飛行機が苦手で眠れない
+fd-311	fd-311	travel	full		genchinitsuitararenrakushimasu	現地に着いたら連絡します
+fd-312	fd-312	travel	full		omiyagenanigaii	お土産何がいい
+fd-313	fd-313	travel	full		chizudatochikasounimierukedo	地図だと近そうに見えるけど
+fd-314	fd-314	travel	full		kankouan'naishodekiitemiyou	観光案内所で聞いてみよう
+fd-315	fd-315	travel	full		higaeridemojuubuntanoshimeru	日帰りでも十分楽しめる
+fd-316	fd-316	travel	full		umigamieruyadowosagashiteru	海が見える宿を探してる
+fd-317	fd-317	travel	full		kyoutohashuugakuryokouiraidana	京都は修学旅行以来だな
+fd-318	fd-318	travel	full		kaerinokippunakushitakamo	帰りの切符なくしたかも
+fd-319	fd-319	travel	full		su-tsuke-sugashimaranai	スーツケースが閉まらない
+fd-320	fd-320	travel	full		tabisakidesaifuwootoshita	旅先で財布を落とした
+fd-321	fd-321	hotel	full		kon'yaakihaarimasuka	今夜空きはありますか
+fd-322	fd-322	hotel	full		otonanimeideyoyakushitatanakadesu	大人二名で予約した田中です
+fd-323	fd-323	hotel	full		chekkuinhananjikaradesuka	チェックインは何時からですか
+fd-324	fd-324	hotel	full		sakininimotsudakeazukeraremasuka	先に荷物だけ預けられますか
+fd-325	fd-325	hotel	full		kin'en'noheyawokiboushimasu	禁煙の部屋を希望します
+fd-326	fd-326	hotel	full		choushokutsukinopuran'nishita	朝食付きのプランにした
+fd-327	fd-327	hotel	full		heyanokagiwonakaniwasuremashita	部屋の鍵を中に忘れました
+fd-328	fd-328	hotel	full		daiyokujouhanankaidesuka	大浴場は何階ですか
+fd-329	fd-329	hotel	full		yukatanosaizugaawanai	浴衣のサイズが合わない
+fd-330	fd-330	hotel	full		taoruwotsuikadeonegaishimasu	タオルを追加でお願いします
+fd-331	fd-331	hotel	full		rotenfurokarahoshigamieta	露天風呂から星が見えた
+fd-332	fd-332	hotel	full		makuragakawarutonemurenai	枕が変わると眠れない
+fd-333	fd-333	hotel	full		tonarinoheyanokoegakikoeru	隣の部屋の声が聞こえる
+fd-334	fd-334	hotel	full		ekimadenosougeihaarimasuka	駅までの送迎はありますか
+fd-335	fd-335	hotel	full		mongenhatokuninaisoudesu	門限は特にないそうです
+fd-336	fd-336	hotel	full		yakeigasugokukireidatta	夜景がすごくきれいだった
+fd-337	fd-337	hotel	full		futonhajibundeshikumitai	布団は自分で敷くみたい
+fd-338	fd-338	hotel	full		mouippakushitakunatta	もう一泊したくなった
+fd-339	fd-339	hotel	full		furontodeseisanshitekuru	フロントで精算してくる
+fd-340	fd-340	hotel	full		wasuremonoganaikamitene	忘れ物がないか見てね
+fd-341	fd-341	office	full		otsukaresamadesu	お疲れさまです
+fd-342	fd-342	office	full		imasekiwohazushiteorimasu	今席を外しております
+fd-343	fd-343	office	full		modorishidaiorikaeshimasu	戻り次第折り返します
+fd-344	fd-344	office	full		gogokaragaishutsunoyoteidesu	午後から外出の予定です
+fd-345	fd-345	office	full		honjitsuhazaitakukinmudesu	本日は在宅勤務です
+fd-346	fd-346	office	full		kaigishitsuwoosaeteokimashita	会議室を押さえておきました
+fd-347	fd-347	office	full		uchiawaseworaishuunizurasemasuka	打ち合わせを来週にずらせますか
+fd-348	fd-348	office	full		kaishijikangahenkouninarimashita	開始時間が変更になりました
+fd-349	fd-349	office	full		sakinishiryouwokyouyuushimasu	先に資料を共有します
+fd-350	fd-350	office	full		gamenmietemasuka	画面見えてますか
+fd-351	fd-351	office	full		onseigatogireteimasu	音声が途切れています
+fd-352	fd-352	office	full		maikugamyu-toninattemasu	マイクがミュートになってます
+fd-353	fd-353	office	full		tochuudenuketemoiidesuka	途中で抜けてもいいですか
+fd-354	fd-354	office	full		gijirokuhawatakushigatorimasu	議事録は私が取ります
+fd-355	fd-355	office	full		sonokenhabettosoudansasetekudasai	その件は別途相談させてください
+fd-356	fd-356	office	full		ichidomochikaettekentoushimasu	一度持ち帰って検討します
+fd-357	fd-357	office	full		tokuniironhaarimasen	特に異論はありません
+fd-358	fd-358	office	full		tsuginoyoteigaarunodeshitsureishimasu	次の予定があるので失礼します
+fd-359	fd-359	office	full		kimarishidaioshiraseshimasu	決まり次第お知らせします
+fd-360	fd-360	office	full		gosankaarigatougozaimashita	ご参加ありがとうございました
+fd-361	fd-361	mail	full		itsumoosewaninatteorimasu	いつもお世話になっております
+fd-362	fd-362	mail	full		sassokunogohenshin'arigatougozaimasu	早速のご返信ありがとうございます
+fd-363	fd-363	mail	full		gobusatashiteorimasu	ご無沙汰しております
+fd-364	fd-364	mail	full		kinouhaojikanwoitadakiarigatougozaimashita	昨日はお時間をいただきありがとうございました
+fd-365	fd-365	mail	full		tenpufairuwogokakuninkudasai	添付ファイルをご確認ください
+fd-366	fd-366	mail	full		sakihodonome-runiayamarigaarimashita	先ほどのメールに誤りがありました
+fd-367	fd-367	mail	full		shuuseibanwoookurishimasu	修正版をお送りします
+fd-368	fd-368	mail	full		yukichigaideshitaramoushiwakearimasen	行き違いでしたら申し訳ありません
+fd-369	fd-369	mail	full		nen'notamesaisouitashimasu	念のため再送いたします
+fd-370	fd-370	mail	full		shousaihakakinotooridesu	詳細は下記のとおりです
+fd-371	fd-371	mail	full		gotsugounoyoinichijiwooshirasekudasai	ご都合のよい日時をお知らせください
+fd-372	fd-372	mail	full		raishuunokayoubihaikagadeshouka	来週の火曜日はいかがでしょうか
+fd-373	fd-373	mail	full		kochiranonitteidemondaigozaimasen	こちらの日程で問題ございません
+fd-374	fd-374	mail	full		ohenjiomachishiteorimasu	お返事お待ちしております
+fd-375	fd-375	mail	full		gofumeinatengaarebaotazunekudasai	ご不明な点があればお尋ねください
+fd-376	fd-376	mail	full		isogidehaarimasen	急ぎではありません
+fd-377	fd-377	mail	full		otesuuwookakeshimashita	お手数をおかけしました
+fd-378	fd-378	mail	full		hikitsudukiyoroshikuonegaiitashimasu	引き続きよろしくお願いいたします
+fd-379	fd-379	mail	full		toriisogioreimade	取り急ぎお礼まで
+fd-380	fd-380	mail	full		henshinhafuyoudesu	返信は不要です
+fd-381	fd-381	work	full		asuyuukyuutottemoiidesuka	明日有休取ってもいいですか
+fd-382	fd-382	work	full		kongetsuhazangyougaookatta	今月は残業が多かった
+fd-383	fd-383	work	full		hiruyasuminiginkouittekimasu	昼休みに銀行行ってきます
+fd-384	fd-384	work	full		kyouhachokkishimasu	今日は直帰します
+fd-385	fd-385	work	full		shucchounoshinseiwowasureteta	出張の申請を忘れてた
+fd-386	fd-386	work	full		keihinoseisanhagetsumatsumadedesu	経費の精算は月末までです
+fd-387	fd-387	work	full		koutsuuhinoryoushuushogamiataranai	交通費の領収書が見当たらない
+fd-388	fd-388	work	full		mitsumorishonoatenawohenkoudekimasuka	見積書の宛名を変更できますか
+fd-389	fd-389	work	full		noukihaitsugoroninarisoudesuka	納期はいつ頃になりそうですか
+fd-390	fd-390	work	full		torihikisakikaradenwagaarimashita	取引先から電話がありました
+fd-391	fd-391	work	full		konoshoruiniinkanhahitsuyoudesuka	この書類に印鑑は必要ですか
+fd-392	fd-392	work	full		keiyakushonohikaewokudasai	契約書の控えをください
+fd-393	fd-393	work	full		hacchuusuuwomachigaeta	発注数を間違えた
+fd-394	fd-394	work	full		zaikotochoubogaawanai	在庫と帳簿が合わない
+fd-395	fd-395	work	full		kopi-kinikamigatsumatta	コピー機に紙が詰まった
+fd-396	fd-396	work	full		meishiwokirashiteshimatta	名刺を切らしてしまった
+fd-397	fd-397	work	full		atodehikitsugiwoonegaishimasu	あとで引き継ぎをお願いします
+fd-398	fd-398	work	full		konshuunotoubanhadaredesuka	今週の当番は誰ですか
+fd-399	fd-399	work	full		osakinishitsureishimasu	お先に失礼します
+fd-400	fd-400	work	full		asuhasukoshihayamenishusshashimasu	明日は少し早めに出社します
+fd-401	fd-401	jobs	full		shifutokawattekureruhitoimasuka	シフト代わってくれる人いますか
+fd-402	fd-402	jobs	full		baitonomensetsuniittekita	バイトの面接に行ってきた
+fd-403	fd-403	jobs	full		rirekishohategakidesuka	履歴書は手書きですか
+fd-404	fd-404	jobs	full		shiboudoukigaumakukakenai	志望動機がうまく書けない
+fd-405	fd-405	jobs	full		shokubamadedenshadekayoemasuka	職場まで電車で通えますか
+fd-406	fd-406	jobs	full		kenshuuhaitsukarahajimarimasuka	研修はいつから始まりますか
+fd-407	fd-407	jobs	full		seifukunosaizuwooshietekudasai	制服のサイズを教えてください
+fd-408	fd-408	jobs	full		raigetsukarabushogakawarimasu	来月から部署が変わります
+fd-409	fd-409	jobs	full		atarashiishigotonihamounareta	新しい仕事にはもう慣れた
+fd-410	fd-410	jobs	full		shoninkyuuderyoushin'nigochisoushita	初任給で両親にごちそうした
+fd-411	fd-411	jobs	full		tenshokusurukamayotteru	転職するか迷ってる
+fd-412	fd-412	jobs	full		kyuujinhyounihadonichiyasumitokaitearu	求人票には土日休みと書いてある
+fd-413	fd-413	jobs	full		shikakuwotottekaraouboshitai	資格を取ってから応募したい
+fd-414	fd-414	jobs	full		naiteinorenrakugakimashita	内定の連絡が来ました
+fd-415	fd-415	jobs	full		saishuumensetsuhataimenrashii	最終面接は対面らしい
+fd-416	fd-416	jobs	full		kyuuryoubimadeatosukoshi	給料日まであと少し
+fd-417	fd-417	jobs	full		ikukyuukarafukkishimashita	育休から復帰しました
+fd-418	fd-418	jobs	full		taishokunoaisatsuwokangaeteru	退職の挨拶を考えてる
+fd-419	fd-419	jobs	full		hisashiburinohayabanda	久しぶりの早番だ
+fd-420	fd-420	jobs	full		heitensagyouwotetsudattekudasai	閉店作業を手伝ってください
+fd-421	fd-421	study	full		ashitanoichigenkyuukoudatte	明日の一限休講だって
+fd-422	fd-422	study	full		kyoushitsugahenkouninattarashii	教室が変更になったらしい
+fd-423	fd-423	study	full		no-tomisetemoratteii	ノート見せてもらっていい
+fd-424	fd-424	study	full		konomondainotokikatagawakaranai	この問題の解き方が分からない
+fd-425	fd-425	study	full		shikenhan'idokomadedakke	試験範囲どこまでだっけ
+fd-426	fd-426	study	full		repo-tonoshimekirihakin'youdesu	レポートの締め切りは金曜です
+fd-427	fd-427	study	full		sankoubunken'nokakikatawoshiraberu	参考文献の書き方を調べる
+fd-428	fd-428	study	full		toshokandesekiwototteokune	図書館で席を取っておくね
+fd-429	fd-429	study	full		gakushokunokare-gaurikireteta	学食のカレーが売り切れてた
+fd-430	fd-430	study	full		rishuutourokuhamousumaseta	履修登録はもう済ませた
+fd-431	fd-431	study	full		tan'itarirukashinpai	単位足りるか心配
+fd-432	fd-432	study	full		zeminohappyouharaishuudesu	ゼミの発表は来週です
+fd-433	fd-433	study	full		sotsuron'note-magakimaranai	卒論のテーマが決まらない
+fd-434	fd-434	study	full		kenkyuushitsunikaowodashitekita	研究室に顔を出してきた
+fd-435	fd-435	study	full		shougakukin'noshinseishowodashita	奨学金の申請書を出した
+fd-436	fd-436	study	full		shikenchuunionakaganatta	試験中におなかが鳴った
+fd-437	fd-437	study	full		eitangoganakanakaoboerarenai	英単語がなかなか覚えられない
+fd-438	fd-438	study	full		jishowohiitemiyou	辞書を引いてみよう
+fd-439	fd-439	study	full		kanjinoyomikatawooshiete	漢字の読み方を教えて
+fd-440	fd-440	study	full		goukakuhappyoumadeochitsukanai	合格発表まで落ち着かない
+fd-441	fd-441	school	full		renrakuchounikaiteokimashita	連絡帳に書いておきました
+fd-442	fd-442	school	full		netsugaarunodekyouhayasumimasu	熱があるので今日は休みます
+fd-443	fd-443	school	full		omukaegasukoshiokuremasu	お迎えが少し遅れます
+fd-444	fd-444	school	full		hoikuen'nokengakuwomoushikomitai	保育園の見学を申し込みたい
+fd-445	fd-445	school	full		raishuuhajugyousankangaaru	来週は授業参観がある
+fd-446	fd-446	school	full		undoukaihaamedeenkininatta	運動会は雨で延期になった
+fd-447	fd-447	school	full		ensokunooyatsukainiikou	遠足のおやつ買いに行こう
+fd-448	fd-448	school	full		suitouniochaireteoitayo	水筒にお茶入れておいたよ
+fd-449	fd-449	school	full		uwabakiwomottekaettekite	上履きを持って帰ってきて
+fd-450	fd-450	school	full		kyuushokutouban'nohakuiwoaratta	給食当番の白衣を洗った
+fd-451	fd-451	school	full		shukudaiowattaraasobou	宿題終わったら遊ぼう
+fd-452	fd-452	school	full		ondokukiitekureru	音読聞いてくれる
+fd-453	fd-453	school	full		randoserunihaittenakatta	ランドセルに入ってなかった
+fd-454	fd-454	school	full		pu-runojunbidekita	プールの準備できた
+fd-455	fd-455	school	full		senseiniwatashiteoitene	先生に渡しておいてね
+fd-456	fd-456	school	full		bukatsunoasarendehayaokishita	部活の朝練で早起きした
+fd-457	fd-457	school	full		jukugaowattaramukaeniiku	塾が終わったら迎えに行く
+fd-458	fd-458	school	full		shinronitsuiteoyatohanashita	進路について親と話した
+fd-459	fd-459	school	full		sotsugyoushikihataiikukandeokonaimasu	卒業式は体育館で行います
+fd-460	fd-460	school	full		sakuranoshitadenyuugakushashinwototta	桜の下で入学写真を撮った
+fd-461	fd-461	tech	full		sumahonojuudengamounai	スマホの充電がもうない
+fd-462	fd-462	tech	full		iyahon'nomigidakekikoenai	イヤホンの右だけ聞こえない
+fd-463	fd-463	tech	full		tsuuchigakonakunatta	通知が来なくなった
+fd-464	fd-464	tech	full		pasuwa-dowowasuremashita	パスワードを忘れました
+fd-465	fd-465	tech	full		ninshouko-dogatodokanai	認証コードが届かない
+fd-466	fd-466	tech	full		kishuhenkoushitemotsukaemasuka	機種変更しても使えますか
+fd-467	fd-467	tech	full		shashinwomatometeokuritai	写真をまとめて送りたい
+fd-468	fd-468	tech	full		douganoyomikomigaosoi	動画の読み込みが遅い
+fd-469	fd-469	tech	full		denpagawarukutekirechatta	電波が悪くて切れちゃった
+fd-470	fd-470	tech	full		gamengakyuunimakkuraninatta	画面が急に真っ暗になった
+fd-471	fd-471	tech	full		mojiwomousukoshiookikushitai	文字をもう少し大きくしたい
+fd-472	fd-472	tech	full		onryouwosagetemoraemasuka	音量を下げてもらえますか
+fd-473	fd-473	tech	full		apuriwoirenaoshitemita	アプリを入れ直してみた
+fd-474	fd-474	tech	full		hozonsakigawakaranai	保存先が分からない
+fd-475	fd-475	tech	full		furuitanmatsuhashitadorinidashita	古い端末は下取りに出した
+fd-476	fd-476	tech	full		juudenkikashitekurenai	充電器貸してくれない
+fd-477	fd-477	tech	full		sukushototteokuttene	スクショ撮って送ってね
+fd-478	fd-478	tech	full		meiwakume-runihaitteta	迷惑メールに入ってた
+fd-479	fd-479	tech	full		ichijouhouwokyouyuusurune	位置情報を共有するね
+fd-480	fd-480	tech	full		tsuushinseigengakakatteru	通信制限がかかってる
+fd-481	fd-481	software	full		koushinshitarakidoushinakunatta	更新したら起動しなくなった
+fd-482	fd-482	software	full		saikidoudenaorimashita	再起動で直りました
+fd-483	fd-483	software	full		temotonokankyoudehasaigenshimasen	手元の環境では再現しません
+fd-484	fd-484	software	full		era-nonaiyouwooshietekudasai	エラーの内容を教えてください
+fd-485	fd-485	software	full		roguwokakuninshitemimasu	ログを確認してみます
+fd-486	fd-486	software	full		henkouwohozonsezunitojita	変更を保存せずに閉じた
+fd-487	fd-487	software	full		bakkuappuwototteokou	バックアップを取っておこう
+fd-488	fd-488	software	full		henshuukengengaarimasen	編集権限がありません
+fd-489	fd-489	software	full		setteiwomotonimodoshitai	設定を元に戻したい
+fd-490	fd-490	software	full		fairumeinikuuhakugahaitteru	ファイル名に空白が入ってる
+fd-491	fd-491	software	full		zenkakutohankakugamazatteiru	全角と半角が混ざっている
+fd-492	fd-492	software	full		henkankouhogahyoujisarenai	変換候補が表示されない
+fd-493	fd-493	software	full		kaigyoushitatsumorigasoushinsareta	改行したつもりが送信された
+fd-494	fd-494	software	full		nyuuryokuchuunika-sorugatobu	入力中にカーソルが飛ぶ
+fd-495	fd-495	software	full		insatsusurutohashigakireru	印刷すると端が切れる
+fd-496	fd-496	software	full		hyounogyouwotsuikashitai	表の行を追加したい
+fd-497	fd-497	software	full		gazounohaikeiwotoumeinisuru	画像の背景を透明にする
+fd-498	fd-498	software	full		rinkusakigahirakemasen	リンク先が開けません
+fd-499	fd-499	software	full		daunro-dogatochuudetomaru	ダウンロードが途中で止まる
+fd-500	fd-500	software	full		shimekirichokuzen'nipasokongakatamatta	締め切り直前にパソコンが固まった
+fd-501	fd-501	health	full		asakaraatamagaomoi	朝から頭が重い
+fd-502	fd-502	health	full		kazehiitakamoshirenai	風邪ひいたかもしれない
+fd-503	fd-503	health	full		kinouyoridaiburakuninatta	昨日よりだいぶ楽になった
+fd-504	fd-504	health	full		nodogaitakutekoegadenai	のどが痛くて声が出ない
+fd-505	fd-505	health	full		hanamizugatomaranai	鼻水が止まらない
+fd-506	fd-506	health	full		kafungatobihajimetane	花粉が飛び始めたね
+fd-507	fd-507	health	full		netsuhamousagattayo	熱はもう下がったよ
+fd-508	fd-508	health	full		sekideyonakanimegasameta	せきで夜中に目が覚めた
+fd-509	fd-509	health	full		onakanochoushigawarui	おなかの調子が悪い
+fd-510	fd-510	health	full		saikinkatakorigahidoi	最近肩こりがひどい
+fd-511	fd-511	health	full		kaidanwoorirutohizagaitai	階段を下りると膝が痛い
+fd-512	fd-512	health	full		meganenodogaawanakunatta	眼鏡の度が合わなくなった
+fd-513	fd-513	health	full		okubagashimirundesu	奥歯がしみるんです
+fd-514	fd-514	health	full		byouin'noyoyakuwotoritai	病院の予約を取りたい
+fd-515	fd-515	health	full		shoshindemomitemoraemasuka	初診でも診てもらえますか
+fd-516	fd-516	health	full		shinsatsukenwowasuremashita	診察券を忘れました
+fd-517	fd-517	health	full		machiaishitsudematterune	待合室で待ってるね
+fd-518	fd-518	health	full		kenkoushindan'nokekkagatodoita	健康診断の結果が届いた
+fd-519	fd-519	health	full		kyouhamurisezuyasundene	今日は無理せず休んでね
+fd-520	fd-520	health	full		odaijininasattekudasai	お大事になさってください
+fd-521	fd-521	money	full		atodehanbunharaune	あとで半分払うね
+fd-522	fd-522	money	full		otsurihatotteoite	お釣りは取っておいて
+fd-523	fd-523	money	full		genkinshikatsukaenaimitai	現金しか使えないみたい
+fd-524	fd-524	money	full		ka-dodeikkatsubarainishimasu	カードで一括払いにします
+fd-525	fd-525	money	full		hikiotoshihanan'nichidesuka	引き落としは何日ですか
+fd-526	fd-526	money	full		kouzabangouwooshietekudasai	口座番号を教えてください
+fd-527	fd-527	money	full		furikomigakanryoushimashita	振り込みが完了しました
+fd-528	fd-528	money	full		tesuuryougakakarunoshiranakatta	手数料がかかるの知らなかった
+fd-529	fd-529	money	full		tsuuchounokichouniittekita	通帳の記帳に行ってきた
+fd-530	fd-530	money	full		kongetsunodenkidaitakasugiru	今月の電気代高すぎる
+fd-531	fd-531	money	full		kakeibotsukerunotsudukanai	家計簿つけるの続かない
+fd-532	fd-532	money	full		shokuhiwosukoshiosaetai	食費を少し抑えたい
+fd-533	fd-533	money	full		kyuuryougahaittarakaou	給料が入ったら買おう
+fd-534	fd-534	money	full		pointonoyuukoukigengachikai	ポイントの有効期限が近い
+fd-535	fd-535	money	full		ku-pongatekiyousarenai	クーポンが適用されない
+fd-536	fd-536	money	full		nijuuniseikyuusareteimasenka	二重に請求されていませんか
+fd-537	fd-537	money	full		henkinhaitsuninarimasuka	返金はいつになりますか
+fd-538	fd-538	money	full		getsugakuryoukin'nifukumareteimasuka	月額料金に含まれていますか
+fd-539	fd-539	money	full		tsukattenaisa-bisuwokaiyakushita	使ってないサービスを解約した
+fd-540	fd-540	money	full		sen'ensatsuniryougaedekimasuka	千円札に両替できますか
+fd-541	fd-541	housing	full		ekikaratohoken'naigaii	駅から徒歩圏内がいい
+fd-542	fd-542	housing	full		kadobeyahamadaaitemasuka	角部屋はまだ空いてますか
+fd-543	fd-543	housing	full		hiatarigakininaru	日当たりが気になる
+fd-544	fd-544	housing	full		naikenwoonegaidekimasuka	内見をお願いできますか
+fd-545	fd-545	housing	full		yachin'nikanrihihafukumaremasuka	家賃に管理費は含まれますか
+fd-546	fd-546	housing	full		pettokanobukkenwosagashiteru	ペット可の物件を探してる
+fd-547	fd-547	housing	full		shikikintoreikindeikurakakaru	敷金と礼金でいくらかかる
+fd-548	fd-548	housing	full		keiyakukoushin'nooshirasegakita	契約更新のお知らせが来た
+fd-549	fd-549	housing	full		raigetsuhikkosukotoninatta	来月引っ越すことになった
+fd-550	fd-550	housing	full		danbo-rugatarinakunatta	段ボールが足りなくなった
+fd-551	fd-551	housing	full		atarashiijuushookutteokune	新しい住所送っておくね
+fd-552	fd-552	housing	full		gasunokaisen'nitachiau	ガスの開栓に立ち会う
+fd-553	fd-553	housing	full		ten'nyuutodokewodashiniikuyoteidesu	転入届を出しに行く予定です
+fd-554	fd-554	housing	full		sodaigominokaishuuwomoushikonda	粗大ゴミの回収を申し込んだ
+fd-555	fd-555	housing	full		uenokainoashiotogahibiku	上の階の足音が響く
+fd-556	fd-556	housing	full		suidounojaguchikaramizugamoreteru	水道の蛇口から水が漏れてる
+fd-557	fd-557	housing	full		kanrikaishanirenrakushitemiru	管理会社に連絡してみる
+fd-558	fd-558	housing	full		erebe-ta-gatenkenchuudatta	エレベーターが点検中だった
+fd-559	fd-559	housing	full		kairanbanwotonarinimawashitekita	回覧板を隣に回してきた
+fd-560	fd-560	housing	full		chounaikainoatsumarihanichiyoudesu	町内会の集まりは日曜です
+fd-561	fd-561	weather	full		sotohaomottayorisamuiyo	外は思ったより寒いよ
+fd-562	fd-562	weather	full		amegafurisounasoradane	雨が降りそうな空だね
+fd-563	fd-563	weather	full		oritatamikasamotteikou	折りたたみ傘持っていこう
+fd-564	fd-564	weather	full		kyuunidoshaburininatta	急に土砂降りになった
+fd-565	fd-565	weather	full		kaminarinootodeinugafurueteru	雷の音で犬が震えてる
+fd-566	fd-566	weather	full		sentakumonogakawakanai	洗濯物が乾かない
+fd-567	fd-567	weather	full		tsuyuakehamadakana	梅雨明けはまだかな
+fd-568	fd-568	weather	full		mushiatsukutenegurushii	蒸し暑くて寝苦しい
+fd-569	fd-569	weather	full		hizashigatsuyokunattekita	日差しが強くなってきた
+fd-570	fd-570	weather	full		yuugatahasukoshisuzushii	夕方は少し涼しい
+fd-571	fd-571	weather	full		umikazegakimochiyokatta	海風が気持ちよかった
+fd-572	fd-572	weather	full		taifuunoshinrogashinpai	台風の進路が心配
+fd-573	fd-573	weather	full		kawanomizugafueteiru	川の水が増えている
+fd-574	fd-574	weather	full		kiridemaegamienai	霧で前が見えない
+fd-575	fd-575	weather	full		kurumanomadogakootteru	車の窓が凍ってる
+fd-576	fd-576	weather	full		hatsuyukigafuttayo	初雪が降ったよ
+fd-577	fd-577	weather	full		michigasuberukarakiwotsukete	道が滑るから気をつけて
+fd-578	fd-578	weather	full		harurashikunattekitane	春らしくなってきたね
+fd-579	fd-579	weather	full		kinmokuseinonioigasuru	金木犀の匂いがする
+fd-580	fd-580	weather	full		yuuyakegakireideshashinwototta	夕焼けがきれいで写真を撮った
+fd-581	fd-581	leisure	full		konodoramatsudukigakininaru	このドラマ続きが気になる
+fd-582	fd-582	leisure	full		saishuukaidakerokugashiwasureta	最終回だけ録画し忘れた
+fd-583	fd-583	leisure	full		netabareshinaidene	ネタバレしないでね
+fd-584	fd-584	leisure	full		eigakandenechatta	映画館で寝ちゃった
+fd-585	fd-585	leisure	full		jimakutofukikaedocchigaii	字幕と吹き替えどっちがいい
+fd-586	fd-586	leisure	full		gensakumoyondemitai	原作も読んでみたい
+fd-587	fd-587	leisure	full		manganoshinkangadeta	漫画の新刊が出た
+fd-588	fd-588	leisure	full		hon'yadetsuinagaishiteshimau	本屋でつい長居してしまう
+fd-589	fd-589	leisure	full		oshinoraibuniatatta	推しのライブに当たった
+fd-590	fd-590	leisure	full		chikettonochuusen'nimoushikonda	チケットの抽選に申し込んだ
+fd-591	fd-591	leisure	full		konokyokuzuttoatamaninokotteru	この曲ずっと頭に残ってる
+fd-592	fd-592	leisure	full		kyokumeigaomoidasenai	曲名が思い出せない
+fd-593	fd-593	leisure	full		karaokehisashiburidana	カラオケ久しぶりだな
+fd-594	fd-594	leisure	full		gita-nogengakireta	ギターの弦が切れた
+fd-595	fd-595	leisure	full		pianonorenshuuchuudesu	ピアノの練習中です
+fd-596	fd-596	leisure	full		haishinhananjikarahajimaru	配信は何時から始まる
+fd-597	fd-597	leisure	full		matasaishokarayarinaoshida	また最初からやり直しだ
+fd-598	fd-598	leisure	full		ge-munotochuudeneochishita	ゲームの途中で寝落ちした
+fd-599	fd-599	leisure	full		atoikkaidakeyarou	あと一回だけやろう
+fd-600	fd-600	leisure	full		yasuminohihaiedenonbirishitai	休みの日は家でのんびりしたい
+fd-601	fd-601	sports	full		kon'yanoshiaimita	今夜の試合見た
+fd-602	fd-602	sports	full		gyakutenshitashunkan'nisakenda	逆転した瞬間に叫んだ
+fd-603	fd-603	sports	full		kouhankaraamegafuttekita	後半から雨が降ってきた
+fd-604	fd-604	sports	full		enchousen'nihaittayo	延長戦に入ったよ
+fd-605	fd-605	sports	full		ouensekigasugokumoriagatteru	応援席がすごく盛り上がってる
+fd-606	fd-606	sports	full		yakyuunoru-runikuwashikunai	野球のルールに詳しくない
+fd-607	fd-607	sports	full		shuumatsuhakodomonosakka-noshiaidesu	週末は子供のサッカーの試合です
+fd-608	fd-608	sports	full		hisashiburinioyoidetsukareta	久しぶりに泳いで疲れた
+fd-609	fd-609	sports	full		pu-ruhananjimadetsukaemasuka	プールは何時まで使えますか
+fd-610	fd-610	sports	full		jimunikayoihajimemashita	ジムに通い始めました
+fd-611	fd-611	sports	full		kin'nikutsuudekaidangatsurai	筋肉痛で階段がつらい
+fd-612	fd-612	sports	full		kyouhaichimanpomoaruita	今日は一万歩も歩いた
+fd-613	fd-613	sports	full		kouenwokarukuhashittekuru	公園を軽く走ってくる
+fd-614	fd-614	sports	full		marasontaikainiderukotonishita	マラソン大会に出ることにした
+fd-615	fd-615	sports	full		kutsuhimogahodoketa	靴ひもがほどけた
+fd-616	fd-616	sports	full		tozangutsuwokainiikou	登山靴を買いに行こう
+fd-617	fd-617	sports	full		sanchoukarafujisangamieta	山頂から富士山が見えた
+fd-618	fd-618	sports	full		kaeriharo-puweininorou	帰りはロープウェイに乗ろう
+fd-619	fd-619	sports	full		kyanpujoudetentowohatta	キャンプ場でテントを張った
+fd-620	fd-620	sports	full		tsuretasakanawosonobadeyaita	釣れた魚をその場で焼いた
+fd-621	fd-621	pets	full		inunosanponiittekuru	犬の散歩に行ってくる
+fd-622	fd-622	pets	full		nekogahizanouedeneteru	猫が膝の上で寝てる
+fd-623	fd-623	pets	full		asagohanmouageta	朝ご飯もうあげた
+fd-624	fd-624	pets	full		mizuiregakaraninatteru	水入れが空になってる
+fd-625	fd-625	pets	full		tsumekiriwoiyagarundayone	爪切りを嫌がるんだよね
+fd-626	fd-626	pets	full		doubutsubyouin'nitsureteitta	動物病院に連れて行った
+fd-627	fd-627	pets	full		sofagakedarakeda	ソファが毛だらけだ
+fd-628	fd-628	pets	full		hakonihairunogasukimitai	箱に入るのが好きみたい
+fd-629	fd-629	pets	full		uchinokohahitomishirisuru	うちの子は人見知りする
+fd-630	fd-630	pets	full		maigonoinuwosagashiteimasu	迷子の犬を探しています
+fd-631	fd-631	pets	full		berandanitorigakiteru	ベランダに鳥が来てる
+fd-632	fd-632	pets	full		kingyonosuisouwosoujishita	金魚の水槽を掃除した
+fd-633	fd-633	pets	full		kan'youshokubutsunohagakiirokunatta	観葉植物の葉が黄色くなった
+fd-634	fd-634	pets	full		asagaonotanewomaita	朝顔の種をまいた
+fd-635	fd-635	pets	full		niwanokusamushiridekoshigaitai	庭の草むしりで腰が痛い
+fd-636	fd-636	pets	full		tomatogaakakunattekita	トマトが赤くなってきた
+fd-637	fd-637	pets	full		kabin'nimizuwoiretekureru	花瓶に水を入れてくれる
+fd-638	fd-638	pets	full		tsubomigayattohiraita	つぼみがやっと開いた
+fd-639	fd-639	pets	full		kotoshimotsubamegasuwotsukutta	今年もツバメが巣を作った
+fd-640	fd-640	pets	full		seminokoedemegasameru	セミの声で目が覚める
+fd-641	fd-641	services	full		kamiwokiriniikitai	髪を切りに行きたい
+fd-642	fd-642	services	full		maegamidakesukoshimijikakushitekudasai	前髪だけ少し短くしてください
+fd-643	fd-643	services	full		nagasahaamarikaetakunaidesu	長さはあまり変えたくないです
+fd-644	fd-644	services	full		biyouin'noyoyakuwohenkoushitai	美容院の予約を変更したい
+fd-645	fd-645	services	full		ko-towokuri-ningunidashita	コートをクリーニングに出した
+fd-646	fd-646	services	full		shiagarihaitsudesuka	仕上がりはいつですか
+fd-647	fd-647	services	full		konotokeinodenchikoukandekimasuka	この時計の電池交換できますか
+fd-648	fd-648	services	full		shuurinidonokuraikakarimasuka	修理にどのくらいかかりますか
+fd-649	fd-649	services	full		hoshoushogamiataranai	保証書が見当たらない
+fd-650	fd-650	services	full		aikagiwotsukuttemoratta	合鍵を作ってもらった
+fd-651	fd-651	services	full		shiyakushohananjimadeaiteru	市役所は何時まで開いてる
+fd-652	fd-652	services	full		juuminhyounoutsushigahitsuyoudesu	住民票の写しが必要です
+fd-653	fd-653	services	full		hon'ninkakuninshoruiwoomochikudasai	本人確認書類をお持ちください
+fd-654	fd-654	services	full		moushikomishonokinyuureiwomitai	申込書の記入例を見たい
+fd-655	fd-655	services	full		kokoninamaewokakebaiidesuka	ここに名前を書けばいいですか
+fd-656	fd-656	services	full		bangoufudawototteomachikudasai	番号札を取ってお待ちください
+fd-657	fd-657	services	full		toshoka-dowonakushimashita	図書カードをなくしました
+fd-658	fd-658	services	full		henkyakukigenwoenchoushitai	返却期限を延長したい
+fd-659	fd-659	services	full		otoshimononotoiawasedesu	落とし物の問い合わせです
+fd-660	fd-660	services	full		toirewookaridekimasuka	トイレをお借りできますか
+fd-661	fd-661	feelings	full		nantonakugenkigadenai	なんとなく元気が出ない
+fd-662	fd-662	feelings	full		kyouhananimoshitakunaina	今日は何もしたくないな
+fd-663	fd-663	feelings	full		yattohitoikitsuketa	やっと一息つけた
+fd-664	fd-664	feelings	full		omoikitteitteyokatta	思い切って言ってよかった
+fd-665	fd-665	feelings	full		mottohayakusoudansurebayokatta	もっと早く相談すればよかった
+fd-666	fd-666	feelings	full		shinpaishitekuretearigatou	心配してくれてありがとう
+fd-667	fd-667	feelings	full		gokaisasetegomen'ne	誤解させてごめんね
+fd-668	fd-668	feelings	full		son'natsumorijanakatta	そんなつもりじゃなかった
+fd-669	fd-669	feelings	full		umakukotobanidekinai	うまく言葉にできない
+fd-670	fd-670	feelings	full		sukoshikangaerujikangahoshii	少し考える時間が欲しい
+fd-671	fd-671	feelings	full		hitorininaritaitokimoaruyone	一人になりたい時もあるよね
+fd-672	fd-672	feelings	full		hanashiwokiitemoraetetasukatta	話を聞いてもらえて助かった
+fd-673	fd-673	feelings	full		bujidehontouniyokatta	無事で本当によかった
+fd-674	fd-674	feelings	full		ganbarisuginaidene	頑張りすぎないでね
+fd-675	fd-675	feelings	full		aerunowotanoshiminishiteru	会えるのを楽しみにしてる
+fd-676	fd-676	feelings	full		kinchoushitekita	緊張してきた
+fd-677	fd-677	feelings	full		nantokanarukigasuru	なんとかなる気がする
+fd-678	fd-678	feelings	full		jibundemobikkurishita	自分でもびっくりした
+fd-679	fd-679	feelings	full		natsukashikutenamidagadeta	懐かしくて涙が出た
+fd-680	fd-680	feelings	full		tamanihakouiuhimoiine	たまにはこういう日もいいね
+fd-681	fd-681	local	full		chikakunikonbiniarimasuka	近くにコンビニありますか
+fd-682	fd-682	local	full		shoutengainiatarashiimisegadekita	商店街に新しい店ができた
+fd-683	fd-683	local	full		kouban'nomaedemachiawaseshiyou	交番の前で待ち合わせしよう
+fd-684	fd-684	local	full		oudanhodouwowatattatokorodesu	横断歩道を渡ったところです
+fd-685	fd-685	local	full		michinimayotteshimaimashita	道に迷ってしまいました
+fd-686	fd-686	local	full		konomichimassugudeattemasuka	この道まっすぐで合ってますか
+fd-687	fd-687	local	full		ookinakanbangamejirushidesu	大きな看板が目印です
+fd-688	fd-688	local	full		omatsurinoyataiganaranderu	お祭りの屋台が並んでる
+fd-689	fd-689	local	full		yukatadehanabiwominiikou	浴衣で花火を見に行こう
+fd-690	fd-690	local	full		jinjadeomikujiwohiita	神社でおみくじを引いた
+fd-691	fd-691	local	full		hatsumoudehamaitoshikokonikuru	初詣は毎年ここに来る
+fd-692	fd-692	local	full		ohanaminobashokimatta	お花見の場所決まった
+fd-693	fd-693	local	full		sakuragamouchirihajimeteru	桜がもう散り始めてる
+fd-694	fd-694	local	full		kouyounomigoroharaishuukana	紅葉の見頃は来週かな
+fd-695	fd-695	local	full		kouen'nobenchideyasumou	公園のベンチで休もう
+fd-696	fd-696	local	full		bijutsukanhagetsuyoukyuukandesu	美術館は月曜休館です
+fd-697	fd-697	local	full		suizokukandeirukawomita	水族館でイルカを見た
+fd-698	fd-698	local	full		doubutsuen'nonenkanpasuwokatta	動物園の年間パスを買った
+fd-699	fd-699	local	full		kinjodekoujigahajimatta	近所で工事が始まった
+fd-700	fd-700	local	full		bousaihousougakikitorenakatta	防災放送が聞き取れなかった
+
+# === DIMENSION 2: MIXED ENGLISH-JAPANESE & PREFIXED PUNCTUATION ===
+mn-01	mn-01	tech	mixed-language		GitHubniageru	GitHubに上げる
+mn-02	mn-02	tech	mixed-language		AIkenkyuu	AI研究
+mn-03	mn-03	tech	mixed-language		USBmemori	USBメモリ
+mn-04	mn-04	tech	mixed-language		Windows11deugoku	Windows11で動く
+mn-05	mn-05	tech	mixed-language		Pythondekaku	Pythonで書く
+mn-06	mn-06	tech	mixed-language		Dockerdeugokasu	Dockerで動かす
+mn-07	mn-07	tech	mixed-language		APIrenkei	API連携
+mn-08	mn-08	office	mixed-language		PDFwohiraku	PDFを開く
+mn-09	mn-09	office	mixed-language		Zoomdekaigi	Zoomで会議
+mn-10	mn-10	office	mixed-language		Slackderenraku	Slackで連絡
+mn-11	mn-11	tech	mixed-language		iPhonewokau	iPhoneを買う
+mn-12	mn-12	tech	mixed-language		macOSnikoushin	macOSに更新
+mn-13	mn-13	tech	mixed-language		CPUnoondo	CPUの温度
+mn-14	mn-14	tech	mixed-language		GPUdekeisan	GPUで計算
+mn-15	mn-15	tech	mixed-language		SQLwokaku	SQLを書く
+mn-16	mn-16	tech	mixed-language		URLwokopi-	URLをコピー
+mn-17	mn-17	tech	mixed-language	絵を	AIdekaku	AIで描く
+mn-18	mn-18	tech	mixed-language	手紙を	AIdekaku	AIで書く
+mn-19	mn-19	office	mixed-language	学校の	WiFikounai	WiFi校内
+mn-20	mn-20	travel	mixed-language	駅の	WiFikounai	WiFi構内
+mn-21	mn-21	daily	prefixed-punct		[kinouattatomodachi	「昨日会った友達|「昨日あった友達
+mn-22	mn-22	daily	prefixed-punct		(kinouattatomodachi	（昨日会った友達|（昨日あった友達
+mn-23	mn-23	daily	prefixed-punct		[kishanokishagakishadekishashita	「貴社の記者が汽車で帰社した
+mn-24	mn-24	daily	prefixed-punct	学校	[kounai	「校内
+mn-25	mn-25	daily	prefixed-punct	駅	[kounai	「構内
+mn-26	mn-26	daily	prefixed-punct	手を	(furu	（振る
+mn-27	mn-27	daily	prefixed-punct	雨が	(furu	（降る
+mn-28	mn-28	daily	prefixed-punct	絵を	[kaku	「描く
+mn-29	mn-29	daily	prefixed-punct	手紙を	[kaku	「書く
+mn-30	mn-30	daily	prefixed-punct	提案を	(koutei	（肯定
+mn-101	mn-101	daily	mixed-language		LINEdeokuttene	LINEで送ってね
+mn-102	mn-102	daily	mixed-language		SNSninosetemoii	SNSに載せてもいい
+mn-103	mn-103	daily	mixed-language		QRko-dowoyomitotte	QRコードを読み取って
+mn-104	mn-104	daily	mixed-language		WiFinopasuwa-dooshiete	WiFiのパスワード教えて
+mn-105	mn-105	daily	mixed-language		GPSgazureteru	GPSがずれてる
+mn-106	mn-106	daily	mixed-language		Bluetoothgatsunagaranai	Bluetoothがつながらない
+mn-107	mn-107	daily	mixed-language		SIMka-dowoirekaeta	SIMカードを入れ替えた
+mn-108	mn-108	daily	mixed-language		SDka-donoyouryougatarinai	SDカードの容量が足りない
+mn-109	mn-109	daily	mixed-language		USBke-buruwowasureta	USBケーブルを忘れた
+mn-110	mn-110	daily	mixed-language		iPhonenodengengahairanai	iPhoneの電源が入らない
+mn-111	mn-111	daily	mixed-language		Androiddemotsukaeruyo	Androidでも使えるよ
+mn-112	mn-112	daily	mixed-language		YouTubedemitakotoaru	YouTubeで見たことある
+mn-113	mn-113	daily	mixed-language		Instagramnishashinwonoseta	Instagramに写真を載せた
+mn-114	mn-114	daily	mixed-language		Amazondechuumonshita	Amazonで注文した
+mn-115	mn-115	daily	mixed-language		SMSgatodoita	SMSが届いた
+mn-116	mn-116	daily	mixed-language		PayPaydeharaemasuka	PayPayで払えますか
+mn-117	mn-117	daily	mixed-language		Suicanicha-jishitai	Suicaにチャージしたい
+mn-118	mn-118	daily	mixed-language		ATMniyottekuru	ATMに寄ってくる
+mn-119	mn-119	daily	mixed-language		ICka-dowonakushita	ICカードをなくした
+mn-120	mn-120	daily	mixed-language		ETCka-donokigengakireta	ETCカードの期限が切れた
+mn-121	mn-121	office	mixed-language		PDFnihenkanshitekudasai	PDFに変換してください
+mn-122	mn-122	office	mixed-language		Excelnohyouwoshuuseishita	Excelの表を修正した
+mn-123	mn-123	office	mixed-language		Wordderirekishowotsukuru	Wordで履歴書を作る
+mn-124	mn-124	office	mixed-language		Zoomnoshoutaiwookurimashita	Zoomの招待を送りました
+mn-125	mn-125	office	mixed-language		Teamsnotsuuchigakonai	Teamsの通知が来ない
+mn-126	mn-126	office	mixed-language		Slacknikaiteokimasu	Slackに書いておきます
+mn-127	mn-127	office	mixed-language		URLwohatteokune	URLを貼っておくね
+mn-128	mn-128	office	mixed-language		CSVwotorikomu	CSVを取り込む
+mn-129	mn-129	office	mixed-language		PCwotachiageru	PCを立ち上げる
+mn-130	mn-130	office	mixed-language		VPNnisetsuzokudekinai	VPNに接続できない
+mn-131	mn-131	office	mixed-language		Webkaiginisankasuru	Web会議に参加する
+mn-132	mn-132	office	mixed-language		Gmailnosetteiwokakuninsuru	Gmailの設定を確認する
+mn-133	mn-133	office	mixed-language		Googlekarenda-niireta	Googleカレンダーに入れた
+mn-134	mn-134	office	mixed-language		PowerPointnoshiryouwokyouyuusuru	PowerPointの資料を共有する
+mn-135	mn-135	office	mixed-language		HDMItanshihaarimasuka	HDMI端子はありますか
+mn-136	mn-136	office	mixed-language		IDwowasuremashita	IDを忘れました
+mn-137	mn-137	office	mixed-language		AIdeyouyakushitemita	AIで要約してみた
+mn-138	mn-138	office	mixed-language		FAQwokoushinshita	FAQを更新した
+mn-139	mn-139	office	mixed-language		OKnarahenshinkudasai	OKなら返信ください
+mn-140	mn-140	office	mixed-language		NGnoriyuuwooshiete	NGの理由を教えて
+mn-141	mn-141	leisure	mixed-language		DVDwokaritekita	DVDを借りてきた
+mn-142	mn-142	leisure	mixed-language		CDwoyoyakushita	CDを予約した
+mn-143	mn-143	leisure	mixed-language		BGMgaookisugiru	BGMが大きすぎる
+mn-144	mn-144	leisure	mixed-language		CMdenagaretetakyoku	CMで流れてた曲
+mn-145	mn-145	leisure	mixed-language		MVgakoukaisareta	MVが公開された
+mn-146	mn-146	leisure	mixed-language		Jri-gunoshiaiwominiiku	Jリーグの試合を見に行く
+mn-147	mn-147	leisure	mixed-language		NBAnohairaitowomita	NBAのハイライトを見た
+mn-148	mn-148	leisure	mixed-language		NHKnonyu-sudeshitta	NHKのニュースで知った
+mn-149	mn-149	leisure	mixed-language		TVnorimokongakowareta	TVのリモコンが壊れた
+mn-150	mn-150	leisure	mixed-language		VRwotaikenshita	VRを体験した
+mn-151	mn-151	leisure	mixed-language		UFOkyaccha-detoreta	UFOキャッチャーで取れた
+mn-152	mn-152	leisure	mixed-language		BBQnokaidashiniiku	BBQの買い出しに行く
+mn-153	mn-153	leisure	mixed-language		DIYdetanawotsukutta	DIYで棚を作った
+mn-154	mn-154	leisure	mixed-language		Ssaizuhaurikiredesu	Sサイズは売り切れです
+mn-155	mn-155	leisure	mixed-language		Ljigatanosofagahoshii	L字型のソファが欲しい
+mn-156	mn-156	leisure	mixed-language		Tshatsuwouragaeshinikiteta	Tシャツを裏返しに着てた
+mn-157	mn-157	leisure	mixed-language		JRnokaisatsudematteru	JRの改札で待ってる
+mn-158	mn-158	leisure	mixed-language		ANAnobin'nihenkoushita	ANAの便に変更した
+mn-159	mn-159	leisure	mixed-language		USJniittekita	USJに行ってきた
+mn-160	mn-160	leisure	mixed-language		NISAnoshoruigatodoita	NISAの書類が届いた
+
+# === DIMENSION 3: BIDIRECTIONAL CONTEXT CONTRAST PAIRS ===
+ctx-01a	ctx-kounai	travel	context-pair	駅	kounai	構内
+ctx-01b	ctx-kounai	study	context-pair	学校	kounai	校内
+ctx-02a	ctx-kaku	daily	context-pair	手紙を	kaku	書く
+ctx-02b	ctx-kaku	daily	context-pair	絵を	kaku	描く
+ctx-03a	ctx-furu	daily	context-pair	手を	furu	振る
+ctx-03b	ctx-furu	daily	context-pair	雨が	furu	降る
+ctx-04a	ctx-kikai	tech	context-pair	工場の	kikai	機械
+ctx-04b	ctx-kikai	office	context-pair	良い	kikai	機会
+ctx-05a	ctx-kisha	office	context-pair	新聞社に勤める	kisha	記者
+ctx-05b	ctx-kisha	travel	context-pair	線路を走る	kisha	汽車
+ctx-06a	ctx-koutei	office	context-pair	提案を	koutei	肯定
+ctx-06b	ctx-koutei	tech	context-pair	製造の	koutei	工程
+ctx-07a	ctx-okuru	daily	context-pair	荷物を	okuru	送る
+ctx-07b	ctx-okuru	daily	context-pair	プレゼントを	okuru	贈る
+ctx-08a	ctx-kiku	daily	context-pair	音楽を	kiku	聴く
+ctx-08b	ctx-kiku	daily	context-pair	質問を	kiku	聞く
+ctx-09a	ctx-haku	daily	context-pair	床を	haku	掃く
+ctx-09b	ctx-haku	daily	context-pair	靴を	haku	履く
+ctx-10a	ctx-naosu	health	context-pair	病気を	naosu	治す
+ctx-10b	ctx-naosu	tech	context-pair	故障を	naosu	直す
+ctx-11a	ctx-kiru	daily	context-pair	服を	kiru	着る
+ctx-11b	ctx-kiru	daily	context-pair	木を	kiru	切る
+ctx-12a	ctx-toru	daily	context-pair	写真を	toru	撮る
+ctx-12b	ctx-toru	daily	context-pair	席を	toru	取る
+ctx-13a	ctx-tomaru	travel	context-pair	ホテルに	tomaru	泊まる
+ctx-13b	ctx-tomaru	travel	context-pair	車が	tomaru	止まる|停まる
+ctx-14a	ctx-hashi	travel	context-pair	川に架かる	hashi	橋
+ctx-14b	ctx-hashi	daily	context-pair	ご飯を食べる	hashi	箸
+ctx-15a	ctx-osameru	office	context-pair	税金を	osameru	納める
+ctx-15b	ctx-osameru	office	context-pair	成功を	osameru	収める
+ctx-16a	ctx-hiku	daily	context-pair	ピアノを	hiku	弾く
+ctx-16b	ctx-hiku	study	context-pair	辞書を	hiku	引く
+ctx-17a	ctx-kami	daily	context-pair	美容院で	kami	髪
+ctx-17b	ctx-kami	office	context-pair	コピー用の	kami	紙
+ctx-18a	ctx-ame	daily	context-pair	空から	ame	雨
+ctx-18b	ctx-ame	daily	context-pair	甘い	ame	飴
+ctx-19a	ctx-kagaku	study	context-pair	物理と	kagaku	化学
+ctx-19b	ctx-kagaku	study	context-pair	宇宙の	kagaku	科学
+ctx-20a	ctx-ishi	health	context-pair	病院の	ishi	医師
+ctx-20b	ctx-ishi	daily	context-pair	強い	ishi	意志
+ctx-21a	ctx-jiten	study	context-pair	百科	jiten	事典
+ctx-21b	ctx-jiten	study	context-pair	英語の	jiten	辞典
+ctx-22a	ctx-atsui	daily	context-pair	真夏の	atsui	暑い
+ctx-22b	ctx-atsui	daily	context-pair	分厚い	atsui	厚い
+ctx-23a	ctx-hayai	daily	context-pair	走るのが	hayai	速い
+ctx-23b	ctx-hayai	daily	context-pair	朝起きるのが	hayai	早い
+ctx-24a	ctx-shinkou	office	context-pair	計画の	shinkou	進行
+ctx-24b	ctx-shinkou	study	context-pair	宗教の	shinkou	信仰
+ctx-25a	ctx-jishin	daily	context-pair	大きな	jishin	地震
+ctx-25b	ctx-jishin	daily	context-pair	自分に	jishin	自信
+ctx-26a	ctx-au	daily	context-pair	友達と	au	会う
+ctx-26b	ctx-au	daily	context-pair	条件に	au	合う
+ctx-27a	ctx-nihon	daily	context-pair	鉛筆を	nihon	二本
+ctx-27b	ctx-nihon	daily	context-pair	東京は	nihon	日本
+ctx-28a	ctx-kaku2	tech	context-pair	プログラムを	kaku	書く
+ctx-28b	ctx-kaku2	daily	context-pair	風景を	kaku	描く
+ctx-29a	ctx-koushi	study	context-pair	大学の	koushi	講師
+ctx-29b	ctx-koushi	daily	context-pair	窓の	koushi	格子
+ctx-30a	ctx-seisan	office	context-pair	工場の	seisan	生産
+ctx-30b	ctx-seisan	office	context-pair	経費の	seisan	精算
+ctx-101a	ctx-101	daily	context-pair	体温を	hakaru	測る
+ctx-101b	ctx-101	daily	context-pair	小麦粉の重さを	hakaru	量る
+ctx-102a	ctx-102	daily	context-pair	花瓶に花を	ikeru	生ける
+ctx-102b	ctx-102	daily	context-pair	駅まで歩いて	ikeru	行ける
+ctx-103a	ctx-103	daily	context-pair	魚を	yaku	焼く
+ctx-103b	ctx-103	daily	context-pair	責任者の	yaku	役
+ctx-104a	ctx-104	daily	context-pair	足を	kumu	組む
+ctx-104b	ctx-104	daily	context-pair	井戸の水を	kumu	汲む
+ctx-105a	ctx-105	daily	context-pair	物価が	agaru	上がる
+ctx-105b	ctx-105	daily	context-pair	揚げ物が	agaru	揚がる
+ctx-106a	ctx-106	daily	context-pair	パンの	kiji	生地
+ctx-106b	ctx-106	daily	context-pair	新聞の	kiji	記事
+ctx-107a	ctx-107	daily	context-pair	服のボタンを	tomeru	留める
+ctx-107b	ctx-107	daily	context-pair	走っている車を	tomeru	止める
+ctx-108a	ctx-108	daily	context-pair	ボタンを	osu	押す
+ctx-108b	ctx-108	daily	context-pair	候補者を	osu	推す
+ctx-109a	ctx-109	daily	context-pair	時計の	hari	針
+ctx-109b	ctx-109	daily	context-pair	肌の	hari	張り
+ctx-110a	ctx-110	daily	context-pair	病気が	naoru	治る
+ctx-110b	ctx-110	daily	context-pair	機嫌が	naoru	直る
+ctx-111a	ctx-111	office	context-pair	名簿に名前を	noseru	載せる
+ctx-111b	ctx-111	office	context-pair	車に荷物を	noseru	乗せる
+ctx-112a	ctx-112	office	context-pair	経費を	keijou	計上
+ctx-112b	ctx-112	office	context-pair	道路の	keijou	形状
+ctx-113a	ctx-113	office	context-pair	会社の	shisan	資産
+ctx-113b	ctx-113	office	context-pair	費用を大まかに	shisan	試算
+ctx-114a	ctx-114	office	context-pair	結婚式に	shoutai	招待
+ctx-114b	ctx-114	office	context-pair	犯人の	shoutai	正体
+ctx-115a	ctx-115	office	context-pair	議案に	sansei	賛成
+ctx-115b	ctx-115	office	context-pair	レモンは	sansei	酸性
+ctx-116a	ctx-116	office	context-pair	作業の	kouritsu	効率
+ctx-116b	ctx-116	office	context-pair	地元の学校は	kouritsu	公立
+ctx-117a	ctx-117	office	context-pair	契約の	kikan	期間
+ctx-117b	ctx-117	office	context-pair	公的な研究	kikan	機関
+ctx-118a	ctx-118	office	context-pair	プロジェクトの	taishou	対象
+ctx-118b	ctx-118	office	context-pair	左右	taishou	対称
+ctx-119a	ctx-119	office	context-pair	取引先と	koushou	交渉
+ctx-119b	ctx-119	office	context-pair	歴史的な	koushou	考証
+ctx-120a	ctx-120	office	context-pair	コストを	osaeru	抑える
+ctx-120b	ctx-120	office	context-pair	紙の端を	osaeru	押さえる
+ctx-121a	ctx-121	study	context-pair	研究の	seika	成果
+ctx-121b	ctx-121	study	context-pair	オリンピックの	seika	聖火
+ctx-122a	ctx-122	study	context-pair	魚の	shurui	種類
+ctx-122b	ctx-122	study	context-pair	お酒は	shurui	酒類
+ctx-123a	ctx-123	study	context-pair	漢字の	henkan	変換
+ctx-123b	ctx-123	study	context-pair	借りた土地を	henkan	返還
+ctx-124a	ctx-124	study	context-pair	クイズの	seikai	正解
+ctx-124b	ctx-124	study	context-pair	議員が活躍する	seikai	政界
+ctx-125a	ctx-125	study	context-pair	学校の	kouchou	校長
+ctx-125b	ctx-125	study	context-pair	体調は	kouchou	好調
+ctx-126a	ctx-126	study	context-pair	明日の	tenki	天気
+ctx-126b	ctx-126	study	context-pair	ノートに	tenki	転記
+ctx-127a	ctx-127	study	context-pair	春の	kikou	気候
+ctx-127b	ctx-127	study	context-pair	国際的な	kikou	機構
+ctx-128a	ctx-128	study	context-pair	作文の	kousei	構成
+ctx-128b	ctx-128	study	context-pair	文章の誤字を	kousei	校正
+ctx-129a	ctx-129	study	context-pair	歴史の	kyouka	教科
+ctx-129b	ctx-129	study	context-pair	重点的に	kyouka	強化
+ctx-130a	ctx-130	study	context-pair	数学の	kaitou	解答
+ctx-130b	ctx-130	study	context-pair	質問への	kaitou	回答
+
+# === DIMENSION 4: IRRELEVANT & POST-PERIOD CONTEXT STABILITY ===
+st-01	st-01	daily	context-stable	今日は晴れです。	nihon	日本
+st-02	st-02	daily	context-stable	昨日はよく眠れた。	watashi	私
+st-03	st-03	office	context-stable	会議は三時に終わります。	kinouattatomodachi	昨日会った友達|昨日あった友達
+st-04	st-04	tech	context-stable	ビルドが成功しました。	atatakaiochawononda	温かいお茶を飲んだ
+st-05	st-05	travel	context-stable	電車が五分遅れています。	pasokonwosaikidoushita	パソコンを再起動した
+st-06	st-06	daily	context-stable	コーヒーを飲みました。	kaerinihonwokatta	帰りに本を買った
+st-07	st-07	office	context-stable	資料を共有しました。	madokaraumigamieru	窓から海が見える
+st-08	st-08	tech	context-stable	テストがすべて通った！	yasuminohihananiwosuru	休みの日は何をする
+st-09	st-09	daily	context-stable	明日は休みですか？	shuumatsuniyamawonoborimasu	週末に山を登ります
+st-10	st-10	office	context-stable	報告書を確認してください。	ashitanoasahayai	明日の朝早い
+st-11	st-11	daily	context-stable	犬が公園を走っている。	chuushajounikurumawotometa	駐車場に車を停めた|駐車場に車を止めた
+st-12	st-12	tech	context-stable	サーバーを再起動しました。	nihon'nisundeimasu	日本に住んでいます
+st-13	st-13	travel	context-stable	切符を買いました。	naniwotabemasuka	何を食べますか
+st-14	st-14	office	context-stable	メールを返信しました。	watashinokotowokinishinaidekudasai	私のことを気にしないでください
+st-15	st-15	daily	context-stable	晩ご飯を作っています。	enpitsuwonihonkau	鉛筆を二本買う
+st-16	st-16	tech	context-stable	ログを保存しました。	watashibuneninoru	渡し船に乗る
+st-17	st-17	daily	context-stable	音楽を聴いています。	kounai	構内
+st-18	st-18	office	context-stable	予定を変更しました。	kikai	機械|機会
+st-19	st-19	travel	context-stable	荷物を預けました。	furu	降る|振る
+st-20	st-20	study	context-stable	図書館に行きました。	kisha	記者|汽車
+st-21	st-21	daily	context-stable	花がきれいに咲いた。	gokaiwoataenai	誤解を与えない
+st-22	st-22	office	context-stable	連絡ありがとうございます。	shouchiitashimashita	承知いたしました|承知致しました
+st-23	st-23	tech	context-stable	コードレビューを依頼した。	kishanokishagakishadekishashita	貴社の記者が汽車で帰社した
+st-24	st-24	daily	context-stable	電車に乗りました。	fuuchimei	風致名
+st-25	st-25	office	context-stable	お疲れ様でした。	nihon'noryourigasukidesu	日本の料理が好きです
+st-101	st-101	daily	context-stable	雨がやみました。	kagiwotorinimodoru	鍵を取りに戻る
+st-102	st-102	daily	context-stable	夕飯はカレーでした。	asuhahayaokida	明日は早起きだ
+st-103	st-103	daily	context-stable	電話が鳴った。	sentakumonowohosu	洗濯物を干す
+st-104	st-104	daily	context-stable	本を読み終えた。	oyuwowakashiteoku	お湯を沸かしておく
+st-105	st-105	daily	context-stable	電車が遅れた。	atarashiikutsuwokatta	新しい靴を買った
+st-106	st-106	daily	context-stable	家に帰った。	asunotenkiwoshiraberu	明日の天気を調べる
+st-107	st-107	daily	context-stable	猫が鳴いている。	me-runohenjiwokaku	メールの返事を書く
+st-108	st-108	daily	context-stable	窓を閉めた。	ekimadehashitta	駅まで走った
+st-109	st-109	daily	context-stable	今日は休日です。	kamiwokawakashiteiru	髪を乾かしている
+st-110	st-110	daily	context-stable	友達と話した。	takuhaibinwouketoru	宅配便を受け取る
+st-111	st-111	daily	context-stable	荷物が重い。	shashinwoseirishitai	写真を整理したい
+st-112	st-112	daily	context-stable	テレビを消した。	tsuginoyasumihaitsu	次の休みはいつ
+st-113	st-113	daily	context-stable	風が強い。	imoutonotanjoubiwoiwau	妹の誕生日を祝う
+st-114	st-114	daily	context-stable	仕事が終わった。	senzaiwokaiwasureta	洗剤を買い忘れた
+st-115	st-115	daily	context-stable	花が咲いた。	heyanosoujiwosuru	部屋の掃除をする
+st-116	st-116	office	context-stable	朝ご飯を食べた。	shiryounoinsatsuwoonegaishimasu	資料の印刷をお願いします
+st-117	st-117	office	context-stable	駅に着きました。	mitsumoriwokakuninsuru	見積もりを確認する
+st-118	st-118	office	context-stable	犬が寝ている。	kaiginojikanwokimeru	会議の時間を決める
+st-119	st-119	office	context-stable	週末は晴れそうです。	houkokushowoteishutsushita	報告書を提出した
+st-120	st-120	office	context-stable	映画を見た。	raigetsunoyoteiwotateru	来月の予定を立てる
+st-121	st-121	office	context-stable	お茶を飲んだ。	torihikisakinidenwasuru	取引先に電話する
+st-122	st-122	office	context-stable	桜が満開です。	keihiwokeisansuru	経費を計算する
+st-123	st-123	office	context-stable	スマホを充電した。	shucchounojunbiwohajimeru	出張の準備を始める
+st-124	st-124	office	context-stable	昼休みです。	atarashiikikakuwokangaeru	新しい企画を考える
+st-125	st-125	office	context-stable	外は寒いです。	seikyuushowohakkousuru	請求書を発行する
+st-126	st-126	office	context-stable	掃除が終わった。	asunouchiawasenitsuite	明日の打ち合わせについて
+st-127	st-127	office	context-stable	海に行きたい。	shoruinishomeisuru	書類に署名する
+st-128	st-128	office	context-stable	洗濯機が止まった。	mensetsunokekkawomatsu	面接の結果を待つ
+st-129	st-129	office	context-stable	もう夜です。	raishuunoshukkinbiwokakuninshita	来週の出勤日を確認した
+st-130	st-130	office	context-stable	切符を買った。	meishiwokoukansuru	名刺を交換する
+
+# === DIMENSION 5: GUARD REGRESSIONS ===
+rg-01	rg-01	daily	guard		watashinokotowokinishinaidekudasai	私のことを気にしないでください
+rg-02	rg-02	daily	guard		watashihagakuseidesu	私は学生です
+rg-03	rg-03	daily	guard		naniwotabemasuka	何を食べますか
+rg-04	rg-04	daily	guard		nihon'nisundeimasu	日本に住んでいます
+rg-05	rg-05	daily	guard		nihon'noryourigasukidesu	日本の料理が好きです
+rg-06	rg-06	daily	guard		watashibuneninoru	渡し船に乗る
+rg-07	rg-07	daily	guard		enpitsuwonihonkau	鉛筆を二本買う
+rg-08	rg-08	daily	guard		watashigakinouattatomodachi	私が昨日会った友達
+rg-09	rg-09	daily	guard		kinouattatomodachi	昨日会った友達|昨日あった友達
+rg-10	rg-10	daily	guard		kishanokishagakishadekishashita	貴社の記者が汽車で帰社した
+rg-11	rg-11	daily	guard		fuuchimei	風致名
+rg-12	rg-12	daily	guard		nihon	日本
+rg-13	rg-13	daily	guard		shuumatsuniyamawonoborimasu	週末に山を登ります
+rg-14	rg-14	daily	guard		kaerinihonwokatta	帰りに本を買った
+rg-15	rg-15	daily	guard		ashitanoasahayai	明日の朝早い
+rg-16	rg-16	daily	guard		chuushajounikurumawotometa	駐車場に車を停めた|駐車場に車を止めた
+rg-17	rg-17	daily	guard		atatakaiochawononda	温かいお茶を飲んだ
+rg-18	rg-18	tech	guard		pasokonwosaikidoushita	パソコンを再起動した
+rg-19	rg-19	daily	guard		madokaraumigamieru	窓から海が見える
+rg-20	rg-20	daily	guard		yasuminohihananiwosuru	休みの日は何をする
+rg-101	rg-101	travel	guard		shin'oosakaeki	新大阪駅
+rg-102	rg-102	travel	guard		toukyoukokusaikuukou	東京国際空港
+rg-103	rg-103	travel	guard		naritakuukou	成田空港
+rg-104	rg-104	travel	guard		yokohamachuukagai	横浜中華街
+rg-105	rg-105	travel	guard		nagoyajou	名古屋城
+rg-106	rg-106	travel	guard		sapporotokeidai	札幌時計台
+rg-107	rg-107	travel	guard		kiyomizudera	清水寺
+rg-108	rg-108	travel	guard		itsukushimajinja	厳島神社
+rg-109	rg-109	travel	guard		oosakajoukouen	大阪城公園
+rg-110	rg-110	travel	guard		toukyousukaitsuri-	東京スカイツリー
+rg-111	rg-111	travel	guard		uenodoubutsuen	上野動物園
+rg-112	rg-112	travel	guard		kanazawaeki	金沢駅
+rg-113	rg-113	travel	guard		sendaitanabatamatsuri	仙台七夕まつり
+rg-114	rg-114	travel	guard		kenrokuen	兼六園
+rg-115	rg-115	travel	guard		doutonbori	道頓堀
+rg-116	rg-116	travel	guard		umedaeki	梅田駅
+rg-117	rg-117	travel	guard		nahakuukou	那覇空港
+rg-118	rg-118	travel	guard		dazaifutenmanguu	太宰府天満宮
+rg-119	rg-119	travel	guard		hakoneyumotoeki	箱根湯本駅
+rg-120	rg-120	travel	guard		sensouji	浅草寺
+rg-121	rg-121	daily	guard		issekinichou	一石二鳥
+rg-122	rg-122	daily	guard		rinkiouhen	臨機応変
+rg-123	rg-123	daily	guard		shikousakugo	試行錯誤
+rg-124	rg-124	daily	guard		juunintoiro	十人十色
+rg-125	rg-125	daily	guard		ichigoichie	一期一会
+rg-126	rg-126	daily	guard		isshoukenmei	一生懸命
+rg-127	rg-127	daily	guard		ishindenshin	以心伝心
+rg-128	rg-128	daily	guard		ikkiichiyuu	一喜一憂
+rg-129	rg-129	daily	guard		jigoujitoku	自業自得
+rg-130	rg-130	daily	guard		yudantaiteki	油断大敵
+rg-131	rg-131	daily	guard		mekaraurokogaochiru	目から鱗が落ちる
+rg-132	rg-132	daily	guard		nekonotemokaritai	猫の手も借りたい
+rg-133	rg-133	daily	guard		nen'nihanenwoireru	念には念を入れる
+rg-134	rg-134	daily	guard		isogabamaware	急がば回れ
+rg-135	rg-135	daily	guard		sumebamiyako	住めば都

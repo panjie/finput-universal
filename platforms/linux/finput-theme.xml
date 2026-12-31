@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-finput-theme">
+    <comment>Finput Theme Package</comment>
+    <comment xml:lang="zh_CN">Finput 主题插件包</comment>
+    <comment xml:lang="ja">Finput テーマパッケージ</comment>
+    <sub-class-of type="application/zip"/>
+    <generic-icon name="package-x-generic"/>
+    <glob pattern="*.finput-theme" weight="60"/>
+  </mime-type>
+</mime-info>

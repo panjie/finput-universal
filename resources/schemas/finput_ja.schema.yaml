@@ -1,0 +1,100 @@
+schema:
+  schema_id: finput_ja
+  name: 双语 · 日本語
+  version: "1.3"
+switches:
+  - {name: ascii_mode, reset: 0, states: [日本語, 英文]}
+  - {name: full_shape, states: [半角, 全角]}
+  - {name: finput_ja_correction, states: [誤入力補正なし, 誤入力補正あり]}
+  - {name: finput_ja_direct_select, states: [通常選択, スペース確定]}
+  - {name: finput_continuous_punctuation, states: [通常の句読点入力, 句読点を含む変換]}
+  - {name: finput_associate, states: [連想なし, 連想あり]}
+  - {name: finput_completion, states: [定型句補完なし, 定型句補完あり]}
+  - {name: finput_english_mixed, states: [英単語混在なし, 英単語混在あり]}
+  - {name: finput_uppercase_conversion, states: [大文字直接入力, 大文字変換]}
+  - {name: finput_rerank, states: [基本順, スマート順]}
+  - {name: finput_numeric, states: [数字連想なし, 数字連想あり]}
+  - {name: finput_vv_raw_mode, states: [vv 無変換なし, vv 無変換あり]}
+engine:
+  processors: ['lua_processor@*finput_japanese*kana_processor', 'lua_processor@*finput_segments*processor', ascii_composer, 'lua_processor@*finput_words*fullwidth', 'lua_processor@*finput_user*processor', 'lua_processor@*finput_raw*processor', 'lua_processor@*finput_numeric*processor', 'lua_processor@*finput_japanese*digit_processor', 'lua_processor@*finput_symbols*processor', 'lua_processor@*finput_words*paging', key_binder, 'lua_processor@*finput_punctuation*processor', 'lua_processor@*finput_japanese*processor', 'lua_processor@*finput_words*uppercase', speller, 'lua_processor@*finput_symbols*direct', punctuator, selector, navigator, express_editor]
+  segmentors: [ascii_segmentor, 'lua_segmentor@*finput_raw*segmentor', 'lua_segmentor@*finput_user*segmentor', 'lua_segmentor@*finput_numeric*segmentor', 'lua_segmentor@*finput_japanese*segmentor', 'lua_segmentor@*finput_punctuation*segmentor', abc_segmentor, 'lua_segmentor@*finput_symbols*segmentor', punct_segmentor, fallback_segmentor]
+  translators: ['lua_translator@*finput_special*composition', 'lua_translator@*finput_user*translator', 'lua_translator@*finput_special*ja', punct_translator, 'lua_translator@*finput_words*translator', 'lua_translator@*finput_japanese*translator']
+  filters: ['lua_filter@*finput_segments*exact', 'lua_filter@*finput_words*novel', 'lua_filter@*finput_ja_lm*filter', 'lua_filter@*finput_associate*filter', 'lua_filter@*finput_emoji*filter', uniquifier, 'lua_filter@*finput_japanese*reading_filter', 'lua_filter@*finput_words*promoted', 'lua_filter@*finput_ja_correction*filter', 'lua_filter@*finput_english*filter', 'lua_filter@*finput_completion*filter', 'lua_filter@*finput_user*filter', 'lua_filter@*finput_segments*freeze_learning', uniquifier]
+speller:
+  alphabet: 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_'
+  delimiter: " '"
+  algebra:
+    # Lua normalizes equivalent romaji before lookup. This is a pronunciation
+    # variant, not a different spelling of the same kana.
+    - 'derive/^(ko|oya|kabushiki)gaisha$/$1kaisha/'
+translator:
+  enable_completion: false
+  dictionary: finput_japanese
+  user_dict: japanese
+  prism: finput_ja
+punctuator:
+  import_preset: default
+  half_shape:
+    ",": "、"
+    ".": ["。", "・", "．", "."]
+    "(": ["（", "("]
+    ")": ["）", ")"]
+    "()": ["（）", "()"]
+    "<": ["＜", "<", "《", "〈", "«", "‹"]
+    ">": ["＞", ">", "》", "〉", "»", "›"]
+    "<>": ["＜＞", "<>", "《》", "〈〉", "«»", "‹›"]
+    "/": ["・", "、", "/", "／", "÷"]
+    "\\": ["＼", "\\", "¥", "￥", "、"]
+    "|": ["｜", "|", "·", "§", "¦"]
+    "`": ["｀", "`"]
+    "~": ["～", "~"]
+    "@": ["＠", "@"]
+    "#": ["＃", "#"]
+    "%": ["％", "%", "°", "℃"]
+    "$": ["￥", "$", "¥", "€", "£", "¢", "¤"]
+    "^": ["＾", "^", "……"]
+    "&": ["＆", "&"]
+    "*": ["＊", "*", "・", "×", "※", "·", "❂"]
+    "+": ["＋", "+"]
+    "=": ["＝", "="]
+    "[": ["「", "[", "【", "〔", "［"]
+    "]": ["」", "]", "】", "〕", "］"]
+    "[]": ["「」", "[]", "【】", "〔〕", "［］"]
+    "{": ["『", "{", "〖", "｛"]
+    "}": ["』", "}", "〗", "｝"]
+    "{}": ["『』", "{}", "〖〗", "｛｝"]
+  full_shape:
+    "(": ["（", "("]
+    ")": ["）", ")"]
+    "()": ["（）", "()"]
+    "<": ["＜", "<", "《", "〈", "«", "‹"]
+    ">": ["＞", ">", "》", "〉", "»", "›"]
+    "<>": ["＜＞", "<>", "《》", "〈〉", "«»", "‹›"]
+    "/": ["／", "/", "・", "÷"]
+    "\\": ["＼", "\\", "¥", "￥"]
+    "|": ["｜", "|", "·", "§", "¦"]
+    "`": ["｀", "`"]
+    "~": ["～", "~"]
+    "@": ["＠", "@", "☯"]
+    "#": ["＃", "#", "⌘"]
+    "%": ["％", "%", "°", "℃"]
+    "$": ["￥", "$", "¥", "€", "£", "¢", "¤"]
+    "^": ["＾", "^", "……"]
+    "&": ["＆", "&"]
+    "*": ["＊", "*", "・", "×", "※", "·", "❂"]
+    "+": ["＋", "+"]
+    "=": ["＝", "="]
+    "[": ["「", "[", "【", "〔", "［"]
+    "]": ["」", "]", "】", "〕", "］"]
+    "[]": ["「」", "[]", "【】", "〔〕", "［］"]
+    "{": ["『", "{", "〖", "｛"]
+    "}": ["』", "}", "〗", "｝"]
+    "{}": ["『』", "{}", "〖〗", "｛｝"]
+finput_base:
+  dictionary: finput_japanese
+  prism: finput_ja
+  enable_completion: false
+  enable_user_dict: false
+__patch:
+  - finput_options:/common
+  - finput_options:/japanese

@@ -1,0 +1,1011 @@
+# id	family	domain	kind	context	input	expected
+# === DIMENSION 1: DIVERSE FULL-PINYIN SENTENCES (NO CONTEXT, NON-TEMPLATED) ===
+fd-01	fd-01	daily	full		jintianwanshangchidianhaochide	今天晚上吃点好吃的
+fd-02	fd-02	daily	full		zhejianshizhenshiqiguaile	这件事真是奇怪了
+fd-03	fd-03	daily	full		xiayutianchumenjidedaisan	下雨天出门记得带伞
+fd-04	fd-04	daily	full		nizuijinshentizenmeyang	你最近身体怎么样
+fd-05	fd-05	daily	full		womenzhoumoqupashanba	我们周末去爬山吧
+fd-06	fd-06	daily	full		zhebeikafeiweidaobucuo	这杯咖啡味道不错
+fd-07	fd-07	daily	full		qingshaodengyixiamashangjiuhao	请稍等一下马上就好
+fd-08	fd-08	daily	full		wobayaoshiluozaijialile	我把钥匙落在家里了
+fd-09	fd-09	daily	full		mingtianzaoshangqidianbanqichuang	明天早上七点半起床
+fd-10	fd-10	daily	full		zhebufengjingzhenpiaoliang	这幅风景真漂亮|这副风景真漂亮
+fd-11	fd-11	daily	full		biewanglegeishoujichongdian	别忘了给手机充电
+fd-12	fd-12	daily	full		woxiangquchaoshimaidianniunai	我想去超市买点牛奶
+fd-13	fd-13	daily	full		zhejiandayichuanshanghenheshide	这件大衣穿上很合适的
+fd-14	fd-14	daily	full		guojitianwoyaoquyitangshanghai	过几天我要去一趟上海
+fd-15	fd-15	daily	full		nimennabianxianzaitianqilengma	你们那边现在天气冷吗
+fd-16	fd-16	daily	full		zhegepingguochiqilaihentian	这个苹果吃起来很甜
+fd-17	fd-17	daily	full		wogangcaikandaotacongzhelijingguo	我刚才看到他从这里经过
+fd-18	fd-18	daily	full		bangwobachuanghuguanxiaba	帮我把窗户关下吧
+fd-19	fd-19	daily	full		tashuomangwanzhezhenjiuhuilai	他说忙完这阵就回来
+fd-20	fd-20	daily	full		zuotianwanshangshuidebuhaotouteng	昨天晚上睡得不好头疼
+fd-21	fd-21	office	full		qingjinkuaibajidubaogaofageiwo	请尽快把季度报告发给我
+fd-22	fd-22	office	full		xiawusandianzaihuiyishikaihui	下午三点在会议室开会
+fd-23	fd-23	office	full		zhegefanganhaixuyaojinyibuxiugai	这个方案还需要进一步修改
+fd-24	fd-24	office	full		kehuyijingquerenlehetongtiaokuan	客户已经确认了合同条款
+fd-25	fd-25	office	full		mafannibangwoheduiyixiashuju	麻烦你帮我核对一下数据
+fd-26	fd-26	office	full		womenxuyaochongxinpingguxiangmufengxian	我们需要重新评估项目风险
+fd-27	fd-27	office	full		qing'anpaitongshigenjinkehufankui	请安排同事跟进客户反馈
+fd-28	fd-28	office	full		xiazhouyishangwuzhaokaixiangmuqidonghui	下周一上午召开项目启动会
+fd-29	fd-29	office	full		zhebifeiyongxuyaotijiaocaiwushenpi	这笔费用需要提交财务审批
+fd-30	fd-30	office	full		huiyijiyaoyijingzhenglihaobingfasong	会议纪要已经整理好并发送
+fd-31	fd-31	office	full		qingquerenfapiaoxinxishifouzhunque	请确认发票信息是否准确
+fd-32	fd-32	office	full		womendingshifupanzhegejieduandegongzuo	我们定时复盘这个阶段的工作
+fd-33	fd-33	office	full		baoxiaoqingdanyijingtijiaogeirenshi	报销清单已经提交给人事
+fd-34	fd-34	office	full		qingtiqianyuyuehaopeixunjiaoshi	请提前预约好培训教室
+fd-35	fd-35	office	full		zhefenhetongcaogaoxuyaofawushenhe	这份合同草稿需要法务审核
+fd-36	fd-36	office	full		bangwofayifengyoujiangeigongyingshang	帮我发一封邮件给供应商
+fd-37	fd-37	office	full		nimendexiangmujindumuqianzenmeyang	你们的项目进度目前怎么样
+fd-38	fd-38	office	full		qingbazuixindebaojiadanchuangeiwo	请把最新的报价单传给我
+fd-39	fd-39	office	full		zhecihuodongdeyusuanbunengchaobiao	这次活动的预算不能超标
+fd-40	fd-40	office	full		dajiajidezaixiabanqiantijiaozhoubao	大家记得在下班前提交周报
+fd-41	fd-41	tech	full		qingjianchayixiajiekouxiangyingshijian	请检查一下接口响应时间
+fd-42	fd-42	tech	full		fuwuqineicunzhanyongturanbiangao	服务器内存占用突然变高
+fd-43	fd-43	tech	full		zhegebanbenzhongcunzaiyigeyanzhongloudong	这个版本中存在一个严重漏洞
+fd-44	fd-44	tech	full		womenxuyaoyouhuashujukuchaxunxingneng	我们需要优化数据库查询性能
+fd-45	fd-45	tech	full		qingxianbeifenhaoyuandaimahepeizhiwenjian	请先备份好源代码和配置文件
+fd-46	fd-46	tech	full		huancunshixiaodaozhishangyouyalijizeng	缓存失效导致上游压力激增
+fd-47	fd-47	tech	full		zhegejiekoudebingfachulinenglibugou	这个接口的并发处理能力不够
+fd-48	fd-48	tech	full		buxuyaochongqifuwuzhijierejiazai	不需要重启服务直接热加载
+fd-49	fd-49	tech	full		daimatijiaozhiqianyaopaoquantaoceshi	代码提交之前要跑全套测试
+fd-50	fd-50	tech	full		qinggengxinyilaibanbenbingchongxinbianyi	请更新依赖版本并重新编译
+fd-51	fd-51	tech	full		wangluoyanchigaoqieoueryoudiubao	网络延迟高且偶尔有丢包
+fd-52	fd-52	tech	full		rizhizhongxianshilianjiechaoshicuowu	日志中显示连接超时错误
+fd-53	fd-53	tech	full		zhegesuanfazaijiduanshuruxiahuibengkui	这个算法在极端输入下会崩溃
+fd-54	fd-54	tech	full		qingquerenbushujiaobenshifouzhichihuitui	请确认部署脚本是否支持回退
+fd-55	fd-55	tech	full		suoyinjiandeshihekeyijiasujiansuo	索引建得合适可以加速检索
+fd-56	fd-56	tech	full		duankoubeizhanyongdaozhiqidongshibai	端口被占用导致启动失败
+fd-57	fd-57	tech	full		womenjihuabamokuaiqianyidaoxinkuangjia	我们计划把模块迁移到新框架
+fd-58	fd-58	tech	full		qingchakanzhegetiaoshirizhideshuchu	请查看这个调试日志的输出
+fd-59	fd-59	tech	full		shujuyijingbeifendaobendicipanle	数据已经备份到本地磁盘了
+fd-60	fd-60	tech	full		gengxinwanqudongchengxuhouyaochongqi	更新完驱动程序后要重启
+fd-61	fd-61	travel	full		qingwenfujinyoumeiyouditiezhan	请问附近有没有地铁站
+fd-62	fd-62	travel	full		woyudingledisanhaozhandefangjian	我预订了第三号站的房间|我预定了第三号站的房间
+fd-63	fd-63	travel	full		zhegehangbanmingtianjidianqifei	这个航班明天几点起飞
+fd-64	fd-64	travel	full		womenzaichezhandongkoujiheba	我们在车站东口集合吧
+fd-65	fd-65	travel	full		qingchushinindeshenfenzhenghechepiao	请出示您的身份证和车票
+fd-66	fd-66	travel	full		zhelilijichangdagaihaixuyaojifenzhong	这里离机场大概还需要几分钟
+fd-67	fd-67	travel	full		mingtianshangwuqubowuguancanguan	明天上午去博物馆参观
+fd-68	fd-68	travel	full		qingquerenhuanchengluxianhedengjikou	请确认换乘路线和登机口
+fd-69	fd-69	travel	full		jintianlushangduchehaixuyaoershifenzhong	今天路上堵车还需要二十分钟
+fd-70	fd-70	travel	full		bangwotuidiaonazhangduomaidechepiao	帮我退掉那张多买的车票
+fd-71	fd-71	study	full		zhedaoshuxuetideda'anzenmesuan	这道数学题的答案怎么算
+fd-72	fd-72	study	full		wozhengzaifuxihuaxuefangchengshi	我正在复习化学方程式
+fd-73	fd-73	study	full		qimolunwenxuyaozaisanyuediqiantijiao	期末论文需要在三月底前提交
+fd-74	fd-74	study	full		zhebenxiaoshuodeqingjiehenxiyinren	这本小说的情节很吸引人
+fd-75	fd-75	study	full		womingtianzaishiyanshilianxishuju	我明天再实验室练习数据|我明天在实验室练习数据
+fd-76	fd-76	health	full		meitianjianchipaobuduishentihao	每天坚持跑步对身体好
+fd-77	fd-77	health	full		zuijinshuimianzhiliangbushitaihao	最近睡眠质量不是太好
+fd-78	fd-78	health	full		yishengjianyiduoheshuishaoyexiao	医生建议多喝水少夜宵
+fd-79	fd-79	daily	full		bangwotuidiaonazhangchongfudedingdan	帮我退掉那张重复的订单
+fd-80	fd-80	daily	full		zhezhangzhuomianzawugaiqinglile	这张桌面杂物该清理了
+fd-101	fd-101	chat	full		gangcaizaixitoumeitingjian	刚才在洗头没听见
+fd-102	fd-102	chat	full		biedengwolenimenxiandian	别等我了你们先点
+fd-103	fd-103	chat	full		daojiageiwofagexiaoxi	到家给我发个消息
+fd-104	fd-104	chat	full		wohaiyiweijintianzhouwune	我还以为今天周五呢
+fd-105	fd-105	chat	full		nizhetouxiangchadianmeirenchulai	你这头像差点没认出来
+fd-106	fd-106	chat	full		yuyinbufangbiantingnengdazima	语音不方便听能打字吗
+fd-107	fd-107	chat	full		wandianzaigennixishuo	晚点再跟你细说
+fd-108	fd-108	chat	full		nawojiudangnidayingle	那我就当你答应了
+fd-109	fd-109	chat	full		hahahaxiaodewoduziteng	哈哈哈笑得我肚子疼
+fd-110	fd-110	chat	full		zhenyouzhemekuazhangma	真有这么夸张吗
+fd-111	fd-111	chat	full		woliaxiangdaoyikuaiqule	我俩想到一块去了
+fd-112	fd-112	chat	full		zhetiaobenlaixiangfageiwomade	这条本来想发给我妈的
+fd-113	fd-113	chat	full		xianbiewangqunlizhuan	先别往群里转
+fd-114	fd-114	chat	full		woshouhuadiancuole	我手滑点错了
+fd-115	fd-115	chat	full		gangshuixingnaozihaimeizhuanguolai	刚睡醒脑子还没转过来
+fd-116	fd-116	chat	full		nishibushiyouaoyele	你是不是又熬夜了
+fd-117	fd-117	chat	full		xingasuanwoyige	行啊算我一个
+fd-118	fd-118	chat	full		youkongguolaizuozuo	有空过来坐坐
+fd-119	fd-119	chat	full		gaitianqingnihenaicha	改天请你喝奶茶
+fd-120	fd-120	chat	full		zenmeturanwenqizhege	怎么突然问起这个
+fd-121	fd-121	family	full		badeyanjingzaixuanguanguishang	爸的眼镜在玄关柜上
+fd-122	fd-122	family	full		jintianshuiqujiemeimei	今天谁去接妹妹
+fd-123	fd-123	family	full		laolaorangdaidianzijiazhongdecaihuilai	姥姥让带点自家种的菜回来
+fd-124	fd-124	family	full		xiaojiahuozhongyushuizhaole	小家伙终于睡着了
+fd-125	fd-125	family	full		baketingdedianshishengtiaoxiaodian	把客厅的电视声调小点
+fd-126	fd-126	family	full		genidaolouxiahanwoyisheng	哥你到楼下喊我一声
+fd-127	fd-127	family	full		zanmazuijinmishangletiaowu	咱妈最近迷上了跳舞
+fd-128	fd-128	family	full		shengridangaodinggexiaodejiugoule	生日蛋糕订个小的就够了
+fd-129	fd-129	family	full		bingxiangliyougeiniliudefan	冰箱里有给你留的饭
+fd-130	fd-130	family	full		biewanglegeiyeyehuigedianhua	别忘了给爷爷回个电话
+fd-131	fd-131	family	full		zhegezhoumohuibuhuilaojia	这个周末回不回老家
+fd-132	fd-132	family	full		jiujiutamenyijingchufale	舅舅他们已经出发了
+fd-133	fd-133	family	full		haiziyoubawazichuanfanle	孩子又把袜子穿反了
+fd-134	fd-134	family	full		manyuezhaoxichulailema	满月照洗出来了吗
+fd-135	fd-135	family	full		woxiaoshihouyezheyang	我小时候也这样
+fd-136	fd-136	family	full		nainaizuodehuntunzuixiang	奶奶做的馄饨最香
+fd-137	fd-137	family	full		guonianxiangdaibamachuquwan	过年想带爸妈出去玩
+fd-138	fd-138	family	full		quanjiafulijiuchanile	全家福里就差你了
+fd-139	fd-139	family	full		najianmaoyishiayizhide	那件毛衣是阿姨织的
+fd-140	fd-140	family	full		nibahaizaiyangtaijiaohuani	你爸还在阳台浇花呢
+fd-141	fd-141	home	full		weishengjiandedenghuminghuan	卫生间的灯忽明忽暗
+fd-142	fd-142	home	full		xiyijishuaigandeshihoutebiexiang	洗衣机甩干的时候特别响
+fd-143	fd-143	home	full		yangtainachuangbeizishoulema	阳台那床被子收了吗
+fd-144	fd-144	home	full		jinmenjidehuantuoxie	进门记得换拖鞋
+fd-145	fd-145	home	full		chufangshuilongtouyizhidishui	厨房水龙头一直滴水
+fd-146	fd-146	home	full		yaokongqidiaoshafafenglile	遥控器掉沙发缝里了
+fd-147	fd-147	home	full		kongtiaokaijiuleyoudianleng	空调开久了有点冷
+fd-148	fd-148	home	full		huanxialaidechuangdanfangnaer	换下来的床单放哪儿
+fd-149	fd-149	home	full		lajishunshoudaixiaqu	垃圾顺手带下去
+fd-150	fd-150	home	full		menkoudedianzigaixile	门口的垫子该洗了
+fd-151	fd-151	home	full		bachuanghuliutiaofeng	把窗户留条缝
+fd-152	fd-152	home	full		xieguishanghaiyouyibabeiyongyaoshi	鞋柜上还有一把备用钥匙
+fd-153	fd-153	home	full		zhijinyongwanlechaibaoxinde	纸巾用完了拆包新的
+fd-154	fd-154	home	full		woqubadituoyixia	我去把地拖一下
+fd-155	fd-155	home	full		yijiabugouyongle	衣架不够用了
+fd-156	fd-156	home	full		zhemianqiangnengdakongma	这面墙能打孔吗
+fd-157	fd-157	home	full		yushidilouhaoxiangdule	浴室地漏好像堵了
+fd-158	fd-158	home	full		zhuoziwangzuonuoyidian	桌子往左挪一点
+fd-159	fd-159	home	full		liangyigangoubuzhao	晾衣杆够不着
+fd-160	fd-160	home	full		chazuocangzaichuangtouguihoumian	插座藏在床头柜后面
+fd-161	fd-161	food	full		zhongwuchishawodoukuaieyunle	中午吃啥我都快饿晕了
+fd-162	fd-162	food	full		niuroumianbuyaoxiangcai	牛肉面不要香菜
+fd-163	fd-163	food	full		laiwanrehudezhouba	来碗热乎的粥吧
+fd-164	fd-164	food	full		zheguotanghaoxiangyoudianxian	这锅汤好像有点咸
+fd-165	fd-165	food	full		jidandasanzaidaojinqu	鸡蛋打散再倒进去
+fd-166	fd-166	food	full		suanmozuihoufang	蒜末最后放
+fd-167	fd-167	food	full		shengxiabangexiguafangbingxiang	剩下半个西瓜放冰箱
+fd-168	fd-168	food	full		mifanzhuduolemingzaochaozhechi	米饭煮多了明早炒着吃
+fd-169	fd-169	food	full		tudouqiesihaishiqiepian	土豆切丝还是切片
+fd-170	fd-170	food	full		xianbarounachulaijiedong	先把肉拿出来解冻
+fd-171	fd-171	food	full		doujiangyaobuyaojiatang	豆浆要不要加糖
+fd-172	fd-172	food	full		woxiangchixuexiaomenkounajiajianbing	我想吃学校门口那家煎饼
+fd-173	fd-173	food	full		huoguoyaogeyuanyangguo	火锅要个鸳鸯锅
+fd-174	fd-174	food	full		zheyuciyetaiduole	这鱼刺也太多了
+fd-175	fd-175	food	full		zailaiyilongxiaolongbao	再来一笼小笼包
+fd-176	fd-176	food	full		caiqilechenrechi	菜齐了趁热吃
+fd-177	fd-177	food	full		suannaiguoqiliangtianle	酸奶过期两天了
+fd-178	fd-178	food	full		zhegeladuwonengjieshou	这个辣度我能接受
+fd-179	fd-179	food	full		kaoxiangyurehaolema	烤箱预热好了吗
+fd-180	fd-180	food	full		miantuanzenmeyizhifabuqilai	面团怎么一直发不起来
+fd-181	fd-181	delivery	full		waimaifangqiantaijiuxing	外卖放前台就行
+fd-182	fd-182	delivery	full		mafandaolefaduanxin	麻烦到了发短信
+fd-183	fd-183	delivery	full		xiaogewomashangxialai	小哥我马上下来
+fd-184	fd-184	delivery	full		qucanmahousiweishiduoshao	取餐码后四位是多少
+fd-185	fd-185	delivery	full		shaosongleyibeiningmengcha	少送了一杯柠檬茶
+fd-186	fd-186	delivery	full		kuaizibuyongfangle	筷子不用放了
+fd-187	fd-187	delivery	full		tangsaleyidaban	汤洒了一大半
+fd-188	fd-188	delivery	full		beizhuxielebufangcong	备注写了不放葱
+fd-189	fd-189	delivery	full		zhedanzenmehaimeirenjie	这单怎么还没人接
+fd-190	fd-190	delivery	full		peisongdizhitianchenggongsile	配送地址填成公司了
+fd-191	fd-191	delivery	full		bangwobakafeihuanchengrede	帮我把咖啡换成热的
+fd-192	fd-192	delivery	full		xianzaixiadanjidiannengsongdao	现在下单几点能送到
+fd-193	fd-193	delivery	full		menlinghuaileqiaomenjiuhao	门铃坏了敲门就好
+fd-194	fd-194	delivery	full		jinxiaoquzoudongmen	进小区走东门
+fd-195	fd-195	delivery	full		xiansongbiejiayexing	先送别家也行
+fd-196	fd-196	delivery	full		buhaoyisigangcaimeijiedao	不好意思刚才没接到
+fd-197	fd-197	delivery	full		liangfenfenkaizhuangxiexie	两份分开装谢谢
+fd-198	fd-198	delivery	full		mafanduogeiyibaofanqiejiang	麻烦多给一包番茄酱
+fd-199	fd-199	delivery	full		dianjiashuoyijingchucanle	店家说已经出餐了
+fd-200	fd-200	delivery	full		wangaofengsongdemanhenzhengchang	晚高峰送得慢很正常
+fd-201	fd-201	shopping	full		zhejianyoudayimadema	这件有大一码的吗
+fd-202	fd-202	shopping	full		keyishichuanyixiama	可以试穿一下吗
+fd-203	fd-203	shopping	full		kujiaoyoudianchang	裤脚有点长
+fd-204	fd-204	shopping	full		nengbunengzaipianyiyidian	能不能再便宜一点
+fd-205	fd-205	shopping	full		huiyuanjifenyuediqingling	会员积分月底清零
+fd-206	fd-206	shopping	full		liangjianyiqimaidajizhe	两件一起买打几折
+fd-207	fd-207	shopping	full		lansenakuanhaiyouhuoma	蓝色那款还有货吗
+fd-208	fd-208	shopping	full		gouwuchelidedongxijiangjiale	购物车里的东西降价了
+fd-209	fd-209	shopping	full		zhegechimapianxiao	这个尺码偏小
+fd-210	fd-210	shopping	full		xiedizouludahua	鞋底走路打滑
+fd-211	fd-211	shopping	full		youshiwutukeyikankanma	有实物图可以看看吗
+fd-212	fd-212	shopping	full		youhuiquanzenmeyongbuliao	优惠券怎么用不了
+fd-213	fd-213	shopping	full		maihuilaicaifaxianyouhuahen	买回来才发现有划痕
+fd-214	fd-214	shopping	full		baozhuangchailehainengtuima	包装拆了还能退吗
+fd-215	fd-215	shopping	full		fapiaotaitouxiegeren	发票抬头写个人
+fd-216	fd-216	shopping	full		manduoshaobaoyou	满多少包邮
+fd-217	fd-217	shopping	full		wozhishoudaoqizhongyijian	我只收到其中一件
+fd-218	fd-218	shopping	full		huanhuoyunfeishuichu	换货运费谁出
+fd-219	fd-219	shopping	full		zhegeyansexiandelianbai	这个颜色显得脸白
+fd-220	fd-220	shopping	full		xianshoucangdenghuodongba	先收藏等活动吧
+fd-221	fd-221	parcel	full		kuaidiguidepingmudianbudong	快递柜的屏幕点不动
+fd-222	fd-222	parcel	full		qujianmabeiwoshanle	取件码被我删了
+fd-223	fd-223	parcel	full		baoguoranglinjudaishoule	包裹让邻居代收了
+fd-224	fd-224	parcel	full		jidaowaididagaiyaojitian	寄到外地大概要几天
+fd-225	fd-225	parcel	full		fangbianshangmenqujianma	方便上门取件吗
+fd-226	fd-226	parcel	full		zhixiangnengbangmangfengyixiama	纸箱能帮忙封一下吗
+fd-227	fd-227	parcel	full		shoujianrenmingzixiecuole	收件人名字写错了
+fd-228	fd-228	parcel	full		wuliutinglesantianmeigengxin	物流停了三天没更新
+fd-229	fd-229	parcel	full		mafanchayixiadanhao	麻烦查一下单号
+fd-230	fd-230	parcel	full		tuihuodizhihaishiyuanlainagema	退货地址还是原来那个吗
+fd-231	fd-231	parcel	full		yizhanwanshangjidianguanmen	驿站晚上几点关门
+fd-232	fd-232	parcel	full		zhemezhongwoyigerenbanbudong	这么重我一个人搬不动
+fd-233	fd-233	parcel	full		shengxianbiefangguizili	生鲜别放柜子里
+fd-234	fd-234	parcel	full		chaixiangdeshihoujideluxiang	拆箱的时候记得录像
+fd-235	fd-235	parcel	full		limianshibolibeiqingnaqingfang	里面是玻璃杯轻拿轻放
+fd-236	fd-236	parcel	full		wozaimenweishimeizhaodao	我在门卫室没找到
+fd-237	fd-237	parcel	full		shunfengdaofukeyima	顺丰到付可以吗
+fd-238	fd-238	parcel	full		zhegejianzhouliuzaipaisongba	这个件周六再派送吧
+fd-239	fd-239	parcel	full		dianhuaweihaogenwoyiyang	电话尾号跟我一样
+fd-240	fd-240	parcel	full		jijianmazainalikan	寄件码在哪里看
+fd-241	fd-241	commute	full		ditieganghaokaizou	地铁刚好开走
+fd-242	fd-242	commute	full		wozaizuihouyijiechexiang	我在最后一节车厢
+fd-243	fd-243	commute	full		xiayizhanhuanchengjihaoxian	下一站换乘几号线
+fd-244	fd-244	commute	full		zaogaofenggenbenjibushangqu	早高峰根本挤不上去
+fd-245	fd-245	commute	full		chuzhanwangnagefangxiangzou	出站往哪个方向走
+fd-246	fd-246	commute	full		zuoguozhanledeiwanghuizuoyizhan	坐过站了得往回坐一站
+fd-247	fd-247	commute	full		gongjiaohaiyouliangzhandao	公交还有两站到
+fd-248	fd-248	commute	full		zhetangchedaohuochezhanma	这趟车到火车站吗
+fd-249	fd-249	commute	full		woqigongxiangdancheguoquba	我骑共享单车过去吧
+fd-250	fd-250	commute	full		saomatishibuzaitingchequ	扫码提示不在停车区
+fd-251	fd-251	commute	full		jintianlushangdudelihai	今天路上堵得厉害
+fd-252	fd-252	commute	full		qianmianxiuluraoyixia	前面修路绕一下
+fd-253	fd-253	commute	full		shifukaobiantingjiuxing	师傅靠边停就行
+fd-254	fd-254	commute	full		dingweiyoudianpianwozaiduimian	定位有点偏我在对面
+fd-255	fd-255	commute	full		lukouhonglvdengnalideng	路口红绿灯那里等
+fd-256	fd-256	commute	full		guoletianqiaojiushishangchang	过了天桥就是商场
+fd-257	fd-257	commute	full		wozouxiaolukuaiyidian	我走小路快一点
+fd-258	fd-258	commute	full		mobancheganbushangle	末班车赶不上了
+fd-259	fd-259	commute	full		zhantaishanghaoduoren	站台上好多人
+fd-260	fd-260	commute	full		gujihaideishifenzhong	估计还得十分钟
+fd-261	fd-261	car	full		chetingzaidixiaerceng	车停在地下二层
+fd-262	fd-262	car	full		diantichulaiyoushoubian	电梯出来右手边
+fd-263	fd-263	car	full		zhegecheweiyourenzule	这个车位有人租了
+fd-264	fd-264	car	full		daochedeshihoumanyidian	倒车的时候慢一点
+fd-265	fd-265	car	full		youbiaokuaijiandile	油表快见底了
+fd-266	fd-266	car	full		fujinyoumeiyouchongdianzhuang	附近有没有充电桩
+fd-267	fd-267	car	full		daohangyoubawodaicuolule	导航又把我带错路了
+fd-268	fd-268	car	full		zougaosuhaishizouguodao	走高速还是走国道
+fd-269	fd-269	car	full		qianmianyougefuwuqu	前面有个服务区
+fd-270	fd-270	car	full		houbeixiangliyoubasan	后备箱里有把伞
+fd-271	fd-271	car	full		tingchefeizainaerjiao	停车费在哪儿交
+fd-272	fd-272	car	full		yuguaqiguabuganjing	雨刮器刮不干净
+fd-273	fd-273	car	full		dangfengboliqiwule	挡风玻璃起雾了
+fd-274	fd-274	car	full		youbianhoushijingtiaoyixia	右边后视镜调一下
+fd-275	fd-275	car	full		zhetiaolushidanxingdao	这条路是单行道
+fd-276	fd-276	car	full		cheyaoshilajialile	车钥匙落家里了
+fd-277	fd-277	car	full		xiabanshunlushaoniyiduan	下班顺路捎你一段
+fd-278	fd-278	car	full		anquandaikazhule	安全带卡住了
+fd-279	fd-279	car	full		xiwanchejiuxiayu	洗完车就下雨
+fd-280	fd-280	car	full		jidepaiyixiatingcheweidebianhao	记得拍一下停车位的编号
+fd-281	fd-281	travel	full		gaotiepiaohoubuchenggongle	高铁票候补成功了
+fd-282	fd-282	travel	full		kaochuangdeweizhinenghuangeiwoma	靠窗的位置能换给我吗
+fd-283	fd-283	travel	full		shenfenzhengfangzaibeibaojiaceng	身份证放在背包夹层
+fd-284	fd-284	travel	full		anjiankoupailehaochangdedui	安检口排了好长的队
+fd-285	fd-285	travel	full		xinglixiangsaibujinqule	行李箱塞不进去了
+fd-286	fd-286	travel	full		feijiwandianlianggexiaoshi	飞机晚点两个小时
+fd-287	fd-287	travel	full		dengjikoulinshihuanle	登机口临时换了
+fd-288	fd-288	travel	full		tuoyunyaolingwaishoufeima	托运要另外收费吗
+fd-289	fd-289	travel	full		luodiyihouzaikaiji	落地以后再开机
+fd-290	fd-290	travel	full		fanchengpiaohaimeimai	返程票还没买
+fd-291	fd-291	travel	full		zhudedifanglijingquyuanma	住的地方离景区远吗
+fd-292	fd-292	travel	full		jiudiannengtiqianruzhuma	酒店能提前入住吗
+fd-293	fd-293	travel	full		fangjianlimeiyouchuifengji	房间里没有吹风机
+fd-294	fd-294	travel	full		tuifanghoukeyijicunxinglima	退房后可以寄存行李吗
+fd-295	fd-295	travel	full		xiangdingyijianshuangchuangfang	想订一间双床房
+fd-296	fd-296	travel	full		zaocanzaijilou	早餐在几楼
+fd-297	fd-297	travel	full		zhebiandachefangbianma	这边打车方便吗
+fd-298	fd-298	travel	full		mingtianquhaibiankanrichu	明天去海边看日出
+fd-299	fd-299	travel	full		biebaxingchengpaidetaiman	别把行程排得太满
+fd-300	fd-300	travel	full		huilaigeinidaitechan	回来给你带特产
+fd-301	fd-301	office	full		shangwudehuigaidaoxiawule	上午的会改到下午了
+fd-302	fd-302	office	full		huiyishiyourenzhanzhema	会议室有人占着吗
+fd-303	fd-303	office	full		zhebanxiangeikehuguomu	这版先给客户过目
+fd-304	fd-304	office	full		fujianwanglefawobuyixia	附件忘了发我补一下
+fd-305	fd-305	office	full		biaogezuihouyiliebuyongtian	表格最后一列不用填
+fd-306	fd-306	office	full		zhoubaoxiabanqianjiao	周报下班前交
+fd-307	fd-307	office	full		mafanbawoyechaosongjinqu	麻烦把我也抄送进去
+fd-308	fd-308	office	full		zhegexuqiushuizaigenjin	这个需求谁在跟进
+fd-309	fd-309	office	full		faqunlidelianjieguoqile	发群里的链接过期了
+fd-310	fd-310	office	full		wojintianzaijiabangong	我今天在家办公
+fd-311	fd-311	office	full		wuxiuguohouzhaoniduiyixiashuju	午休过后找你对一下数据
+fd-312	fd-312	office	full		ninabiannengkandaowogongxiangdepingmuma	你那边能看到我共享的屏幕吗
+fd-313	fd-313	office	full		maikefenghaoxiangmeikai	麦克风好像没开
+fd-314	fd-314	office	full		xianshuojielunba	先说结论吧
+fd-315	fd-315	office	full		xijiewomenhuihouzailiao	细节我们会后再聊
+fd-316	fd-316	office	full		xiazhouchuchaiyaotiqianshenqing	下周出差要提前申请
+fd-317	fd-317	office	full		gongweipangbiandedayinjikazhile	工位旁边的打印机卡纸了
+fd-318	fd-318	office	full		gaiwanzhanggeiwoliuyifen	盖完章给我留一份
+fd-319	fd-319	office	full		baoxiaodantiefanle	报销单贴反了
+fd-320	fd-320	office	full		kuaixiabanleyoulaigedianhua	快下班了又来个电话
+fd-321	fd-321	work	full		womingzaodeiqingbantianjia	我明早得请半天假
+fd-322	fd-322	work	full		zhibanbiaonenggenwohuanyitianma	值班表能跟我换一天吗
+fd-323	fd-323	work	full		shiyongqishenmeshihoujieshu	试用期什么时候结束
+fd-324	fd-324	work	full		xinlaidetongshizuowoduimian	新来的同事坐我对面
+fd-325	fd-325	work	full		shanggeyuedegongzitiaozhaobudaole	上个月的工资条找不到了
+fd-326	fd-326	work	full		nianjiahaishengjitian	年假还剩几天
+fd-327	fd-327	work	full		zhegeyuepaibanyoudianjin	这个月排班有点紧
+fd-328	fd-328	work	full		xiabanjidedaka	下班记得打卡
+fd-329	fd-329	work	full		jintianlundaoshuiguanmen	今天轮到谁关门
+fd-330	fd-330	work	full		kehushuoyusuanbugou	客户说预算不够
+fd-331	fd-331	work	full		hetongyuanjianyijingjichu	合同原件已经寄出
+fd-332	fd-332	work	full		mafanquerenyixiashouhuoshuliang	麻烦确认一下收货数量
+fd-333	fd-333	work	full		zhebikuanhaimeidaozhang	这笔款还没到账
+fd-334	fd-334	work	full		fangantongguolezaitongzhigongyingshang	方案通过了再通知供应商
+fd-335	fd-335	work	full		pandiandeshihoulouleyixiang	盘点的时候漏了一箱
+fd-336	fd-336	work	full		cangkunabiancuizheyaohuo	仓库那边催着要货
+fd-337	fd-337	work	full		jiaojieqingdanfangzaigongxiangpanli	交接清单放在共享盘里
+fd-338	fd-338	work	full		laobanhaizaijiedianhua	老板还在接电话
+fd-339	fd-339	work	full		qiantaishuoyourenzhaoni	前台说有人找你
+fd-340	fd-340	work	full		mingtiantuanjiankeyidaijiashuma	明天团建可以带家属吗
+fd-341	fd-341	study	full		laoshijintianliuleshenmezuoye	老师今天留了什么作业
+fd-342	fd-342	study	full		zhedaotiwosuanlesanbian	这道题我算了三遍
+fd-343	fd-343	study	full		jiewokanyixianidebiji	借我看一下你的笔记
+fd-344	fd-344	study	full		tushuguankaochuanghaiyoukongweima	图书馆靠窗还有空位吗
+fd-345	fd-345	study	full		lunwentimudeizaigaigai	论文题目得再改改
+fd-346	fd-346	study	full		xuankexitongyoubengle	选课系统又崩了
+fd-347	fd-347	study	full		xiawunajiekezainadonglou	下午那节课在哪栋楼
+fd-348	fd-348	study	full		qimokaoshifanweihualema	期末考试范围划了吗
+fd-349	fd-349	study	full		zheduanhuazenmefanyibijiaoziran	这段话怎么翻译比较自然
+fd-350	fd-350	study	full		dancibeilejiuwang	单词背了就忘
+fd-351	fd-351	study	full		shiyanbaogaoyaoshouxiema	实验报告要手写吗
+fd-352	fd-352	study	full		xiaozuzuoyehaichayigeren	小组作业还差一个人
+fd-353	fd-353	study	full		niyanshiwolaijiang	你演示我来讲
+fd-354	fd-354	study	full		cankaowenxiangeshibudui	参考文献格式不对
+fd-355	fd-355	study	full		daoshihaimeihuiyoujian	导师还没回邮件
+fd-356	fd-356	study	full		tinglizuihouyitimeitingqing	听力最后一题没听清
+fd-357	fd-357	study	full		fuxiziliaonengfawoyifenma	复习资料能发我一份吗
+fd-358	fd-358	study	full		xiaoyuankadiaozaishitangle	校园卡掉在食堂了
+fd-359	fd-359	study	full		zhexueqixiangxuanmentiyuke	这学期想选门体育课
+fd-360	fd-360	study	full		mingtiandabianyoudianjinzhang	明天答辩有点紧张
+fd-361	fd-361	school	full		jiazhanghuijidiankaishi	家长会几点开始
+fd-362	fd-362	school	full		xiaofukuziduanleyijie	校服裤子短了一截
+fd-363	fd-363	school	full		honglingjinfangshubaocedaile	红领巾放书包侧袋了
+fd-364	fd-364	school	full		jintianfangxueyanchibanxiaoshi	今天放学延迟半小时
+fd-365	fd-365	school	full		laoshininhaohaiziyoudianfashao	老师您好孩子有点发烧
+fd-366	fd-366	school	full		zhouwuyaodaishuicaibima	周五要带水彩笔吗
+fd-367	fd-367	school	full		wushuiyongdexiaotanzinahuilaixixi	午睡用的小毯子拿回来洗洗
+fd-368	fd-368	school	full		yundonghuixuyaojiazhangbangmangma	运动会需要家长帮忙吗
+fd-369	fd-369	school	full		shuxuejuanziqianguozile	数学卷子签过字了
+fd-370	fd-370	school	full		xingqubankeyixianshitingma	兴趣班可以先试听吗
+fd-371	fd-371	school	full		haizizuijinbutaiaishuohua	孩子最近不太爱说话
+fd-372	fd-372	school	full		diyikeruyadiaole	第一颗乳牙掉了
+fd-373	fd-373	school	full		huibendaoqijidehuan	绘本到期记得还
+fd-374	fd-374	school	full		meimeijintianzijijixiedaile	妹妹今天自己系鞋带了
+fd-375	fd-375	school	full		honglebantiancaikenqichuang	哄了半天才肯起床
+fd-376	fd-376	school	full		youeryuanmenkouburangtingche	幼儿园门口不让停车
+fd-377	fd-377	school	full		tashuoxiangxueyouyong	她说想学游泳
+fd-378	fd-378	school	full		ertongpiaoanshengaohaishinianling	儿童票按身高还是年龄
+fd-379	fd-379	school	full		shuzhuopangbianjiagetaideng	书桌旁边加个台灯
+fd-380	fd-380	school	full		kaixueqianyitianhaizaibuzuoye	开学前一天还在补作业
+fd-381	fd-381	tech	full		shoujichongleyiwanshanghaishimeidian	手机充了一晚上还是没电
+fd-382	fd-382	tech	full		wuxianwanglianshangledanshidabukaiwangye	无线网连上了但是打不开网页
+fd-383	fd-383	tech	full		yanzhengmayizhishoubudao	验证码一直收不到
+fd-384	fd-384	tech	full		gangcaibuxiaoxinbachuangkouguanle	刚才不小心把窗口关了
+fd-385	fd-385	tech	full		zhezhangtufayuantuba	这张图发原图吧
+fd-386	fd-386	tech	full		shipintaidafabuguoqu	视频太大发不过去
+fd-387	fd-387	tech	full		lanyaerjizhiyouyibianyoushengyin	蓝牙耳机只有一边有声音
+fd-388	fd-388	tech	full		wobatongzhiguanle	我把通知关了
+fd-389	fd-389	tech	full		mimashucuojicihuisuoding	密码输错几次会锁定
+fd-390	fd-390	tech	full		huanshoujiyihouliaotianjiluhaizaima	换手机以后聊天记录还在吗
+fd-391	fd-391	tech	full		diannaokaijiyizhiheiping	电脑开机一直黑屏
+fd-392	fd-392	tech	full		youshangjiaoyougexiaochilun	右上角有个小齿轮
+fd-393	fd-393	tech	full		zhegeruanjianzenmexiezai	这个软件怎么卸载
+fd-394	fd-394	tech	full		jietudeshihoubamingzidangyixia	截图的时候把名字挡一下
+fd-395	fd-395	tech	full		wangsumandeliantupiandoushuabuchulai	网速慢得连图片都刷不出来
+fd-396	fd-396	tech	full		buxiaoxindianlehuifumoren	不小心点了恢复默认
+fd-397	fd-397	tech	full		zitihainengzaitiaodadianma	字体还能再调大点吗
+fd-398	fd-398	tech	full		chongdianxianjiechubuliang	充电线接触不良
+fd-399	fd-399	tech	full		shengyukongjianbuzu	剩余空间不足
+fd-400	fd-400	tech	full		xiangcelidezhaopianzenmepiliangdaochu	相册里的照片怎么批量导出
+fd-401	fd-401	software	full		ceshihuanjingkeyifuxian	测试环境可以复现
+fd-402	fd-402	software	full		bendipaoqilaimeiwenti	本地跑起来没问题
+fd-403	fd-403	software	full		zhegefenzhixianbiehebing	这个分支先别合并
+fd-404	fd-404	software	full		rizhilikanbuchuyuanyin	日志里看不出原因
+fd-405	fd-405	software	full		banbenhuituiyihouzhengchangle	版本回退以后正常了
+fd-406	fd-406	software	full		gengxinwanjideqinghuancun	更新完记得清缓存
+fd-407	fd-407	software	full		jiekoufanhuideshikongshuzu	接口返回的是空数组
+fd-408	fd-408	software	full		shujukulianjiechaoshi	数据库连接超时
+fd-409	fd-409	software	full		zhegeziduanyunxuweikongma	这个字段允许为空吗
+fd-410	fd-410	software	full		xianshangpeizhigenbendibuyiyang	线上配置跟本地不一样
+fd-411	fd-411	software	full		shuaxinyemianyihouneirongdiule	刷新页面以后内容丢了
+fd-412	fd-412	software	full		jindutiaoyizhikazaiyiban	进度条一直卡在一半
+fd-413	fd-413	software	full		shensemoshixiakanbuqingzi	深色模式下看不清字
+fd-414	fd-414	software	full		anhuichezenmezhijiefachuqule	按回车怎么直接发出去了
+fd-415	fd-415	software	full		shuangjitubiaomeiyoufanying	双击图标没有反应
+fd-416	fd-416	software	full		bangmangkanxiazheduandaima	帮忙看下这段代码
+fd-417	fd-417	software	full		xiancungecaogaozaituichu	先存个草稿再退出
+fd-418	fd-418	software	full		shurufaqiebuguolaile	输入法切不过来了
+fd-419	fd-419	software	full		guangbiaopaodaodiyihangle	光标跑到第一行了
+fd-420	fd-420	software	full		wenjianmingliyoukongge	文件名里有空格
+fd-421	fd-421	health	full		zuowanfanlaifuqushuibuzhao	昨晚翻来覆去睡不着
+fd-422	fd-422	health	full		yihuanjibizijiubushufu	一换季鼻子就不舒服
+fd-423	fd-423	health	full		sangziyadekuaishuobuchuhuale	嗓子哑得快说不出话了
+fd-424	fd-424	health	full		zaoshangqilaiyoudiantouyun	早上起来有点头晕
+fd-425	fd-425	health	full		jintianxiangzaodianxiuxi	今天想早点休息
+fd-426	fd-426	health	full		jianbangsuandetaibuqilai	肩膀酸得抬不起来
+fd-427	fd-427	health	full		zoujiulexigaiteng	走久了膝盖疼
+fd-428	fd-428	health	full		tiwenjifangzainagechouti	体温计放在哪个抽屉
+fd-429	fd-429	health	full		zhejitianweikoubutaihao	这几天胃口不太好
+fd-430	fd-430	health	full		zuijinlaoshibanyexing	最近老是半夜醒
+fd-431	fd-431	health	full		yanjingdushuhaoxiangyouzhangle	眼镜度数好像又涨了
+fd-432	fd-432	health	full		yataomodezuiteng	牙套磨得嘴疼
+fd-433	fd-433	health	full		guahaoyaotiqianjitian	挂号要提前几天
+fd-434	fd-434	health	full		jianchabaogaonengzaishoujishangchama	检查报告能在手机上查吗
+fd-435	fd-435	health	full		zhoumomenzhenzhaochangkaima	周末门诊照常开吗
+fd-436	fd-436	health	full		wopeiniqutangyiyuan	我陪你去趟医院
+fd-437	fd-437	health	full		houzhenquzaizoulangjintou	候诊区在走廊尽头
+fd-438	fd-438	health	full		shangcitijianshishenmeshihou	上次体检是什么时候
+fd-439	fd-439	health	full		zheliangtianhuafenhaoduo	这两天花粉好多
+fd-440	fd-440	health	full		ganmaohaoduolebuyongdanxin	感冒好多了不用担心
+fd-441	fd-441	money	full		zhedunwoqingxiacinilai	这顿我请下次你来
+fd-442	fd-442	money	full		qianzhuanguoqulenishouyixia	钱转过去了你收一下
+fd-443	fd-443	money	full		zanmensangerenpingtanba	咱们三个人平摊吧
+fd-444	fd-444	money	full		lingqianbugounengsaomama	零钱不够能扫码吗
+fd-445	fd-445	money	full		zhangdanlizenmeduoleyibi	账单里怎么多了一笔
+fd-446	fd-446	money	full		yinhangkadaoqileyaohuanka	银行卡到期了要换卡
+fd-447	fd-447	money	full		fangzumeiyuejihaojiao	房租每月几号交
+fd-448	fd-448	money	full		shuidianfeisuanzailimianma	水电费算在里面吗
+fd-449	fd-449	money	full		yajinshenmeshihoutui	押金什么时候退
+fd-450	fd-450	money	full		zhezhangquannengdiduoshaoqian	这张券能抵多少钱
+fd-451	fd-451	money	full		gangcaihaoxiangkouleliangcikuan	刚才好像扣了两次款
+fd-452	fd-452	money	full		zidongxufeizainaliquxiao	自动续费在哪里取消
+fd-453	fd-453	money	full		zheyuehuaxiaoyoudianda	这月花销有点大
+fd-454	fd-454	money	full		jideliuhaoshouju	记得留好收据
+fd-455	fd-455	money	full		xianjinkeyizhaolingma	现金可以找零吗
+fd-456	fd-456	money	full		woxiandianshanghuitouzaisuan	我先垫上回头再算
+fd-457	fd-457	money	full		fukuanmashuaxinyixia	付款码刷新一下
+fd-458	fd-458	money	full		daozhangyihoumafanshuoyisheng	到账以后麻烦说一声
+fd-459	fd-459	money	full		yuegoubugouzuoditie	余额够不够坐地铁
+fd-460	fd-460	money	full		zhebiqianshishangcimaicaide	这笔钱是上次买菜的
+fd-461	fd-461	housing	full		fangdongshuoxiageyueyaozhangzu	房东说下个月要涨租
+fd-462	fd-462	housing	full		zhetaofangzichaonanma	这套房子朝南吗
+fd-463	fd-463	housing	full		xiangzhaogeliditiejinde	想找个离地铁近的
+fd-464	fd-464	housing	full		hezushiyouzuoxizenmeyang	合租室友作息怎么样
+fd-465	fd-465	housing	full		zhoumofangbiankanfangma	周末方便看房吗
+fd-466	fd-466	housing	full		zhongjiefeizenmesuan	中介费怎么算
+fd-467	fd-467	housing	full		nengyangmaojiugenghaole	能养猫就更好了
+fd-468	fd-468	housing	full		geyinbutaihaoloushangzouludoutingdejian	隔音不太好楼上走路都听得见
+fd-469	fd-469	housing	full		banjiagongsiyuezaishangwu	搬家公司约在上午
+fd-470	fd-470	housing	full		shutaiduodeifenjigexiangzizhuang	书太多得分几个箱子装
+fd-471	fd-471	housing	full		xinjiadechuanglianhaimeidao	新家的窗帘还没到
+fd-472	fd-472	housing	full		wuyetongzhimingtiantingshui	物业通知明天停水
+fd-473	fd-473	housing	full		diantihuailezhinengpalouti	电梯坏了只能爬楼梯
+fd-474	fd-474	housing	full		loudaoliduilehaoduozawu	楼道里堆了好多杂物
+fd-475	fd-475	housing	full		menjinkashuabukai	门禁卡刷不开
+fd-476	fd-476	housing	full		danyuanmenkoushisheidezixingche	单元门口是谁的自行车
+fd-477	fd-477	housing	full		louxiazhuangxiujidiannengjieshu	楼下装修几点能结束
+fd-478	fd-478	housing	full		yangtaishaibudaotaiyang	阳台晒不到太阳
+fd-479	fd-479	housing	full		nuanqiyidiandoubure	暖气一点都不热
+fd-480	fd-480	housing	full		qiangjiaoyoudianfamei	墙角有点发霉
+fd-481	fd-481	weather	full		waitoufengdaduochuanyijian	外头风大多穿一件
+fd-482	fd-482	weather	full		gangchumenjiukaishipiaoyule	刚出门就开始飘雨了
+fd-483	fd-483	weather	full		tianyindexiangyaoxiaxue	天阴得像要下雪
+fd-484	fd-484	weather	full		yubaoshuoxiawunengfangqing	预报说下午能放晴
+fd-485	fd-485	weather	full		zaowanwenchatingdade	早晚温差挺大的
+fd-486	fd-486	weather	full		taiyangshaidezhengbukaiyan	太阳晒得睁不开眼
+fd-487	fd-487	weather	full		jintianmendechuanbuguoqilai	今天闷得喘不过气来
+fd-488	fd-488	weather	full		wozhebianyijingdaleile	我这边已经打雷了
+fd-489	fd-489	weather	full		wutaidakanbuqinglu	雾太大看不清路
+fd-490	fd-490	weather	full		yutinglezaizouba	雨停了再走吧
+fd-491	fd-491	weather	full		lumianjiebingxiaoxinhua	路面结冰小心滑
+fd-492	fd-492	weather	full		beiwolinuanhuoduole	被窝里暖和多了
+fd-493	fd-493	weather	full		haibianfengbixiangxiangzhongda	海边风比想象中大
+fd-494	fd-494	weather	full		huinantianyifuzenmedouliangbugan	回南天衣服怎么都晾不干
+fd-495	fd-495	weather	full		jinnianguihuakaidehaowan	今年桂花开得好晚
+fd-496	fd-496	weather	full		chuangwaiwanxiatebiepiaoliang	窗外晚霞特别漂亮
+fd-497	fd-497	weather	full		yuanzilidexuehaimeihua	院子里的雪还没化
+fd-498	fd-498	weather	full		kongqilidoushinitudeweidao	空气里都是泥土的味道
+fd-499	fd-499	weather	full		mingmingdailesanhaishilinshile	明明带了伞还是淋湿了
+fd-500	fd-500	weather	full		zairexiaquzhenshoubuliao	再热下去真受不了
+fd-501	fd-501	friends	full		haojiumeijiannishoulehaoduo	好久没见你瘦了好多
+fd-502	fd-502	friends	full		zhouliuxiawuyourendaqiuma	周六下午有人打球吗
+fd-503	fd-503	friends	full		difangnitiaowodouxing	地方你挑我都行
+fd-504	fd-504	friends	full		linshiyoushiqubuliaole	临时有事去不了了
+fd-505	fd-505	friends	full		bieteyipaoyitang	别特意跑一趟
+fd-506	fd-506	friends	full		laidoulailepaizhangzhaoba	来都来了拍张照吧
+fd-507	fd-507	friends	full		xiahuijuhuijiaoshanglaozhang	下回聚会叫上老张
+fd-508	fd-508	friends	full		niduixiangyeyiqilaima	你对象也一起来吗
+fd-509	fd-509	friends	full		wokenengyaowandaoyihuier	我可能要晚到一会儿
+fd-510	fd-510	friends	full		zanmenyuezailaodifang	咱们约在老地方
+fd-511	fd-511	friends	full		dinglegeliurenzhuo	订了个六人桌
+fd-512	fd-512	friends	full		haiyoushuimeijinqun	还有谁没进群
+fd-513	fd-513	friends	full		daoshihouwofuzemaicai	到时候我负责买菜
+fd-514	fd-514	friends	full		taiyuanlejiubiesongle	太远了就别送了
+fd-515	fd-515	friends	full		zuotianliaodaojidiansande	昨天聊到几点散的
+fd-516	fd-516	friends	full		yigedoumeicaizhong	一个都没猜中
+fd-517	fd-517	friends	full		gongxinizhongyushanganle	恭喜你终于上岸了
+fd-518	fd-518	friends	full		xinhunkuailebainianhaohe	新婚快乐百年好合
+fd-519	fd-519	friends	full		zhunimianshishunli	祝你面试顺利
+fd-520	fd-520	friends	full		liwushoudaolatebiexihuan	礼物收到啦特别喜欢
+fd-521	fd-521	feelings	full		shuoshihuaxinliyoudianmeidi	说实话心里有点没底
+fd-522	fd-522	feelings	full		haoburongyisonglekouqi	好不容易松了口气
+fd-523	fd-523	feelings	full		mangleyitianzhixiangtangzhe	忙了一天只想躺着
+fd-524	fd-524	feelings	full		turanhaoxiangjia	突然好想家
+fd-525	fd-525	feelings	full		woyebuzhidaogaizenmekaikou	我也不知道该怎么开口
+fd-526	fd-526	feelings	full		biewangxinliqu	别往心里去
+fd-527	fd-527	feelings	full		tanagerenshuohuajiuzheyang	他那个人说话就这样
+fd-528	fd-528	feelings	full		wopaniwuhuicaijieshide	我怕你误会才解释的
+fd-529	fd-529	feelings	full		geiwodianshijianxiangxiang	给我点时间想想
+fd-530	fd-530	feelings	full		ninenglaiwojiuhenkaixinle	你能来我就很开心了
+fd-531	fd-531	feelings	full		zheshierqueshishiwomeikaolvzhouquan	这事儿确实是我没考虑周全
+fd-532	fd-532	feelings	full		xinkunipeiwozhetengzhemejiu	辛苦你陪我折腾这么久
+fd-533	fd-533	feelings	full		meiguanximanmanlai	没关系慢慢来
+fd-534	fd-534	feelings	full		zuijinzhuangtaibutaidui	最近状态不太对
+fd-535	fd-535	feelings	full		zenmeyuexiangyueqi	怎么越想越气
+fd-536	fd-536	feelings	full		haishinizuidongwo	还是你最懂我
+fd-537	fd-537	feelings	full		kandaozheerchadiankule	看到这儿差点哭了
+fd-538	fd-538	feelings	full		yexushiwoxiangduole	也许是我想多了
+fd-539	fd-539	feelings	full		mingtianyoushixindeyitian	明天又是新的一天
+fd-540	fd-540	feelings	full		zongsuanmeibaipaoyitang	总算没白跑一趟
+fd-541	fd-541	leisure	full		zhebujuyuekanyueshangtou	这部剧越看越上头
+fd-542	fd-542	leisure	full		xianbiejutouwocaikandaodisanji	先别剧透我才看到第三集
+fd-543	fd-543	leisure	full		dianyingsanchangyihouhaiyoucaidanma	电影散场以后还有彩蛋吗
+fd-544	fd-544	leisure	full		zimugenshengyinduibushang	字幕跟声音对不上
+fd-545	fd-545	leisure	full		nashougejiaoshenmelaizhe	那首歌叫什么来着
+fd-546	fd-546	leisure	full		qianzouyixiangwojiutingchulaile	前奏一响我就听出来了
+fd-547	fd-547	leisure	full		yanchanghuimenpiaomiaomei	演唱会门票秒没
+fd-548	fd-548	leisure	full		xiangzuokaoguodaodeweizhi	想坐靠过道的位置
+fd-549	fd-549	leisure	full		zhebenshuwoyikouqikanwanle	这本书我一口气看完了
+fd-550	fd-550	leisure	full		jiejuyoudianyinanping	结局有点意难平
+fd-551	fd-551	leisure	full		youleisidexiaoshuotuijianma	有类似的小说推荐吗
+fd-552	fd-552	leisure	full		boketingdaoyibanshuizhaole	播客听到一半睡着了
+fd-553	fd-553	leisure	full		zhibojianzenmeturanheile	直播间怎么突然黑了
+fd-554	fd-554	leisure	full		zhegebiaoqingbaotaihaoyongle	这个表情包太好用了
+fd-555	fd-555	leisure	full		zhaopianpaihulezailaiyizhang	照片拍糊了再来一张
+fd-556	fd-556	leisure	full		yuanlaizhelihainengluying	原来这里还能露营
+fd-557	fd-557	leisure	full		riluoqianyinggainengpadaoshanding	日落前应该能爬到山顶
+fd-558	fd-558	leisure	full		zhoumoxiangquguanggezhan	周末想去逛个展
+fd-559	fd-559	leisure	full		bowuguanzhouyibiguan	博物馆周一闭馆
+fd-560	fd-560	leisure	full		pintushaoleyikuai	拼图少了一块
+fd-561	fd-561	sports	full		jinwanqiuchanghaiyoukongma	今晚球场还有空吗
+fd-562	fd-562	sports	full		yumaoqiupaijiewoyongyixia	羽毛球拍借我用一下
+fd-563	fd-563	sports	full		paoleliangquanjiuleile	跑了两圈就累了
+fd-564	fd-564	sports	full		zuotianlianwantuijintianxialoudoufeijin	昨天练完腿今天下楼都费劲
+fd-565	fd-565	sports	full		jianshenfangliwojiatingjin	健身房离我家挺近
+fd-566	fd-566	sports	full		youyongguanyaodaiyongmaoma	游泳馆要戴泳帽吗
+fd-567	fd-567	sports	full		zhechangbisaitidezhenjingcai	这场比赛踢得真精彩
+fd-568	fd-568	sports	full		jiashisaizuihouyifenzhongyoujinqiule	加时赛最后一分钟又进球了
+fd-569	fd-569	sports	full		bifenxianzaishiduoshao	比分现在是多少
+fd-570	fd-570	sports	full		wozhichideduishule	我支持的队输了
+fd-571	fd-571	sports	full		jintianbushuhaimeiguoqian	今天步数还没过千
+fd-572	fd-572	sports	full		qicheshangpotaifeijinle	骑车上坡太费劲了
+fd-573	fd-573	sports	full		yujiadianpuzaiketing	瑜伽垫铺在客厅
+fd-574	fd-574	sports	full		lashenwanshufuduole	拉伸完舒服多了
+fd-575	fd-575	sports	full		woxianquhuanshenyifu	我先去换身衣服
+fd-576	fd-576	sports	full		qiudiaodaogebiyuanziqule	球掉到隔壁院子去了
+fd-577	fd-577	sports	full		pingshinidouzainaerpaobu	平时你都在哪儿跑步
+fd-578	fd-578	sports	full		shandingyoudifangbushuima	山顶有地方补水吗
+fd-579	fd-579	sports	full		dawanzhejujiuxiaxian	打完这局就下线
+fd-580	fd-580	sports	full		duiyoudiaoxianledengyixia	队友掉线了等一下
+fd-581	fd-581	pets	full		maobawodebeizipengdaole	猫把我的杯子碰倒了
+fd-582	fd-582	pets	full		goushengguazaimenbashoushang	狗绳挂在门把手上
+fd-583	fd-583	pets	full		wanshangjidedaitachuquliuyiquan	晚上记得带它出去遛一圈
+fd-584	fd-584	pets	full		maoliangzhishengyixiaodaile	猫粮只剩一小袋了
+fd-585	fd-585	pets	full		tayitingkaiguantoujiupaoguolai	它一听开罐头就跑过来
+fd-586	fd-586	pets	full		jintianyouchaijiale	今天又拆家了
+fd-587	fd-587	pets	full		shafashangquanshimao	沙发上全是毛
+fd-588	fd-588	pets	full		shuijiaxiaogouzoudiule	谁家小狗走丢了
+fd-589	fd-589	pets	full		chongwudiannengjiyangjitianma	宠物店能寄养几天吗
+fd-590	fd-590	pets	full		xiaomaozhongyukenrangrenmole	小猫终于肯让人摸了
+fd-591	fd-591	pets	full		yugangdeshuiyoudianhun	鱼缸的水有点浑
+fd-592	fd-592	pets	full		zhepenbohezhangdehaokuai	这盆薄荷长得好快
+fd-593	fd-593	pets	full		duorouyezizenmeruanle	多肉叶子怎么软了
+fd-594	fd-594	pets	full		huapenxiamiandiangepanzi	花盆下面垫个盘子
+fd-595	fd-595	pets	full		gangzhongdefanqiefayale	刚种的番茄发芽了
+fd-596	fd-596	pets	full		lvluofangzaichuangbianjiuxing	绿萝放在窗边就行
+fd-597	fd-597	pets	full		yangtaishanglaileliangzhimaque	阳台上来了两只麻雀
+fd-598	fd-598	pets	full		louxianazhijumaoyoupangle	楼下那只橘猫又胖了
+fd-599	fd-599	pets	full		zheshishenmepinzhongdegou	这是什么品种的狗
+fd-600	fd-600	pets	full		chumenqianbamaoshachanyixia	出门前把猫砂铲一下
+fd-601	fd-601	services	full		lifayaotiqianyuyuema	理发要提前预约吗
+fd-602	fd-602	services	full		liangbianshaoweijianduanyidian	两边稍微剪短一点
+fd-603	fd-603	services	full		liuhaibiejiantaiqi	刘海别剪太齐
+fd-604	fd-604	services	full		zhejianwaitaokeyiganxima	这件外套可以干洗吗
+fd-605	fd-605	services	full		lalianhuailenengxiuma	拉链坏了能修吗
+fd-606	fd-606	services	full		huangepingmudeiduojiu	换个屏幕得多久
+fd-607	fd-607	services	full		fujinyoupeiyaoshidedifangma	附近有配钥匙的地方吗
+fd-608	fd-608	services	full		shifujintiannenglaizhuangkongtiaoma	师傅今天能来装空调吗
+fd-609	fd-609	services	full		baoxiuqihaimeiguo	保修期还没过
+fd-610	fd-610	services	full		xianggaiyixiayuyueshijian	想改一下预约时间
+fd-611	fd-611	services	full		qianmianhaiyoujiwei	前面还有几位
+fd-612	fd-612	services	full		paidaowolejiaoyixiahao	排到我了叫一下号
+fd-613	fd-613	services	full		woxiangbanzhangjieshuzheng	我想办张借书证
+fd-614	fd-614	services	full		zhaopiandiseyaobaisehaishilanse	照片底色要白色还是蓝色
+fd-615	fd-615	services	full		shenfenzhengfuyinjiandaijifen	身份证复印件带几份
+fd-616	fd-616	services	full		zhelikeyidayincaisedema	这里可以打印彩色的吗
+fd-617	fd-617	services	full		mafanbangwozhuangdingyixia	麻烦帮我装订一下
+fd-618	fd-618	services	full		zhouriyourenzhibanma	周日有人值班吗
+fd-619	fd-619	services	full		zhegeyewunengwangshangbanlima	这个业务能网上办理吗
+fd-620	fd-620	services	full		haomahuanlezenmejiebang	号码换了怎么解绑
+fd-621	fd-621	plans	full		naozhongdingzailiudianban	闹钟定在六点半
+fd-622	fd-622	plans	full		haiyouwufenzhongjiudaole	还有五分钟就到了
+fd-623	fd-623	plans	full		houtianxiawuwozhenghaoyoukong	后天下午我正好有空
+fd-624	fd-624	plans	full		xianquchaoshizaihuijia	先去超市再回家
+fd-625	fd-625	plans	full		yuanjihuayaowanghoutuiyizhou	原计划要往后推一周
+fd-626	fd-626	plans	full		zhejitianshizaichoubukaishen	这几天实在抽不开身
+fd-627	fd-627	plans	full		dengtianqiliangkuaidianzaishuo	等天气凉快点再说
+fd-628	fd-628	plans	full		rilishangbiaocuoriqile	日历上标错日期了
+fd-629	fd-629	plans	full		wojideshixiaxiazhou	我记得是下下周
+fd-630	fd-630	plans	full		sidianzhiqianyinggailaideji	四点之前应该来得及
+fd-631	fd-631	plans	full		chenxianzairenshaoganjinqu	趁现在人少赶紧去
+fd-632	fd-632	plans	full		yihuierhaiyoubiedeanpaima	一会儿还有别的安排吗
+fd-633	fd-633	plans	full		ganzaifangjiaqianbashiqingbanwan	赶在放假前把事情办完
+fd-634	fd-634	plans	full		benlaidasuanshuigelanjiao	本来打算睡个懒觉
+fd-635	fd-635	plans	full		wobalianggeyuehuijihunle	我把两个约会记混了
+fd-636	fd-636	plans	full		nishenmeshihoufangbiandouxing	你什么时候方便都行
+fd-637	fd-637	plans	full		zhegeyuediyaobanjia	这个月底要搬家
+fd-638	fd-638	plans	full		niandizhiqianzhengqukaowanjiazhao	年底之前争取考完驾照
+fd-639	fd-639	plans	full		xianbazuijidenajianbanle	先把最急的那件办了
+fd-640	fd-640	plans	full		xianglexianghaishimingnianzaiquba	想了想还是明年再去吧
+fd-641	fd-641	local	full		caishichangbandaonaerqule	菜市场搬到哪儿去了
+fd-642	fd-642	local	full		xiangzikouxinkailejiamianguan	巷子口新开了家面馆
+fd-643	fd-643	local	full		zhefujinyougonggongcesuoma	这附近有公共厕所吗
+fd-644	fd-644	local	full		yanzheheyizhizoujiudaole	沿着河一直走就到了
+fd-645	fd-645	local	full		duimiannadongloushitushuguan	对面那栋楼是图书馆
+fd-646	fd-646	local	full		gongyuanlinengqizixingchema	公园里能骑自行车吗
+fd-647	fd-647	local	full		penquanwanshangjidiankai	喷泉晚上几点开
+fd-648	fd-648	local	full		guangchangshangyourenzaichangge	广场上有人在唱歌
+fd-649	fd-649	local	full		guomaluxiaoxindiandongche	过马路小心电动车
+fd-650	fd-650	local	full		yeshijintianchutanma	夜市今天出摊吗
+fd-651	fd-651	local	full		kuaikantianshangyoujiafeiji	快看天上有架飞机
+fd-652	fd-652	local	full		bianlidianhaikaizhene	便利店还开着呢
+fd-653	fd-653	local	full		louxiayourenanlaba	楼下有人按喇叭
+fd-654	fd-654	local	full		xiaoququnlifatongzhile	小区群里发通知了
+fd-655	fd-655	local	full		zhetiaojieyiqianmeizhemerenao	这条街以前没这么热闹
+fd-656	fd-656	local	full		lubiandeyinghuadoukaile	路边的樱花都开了
+fd-657	fd-657	local	full		wogangcongyinhangchulai	我刚从银行出来
+fd-658	fd-658	local	full		yaodianpangbianyougeshuiguotan	药店旁边有个水果摊
+fd-659	fd-659	local	full		zoudaodiergelukouyouzhuan	走到第二个路口右转
+fd-660	fd-660	local	full		changyishangyougemeirennadebao	长椅上有个没人拿的包
+
+# === DIMENSION 2: NATURAL MIXED-PINYIN (NO CONTEXT & WITH CONTEXT) ===
+mn-01	mn-01	daily	mixed-pinyin		wmenmingtianyqquchifan	我们明天一起去吃饭
+mn-02	mn-02	daily	mixed-pinyin		niyoushmxiangfama	你有什么想法吗
+mn-03	mn-03	daily	mixed-pinyin		wobzhdaozhejianshi	我不知道这件事
+mn-04	mn-04	daily	mixed-pinyin		zhegewtyjjiejuele	这个问题已经解决了
+mn-05	mn-05	daily	mixed-pinyin		jintianwshangchihe	今天晚上吃喝
+mn-06	mn-06	daily	mixed-pinyin		qingshaodengyx	请稍等一下
+mn-07	mn-07	daily	mixed-pinyin		nizuijinzmyang	你最近怎么样
+mn-08	mn-08	daily	mixed-pinyin		mtianzaodianchufa	明天早点出发
+mn-09	mn-09	daily	mixed-pinyin		wmenkychufale	我们可以出发了
+mn-10	mn-10	daily	mixed-pinyin		xzaishijiandouwanle	现在时间都晚了
+mn-11	mn-11	office	mixed-pinyin		wmenyaojinxingcaiwuhecha	我们要进行财务核查
+mn-12	mn-12	office	mixed-pinyin		shujuyjbeifenle	数据已经备份了
+mn-13	mn-13	office	mixed-pinyin		qingjkfageiwo	请尽快发给我
+mn-14	mn-14	office	mixed-pinyin		zhegefgankexing	这个方案可行
+mn-15	mn-15	office	mixed-pinyin		huiyijyyjzhenglihaole	会议纪要已经整理好了
+mn-16	mn-16	office	mixed-pinyin		qingapaitongshichuli	请安排同事处理
+mn-17	mn-17	office	mixed-pinyin		wmenxyquerenyixia	我们需要确认一下
+mn-18	mn-18	office	mixed-pinyin		xiangmujdyjgengxinle	项目进度已经更新了
+mn-19	mn-19	office	mixed-pinyin		mafannibangwohdshuju	麻烦你帮我核对数据
+mn-20	mn-20	office	mixed-pinyin		kehuyjquerenfangan	客户已经确认方案
+mn-21	mn-21	tech	mixed-pinyin		fuwuqiyjchongqile	服务器已经重启了
+mn-22	mn-22	tech	mixed-pinyin		daimayjtijiaoshangqule	代码已经提交上去了
+mn-23	mn-23	tech	mixed-pinyin		qingjianchajkxiangying	请检查接口响应
+mn-24	mn-24	tech	mixed-pinyin		zhegebbencunzaiwenti	这个版本存在问题
+mn-25	mn-25	tech	mixed-pinyin		peizhiwjyjxiugaile	配置文件已经修改了
+mn-26	mn-26	tech	mixed-pinyin		wangluoljbuwending	网络连接不稳定
+mn-27	mn-27	tech	mixed-pinyin		shujukucxhenman	数据库查询很慢
+mn-28	mn-28	tech	mixed-pinyin		qinggxyilaibanben	请更新依赖版本
+mn-29	mn-29	daily	mixed-pinyin		yebuzhidaonenghuachengshenmyangzi	也不知道能化成什么样子
+mn-30	mn-30	daily	mixed-pinyin		womtianzaiqumaicai	我明天再去买菜
+mn-31	mn-31	daily	mixed-pinyin		qingsbianbangwomaibeishui	请顺便帮我买杯水
+mn-32	mn-32	travel	mixed-pinyin		qingquerenhchengluxian	请确认换乘路线
+mn-33	mn-33	travel	mixed-pinyin		jintianlushanghenyd	今天路上很拥堵
+mn-34	mn-34	study	mixed-pinyin		wozzfuxikaoshi	我正在复习考试
+mn-35	mn-35	daily	mixed-pinyin		biewangledshyaoshi	别忘了带上钥匙
+mn-36	mn-36	daily	mixed-pinyin		woxiangzhgeshijian	我想找个时间
+mn-37	mn-37	office	mixed-pinyin		qingbazuixindewjfageiwo	请把最新的文件发给我
+mn-38	mn-38	daily	mixed-pinyin		dajiadkycanjia	大家都可以参加
+mn-39	mn-39	daily	mixed-pinyin		zhejianshihenzhy	这件事很重要
+mn-40	mn-40	daily	mixed-pinyin		womjintianqugongyuan	我们今天去公园
+mn-101	mn-101	chat	mixed-pinyin		nixzzaiganma	你现在在干嘛
+mn-102	mn-102	chat	mixed-pinyin		mtzaishuoba	明天再说吧
+mn-103	mn-103	chat	mixed-pinyin		bhysgangkandao	不好意思刚看到
+mn-104	mn-104	chat	mixed-pinyin		womsjiuhao	我马上就好
+mn-105	mn-105	chat	mixed-pinyin		zhesmqingkuanga	这什么情况啊
+mn-106	mn-106	chat	mixed-pinyin		zmyoushini	怎么又是你
+mn-107	mn-107	chat	mixed-pinyin		dengwoyxa	等我一下啊
+mn-108	mn-108	chat	mixed-pinyin		kybanggemangma	可以帮个忙吗
+mn-109	mn-109	chat	mixed-pinyin		nimenjtjiabanma	你们今天加班吗
+mn-110	mn-110	chat	mixed-pinyin		mswobuji	没事我不急
+mn-111	mn-111	chat	mixed-pinyin		wohaizailsne	我还在路上呢
+mn-112	mn-112	chat	mixed-pinyin		wsyiqikaiheima	晚上一起开黑吗
+mn-113	mn-113	chat	mixed-pinyin		wozdfule	我真的服了
+mn-114	mn-114	chat	mixed-pinyin		ygmeiwentiba	应该没问题吧
+mn-115	mn-115	chat	mixed-pinyin		xianqucfle	先去吃饭了
+mn-116	mn-116	chat	mixed-pinyin		yousjliaoliaoma	有时间聊聊吗
+mn-117	mn-117	chat	mixed-pinyin		gjbutaikaopu	感觉不太靠谱
+mn-118	mn-118	chat	mixed-pinyin		nizjjuedingba	你自己决定吧
+mn-119	mn-119	chat	mixed-pinyin		xxtixing	谢谢提醒
+mn-120	mn-120	chat	mixed-pinyin		najiuzydingle	那就这样定了
+mn-121	mn-121	office	mixed-pinyin		hyquxiaole	会议取消了
+mn-122	mn-122	office	mixed-pinyin		wjfangzhuomianle	文件放桌面了
+mn-123	mn-123	office	mixed-pinyin		wozaigslouxia	我在公司楼下
+mn-124	mn-124	office	mixed-pinyin		xiazhouapfayixia	下周安排发一下
+mn-125	mn-125	office	mixed-pinyin		khyijinghuifule	客户已经回复了
+mn-126	mn-126	office	mixed-pinyin		sdxinkule	收到辛苦了
+mn-127	mn-127	office	mixed-pinyin		bawolajingzqba	把我拉进工作群吧
+mn-128	mn-128	office	mixed-pinyin		fawoyxjiuhao	发我邮箱就好
+mn-129	mn-129	office	mixed-pinyin		xwchuquyitang	下午出去一趟
+mn-130	mn-130	office	mixed-pinyin		dengwoqryixia	等我确认一下
+mn-131	mn-131	office	mixed-pinyin		mfbangwokanxia	麻烦帮我看下
+mn-132	mn-132	office	mixed-pinyin		kddaolema	快递到了吗
+mn-133	mn-133	office	mixed-pinyin		zhebianyjhaole	这边已经好了
+mn-134	mn-134	office	mixed-pinyin		dzmeibianba	地址没变吧
+mn-135	mn-135	office	mixed-pinyin		zmhuiquma	周末回去吗
+mn-136	mn-136	office	mixed-pinyin		nidaonlle	你到哪里了
+mn-137	mn-137	office	mixed-pinyin		dxwangnale	东西忘拿了
+mn-138	mn-138	office	mixed-pinyin		youdiansqdanwule	有点事情耽误了
+mn-139	mn-139	office	mixed-pinyin		xianzaifbjiedianhuama	现在方便接电话吗
+mn-140	mn-140	office	mixed-pinyin		xbqujieni	下班去接你
+mn-141	mn-141	daily	mixed-pinyin		jthaolenga	今天好冷啊
+mn-142	mn-142	daily	mixed-pinyin		woxianghdrede	我想喝点热的
+mn-143	mn-143	daily	mixed-pinyin		hslaoyangzi	还是老样子
+mn-144	mn-144	daily	mixed-pinyin		woqumdshuiguo	我去买点水果
+mn-145	mn-145	daily	mixed-pinyin		yqzoubuzou	一起走不走
+mn-146	mn-146	daily	mixed-pinyin		huilaijddaisan	回来记得带伞
+mn-147	mn-147	daily	mixed-pinyin		hxzoucuole	好像走错了
+mn-148	mn-148	daily	mixed-pinyin		fjyoutingchechangma	附近有停车场吗
+mn-149	mn-149	daily	mixed-pinyin		zaidengjfzba	再等几分钟吧
+mn-150	mn-150	daily	mixed-pinyin		sjkuaimeidianle	手机快没电了
+mn-151	mn-151	daily	mixed-pinyin		zpshoudaolema	照片收到了吗
+mn-152	mn-152	daily	mixed-pinyin		mzjiaowoqichuang	明早叫我起床
+mn-153	mn-153	daily	mixed-pinyin		zhejiawdbucuo	这家味道不错
+mn-154	mn-154	daily	mixed-pinyin		zjmangshane	最近忙啥呢
+mn-155	mn-155	daily	mixed-pinyin		dswobuqueding	但是我不确定
+mn-156	mn-156	daily	mixed-pinyin		nisbswangle	你是不是忘了
+mn-157	mn-157	daily	mixed-pinyin		wqkanbudong	完全看不懂
+mn-158	mn-158	daily	mixed-pinyin		yourenzdma	有人知道吗
+mn-159	mn-159	daily	mixed-pinyin		djzaodianshui	大家早点睡
+mn-160	mn-160	daily	mixed-pinyin		wodaomkle	我到门口了
+
+# === DIMENSION 3: BIDIRECTIONAL CONTEXTUAL HOMOPHONE DISAMBIGUATION ===
+# Group A: Sentence-level cross-boundary & rare single-char tail homophones
+ctx-draw-a	ctx-draw	daily	full	我让他给我画一幅画，	yebuzhidaonenghuachengshenmeyangzi	也不知道能画成什么样子
+ctx-draw-b	ctx-draw	daily	full	我把一块冰放在太阳底下，	yebuzhidaonenghuachengshenmeyangzi	也不知道能化成什么样子
+ctx-drawm-a	ctx-drawm	daily	mixed-pinyin	我让他给我画一幅画，	yebuzhdaohuihuachengshenmeyangzi	也不知道会画成什么样子
+ctx-drawm-b	ctx-drawm	daily	mixed-pinyin	我把一块冰放在太阳底下，	yebuzhdaohuihuachengshenmeyangzi	也不知道会化成什么样子
+ctx-path-a	ctx-path	travel	full	这条登山路线一直往北延伸，	woxiangzhidaozhongdianzainali	我想知道终点在哪里
+ctx-path-b	ctx-path	study	full	复习范围足足有十章，	woxiangzhidaozhongdianzainali	我想知道重点在哪里
+ctx-salt-a	ctx-salt	daily	full	汤尝起来有点淡，	woqunadianyan	我去拿点盐
+ctx-salt-b	ctx-salt	daily	full	阳台上摆着烟灰缸和打火机，	woqunadianyan	我去拿点烟
+ctx-road-a	ctx-road	travel	full	地图上标了一条小径，	wokandaolelu	我看到了路
+ctx-road-b	ctx-road	travel	full	森林里有一群长着角的动物，	wokandaolelu	我看到了鹿
+ctx-book-a	ctx-book	study	full	她从图书馆借了本小说，	tazhengzaikanshu	她正在看书
+ctx-book-b	ctx-book	daily	full	她站在院子里抬头望着那棵银杏，	tazhengzaikanshu	她正在看树
+ctx-wait-a	ctx-wait	daily	full	我还在公交站台排队，	wozaidengche	我在等车
+ctx-wait-b	ctx-wait	travel	full	列车员正在检票准备发车，	wozaidengche	我在登车
+ctx-right-a	ctx-right	office	full	消费者依法享有知情权，	zheshiwomendequanli	这是我们的权利
+ctx-right-b	ctx-right	office	full	董事会授权我们任免经理，	zheshiwomendequanli	这是我们的权力
+ctx-form-a	ctx-form	office	full	材料可以用图片或文字提交，	duixingshimeiyouyaoqiu	对形式没有要求
+ctx-form-b	ctx-form	daily	full	孩子可以跟父母任何一方姓，	duixingshimeiyouyaoqiu	对姓氏没有要求
+ctx-art-a	ctx-art	study	full	他是美术馆的策展人，	tahenliaojieyishu	他很了解艺术
+ctx-art-b	ctx-art	health	full	他是医院里最有经验的外科医生，	tahenliaojieyishu	他很了解医术
+ctx-key-a	ctx-key	daily	full	刚才还在担心进不了家门，	wozhaodaoleyaoshi	我找到了钥匙
+ctx-key-b	ctx-key	health	full	医院取药窗口有人值班，	wozhaodaoleyaoshi	我找到了药师
+ctx-plant-a	ctx-plant	study	full	他研究的是森林生态，	taduizhiwuhenganxingqu	他对植物很感兴趣
+ctx-plant-b	ctx-plant	daily	full	他喜欢收集不同材质的布料，	taduizhiwuhenganxingqu	他对织物很感兴趣
+ctx-meet-a	ctx-meet	daily	full	他本来今晚没空，	tashuomingtiankeyijianmian	他说明天可以见面
+ctx-meet-b	ctx-meet	office	full	我问他报名费能不能少收一点，	tashuomingtiankeyijianmian	他说明天可以减免
+ctx-audit-a	ctx-audit	office	full	审计人员正在查账，	womenmingtianquhecha	我们明天去核查
+ctx-audit-b	ctx-audit	daily	full	这家茶馆环境很好，	womenmingtianquhecha	我们明天去喝茶
+ctx-flower-a	ctx-flower	daily	full	阳台上种满了玫瑰和茉莉，	wohenxihuanzhegehua	我很喜欢这个花
+ctx-flower-b	ctx-flower	study	full	美术馆里展出了名家真迹，	wohenxihuanzhegehua	我很喜欢这个画
+ctx-paper-a	ctx-paper	office	full	打印机里快没有耗材了，	woqunadianzhi	我去拿点纸
+ctx-paper-b	ctx-paper	daily	full	榨汁机刚做好了新鲜橙饮，	woqunadianzhi	我去拿点汁
+ctx-geo-a	ctx-geo	study	full	这学期要学立体图形和证明，	jihe	几何
+ctx-geo-b	ctx-geo	daily	full	操场上吹哨要马上点名，	jihe	集合
+ctx-call-a	ctx-call	daily	full	手机信号不太稳，请保持	tonghua	通话
+ctx-call-b	ctx-call	daily	full	睡前给孩子讲一个安徒生	tonghua	童话
+ctx-formu-a	ctx-formu	study	full	黑板上推导出一个数学	gongshi	公式
+ctx-formu-b	ctx-formu	office	full	拟录用名单需要在官网进行	gongshi	公示
+ctx-cons-a	ctx-cons	office	full	双方谈判最终达成了	gongshi	共识
+ctx-cons-b	ctx-cons	daily	full	球队在下半场发起了猛烈	gongshi	攻势
+ctx-food-a	ctx-food	daily	full	冰箱里储备了足够一周的	shiwu	食物
+ctx-food-b	ctx-food	study	full	哲学研究客观世界的一切	shiwu	事物
+ctx-board-a	ctx-board	travel	full	请旅客携带登机牌前往闸口	dengji	登机
+ctx-board-b	ctx-board	office	full	来访客人请先在前台实名	dengji	登记
+ctx-reply-a	ctx-reply	office	full	收到邮件请尽快给我	huifu	回复
+ctx-reply-b	ctx-reply	health	full	手术后他的身体正在慢慢	huifu	恢复
+ctx-prac-a	ctx-prac	study	full	考前要多做几套听力	lianxi	练习
+ctx-prac-b	ctx-prac	daily	full	有什么事情随时打电话跟我	lianxi	联系
+ctx-api-a	ctx-api	tech	full	后端刚刚上线了一个新的查询	jiekou	接口
+ctx-api-b	ctx-api	daily	full	迟到了就别再找各种	jiekou	借口
+ctx-comp-a	ctx-comp	tech	full	修改完源码之后需要重新	bianyi	编译
+ctx-comp-b	ctx-comp	shopping	full	这家超市的蔬菜卖得很	bianyi	便宜
+ctx-dep-a	ctx-dep	tech	full	升级框架时要检查第三方	yilai	依赖
+ctx-dep-b	ctx-dep	daily	full	自从毕业离开学校	yilai	以来
+ctx-edu-a	ctx-edu	office	full	招聘简历上写着本科	xueli	学历
+ctx-edu-b	ctx-edu	daily	full	冬天咳嗽可以炖点冰糖	xueli	雪梨
+ctx-shipin-a	ctx-shipin	daily	full	打开手机刷一会儿搞笑	shipin	视频
+ctx-shipin-b	ctx-shipin	daily	full	超市货架上摆满了安全	shipin	食品
+ctx-youjian-a	ctx-youjian	office	full	请查收我刚发给你的电子	youjian	邮件
+ctx-youjian-b	ctx-youjian	daily	full	按住鼠标	youjian	右键
+ctx-gongli-a	ctx-gongli	travel	full	从这里到机场大约二十	gongli	公里
+ctx-gongli-b	ctx-gongli	study	full	欧几里得提出了五条几何	gongli	公理
+ctx-yifu-a	ctx-yifu	daily	full	换季了衣柜里要添置几件	yifu	衣服
+ctx-yifu-b	ctx-yifu	daily	full	客厅墙上挂着	yifu	一幅
+ctx-shijian-a	ctx-shijian	daily	full	请问现在几点了，还有多少	shijian	时间
+ctx-shijian-b	ctx-shijian	office	full	警方正在调查这起突发	shijian	事件
+ctx-fushi-a	ctx-fushi	daily	full	商场二楼专卖时尚男女	fushi	服饰
+ctx-fushi-b	ctx-fushi	study	full	考研初试通过后还要准备	fushi	复试
+ctx-wuli-a	ctx-wuli	study	full	高中最难学的科目是	wuli	物理
+ctx-wuli-b	ctx-wuli	daily	full	外面太冷了快进	wuli	屋里
+ctx-mian-a	ctx-mian	office	full	下周二要去这家互联网公司参加	mianshi	面试
+ctx-mian-b	ctx-mian	daily	full	山西人最爱吃各种手工	mianshi	面食
+ctx-zhi-a	ctx-zhi	daily	full	岭南夏天盛产清甜多汁的	lizhi	荔枝
+ctx-zhi-b	ctx-zhi	daily	full	遇到突发情况一定要保持冷静和	lizhi	理智
+ctx-bing-a	ctx-bing	health	full	医生查房时走进了三楼的	bingfang	病房
+ctx-bing-b	ctx-bing	travel	full	哈尔滨冬天用冰块盖起了	bingfang	冰房
+ctx-xing-a	ctx-xing	daily	full	晴朗的夜空中闪烁着无数	xingxing	星星
+ctx-xing-b	ctx-xing	daily	full	动物园里那只大	xingxing	猩猩
+ctx-cheng-a	ctx-cheng	daily	full	妈妈在厨房里拿大勺	shengfan	盛饭
+ctx-cheng-b	ctx-cheng	daily	full	冰箱里还有昨晚没吃完的	shengfan	剩饭
+ctx-dai-a	ctx-dai	daily	full	出门记得把雨伞和钱包	daishang	带上
+ctx-dai-b	ctx-dai	daily	full	太阳太刺眼了快把墨镜	daishang	戴上
+ctx-101a	ctx-101	daily	full	请帮我把这封信	jichuqu	寄出去
+ctx-101b	ctx-101	daily	full	牙膏快用完了很难	jichuqu	挤出去
+ctx-102a	ctx-102	daily	full	学车需要大胆	changshi	尝试
+ctx-102b	ctx-102	daily	full	这些都是生活	changshi	常识
+ctx-103a	ctx-103	daily	full	这个季节适合吃	shizi	柿子
+ctx-103b	ctx-103	daily	full	黑板上写着一个	shizi	式子
+ctx-104a	ctx-104	daily	full	去菜市场买两斤	shengjiang	生姜
+ctx-104b	ctx-104	daily	full	电梯突然开始快速	shengjiang	升降
+ctx-105a	ctx-105	daily	full	他正忙着装修新	fang	房
+ctx-105b	ctx-105	daily	full	出门在外多加提	fang	防
+ctx-106a	ctx-106	daily	full	让师傅帮忙换把	suo	锁
+ctx-106b	ctx-106	daily	full	我们去附近的派出	suo	所
+ctx-107a	ctx-107	daily	full	想买一张双人	chuang	床
+ctx-107b	ctx-107	daily	full	别随便往里	chuang	闯
+ctx-108a	ctx-108	daily	full	想吃一块奶油蛋	gao	糕
+ctx-108b	ctx-108	daily	full	孩子个子真	gao	高
+ctx-109a	ctx-109	daily	full	锅里还剩一点	you	油
+ctx-109b	ctx-109	daily	full	暑假打算去郊	you	游
+ctx-110a	ctx-110	daily	full	我想喝碗热	tang	汤
+ctx-110b	ctx-110	daily	full	洗澡水有点	tang	烫
+ctx-111a	ctx-111	work	full	招聘需要相关工作	jingyan	经验
+ctx-111b	ctx-111	work	full	这场演出令人	jingyan	惊艳
+ctx-112a	ctx-112	work	full	节日里送上诚挚的	zhufu	祝福
+ctx-112b	ctx-112	work	full	操作前再三	zhufu	嘱咐
+ctx-113a	ctx-113	work	full	服务台提供行李	jicun	寄存
+ctx-113b	ctx-113	work	full	这些粮食是多年的	jicun	积存
+ctx-114a	ctx-114	work	full	公司的主要	yewu	业务
+ctx-114b	ctx-114	work	full	凌晨山里飘起了	yewu	夜雾
+ctx-115a	ctx-115	work	full	员工上班不能	chidao	迟到
+ctx-115b	ctx-115	work	full	地球上最长的纬线是	chidao	赤道
+ctx-116a	ctx-116	work	full	上个月的销售	yeji	业绩
+ctx-116b	ctx-116	work	full	山里飞出来一只	yeji	野鸡
+ctx-117a	ctx-117	work	full	这份协议还没	shengxiao	生效
+ctx-117b	ctx-117	work	full	十二种动物对应十二个	shengxiao	生肖
+ctx-118a	ctx-118	work	full	我们部门正在招	renshi	人事
+ctx-118b	ctx-118	work	full	很高兴和你	renshi	认识
+ctx-119a	ctx-119	work	full	请把会议内容做个	jilu	记录
+ctx-119b	ctx-119	work	full	跑出了新的世界	jilu	纪录
+ctx-120a	ctx-120	work	full	这份报告需要重新	bianji	编辑
+ctx-120b	ctx-120	work	full	河水一眼望不到	bianji	边际
+
+# === DIMENSION 4: DISTRACTOR / IRRELEVANT CONTEXT STABILITY ===
+st-01-a	st-01	daily	full	外面正在下雨，	tashuomingtiankeyijianmian	他说明天可以见面
+st-01-b	st-01	daily	full	今天天气很暖和，	tashuomingtiankeyijianmian	他说明天可以见面
+st-02-a	st-02	daily	full	冬天洗完脸觉得特别干，	wozaibaohuwodepifu	我在保护我的皮肤
+st-02-b	st-02	daily	full	太阳太晒了所以涂了防晒霜，	wozaibaohuwodepifu	我在保护我的皮肤
+st-03-a	st-03	office	full	我在和朋友喝茶，	caiwuhecha	财务核查
+st-03-b	st-03	office	full	早上刚喝了一杯绿茶，	caiwuhecha	财务核查
+st-04-a	st-04	daily	full	请保持通话，	womenyaoquhecha	我们要去喝茶
+st-04-b	st-04	daily	full	刚开完财务会议，	womenyaoquhecha	我们要去喝茶
+st-05-a	st-05	daily	full	今天吃了火锅，	womingtianzaiqumai	我明天再去买
+st-05-b	st-05	daily	full	刚才忘记买了，	womingtianzaiqumai	我明天再去买
+st-06-a	st-06	office	full	窗外风景不错，	qingbaochitonghua	请保持通话
+st-06-b	st-06	office	full	刚才聊到童话书，	qingbaochitonghua	请保持通话
+st-07-a	st-07	tech	full	今天买了新键盘，	shujuyijingbeifen	数据已经备份
+st-07-b	st-07	tech	full	蛋糕已经被分完了，	shujuyijingbeifen	数据已经备份
+st-08-a	st-08	daily	full	楼下传来熟悉的脚步声，	wozhidaozheshishenmeshengyin	我知道这是什么声音
+st-08-b	st-08	daily	full	隔壁在练钢琴，	wozhidaozheshishenmeshengyin	我知道这是什么声音
+st-09-a	st-09	office	full	租约下个月到期，	womenyaoyanchangqixian	我们要延长期限
+st-09-b	st-09	office	full	申请材料还没收齐，	womenyaoyanchangqixian	我们要延长期限
+st-10-a	st-10	tech	full	保险丝刚换过，	qingjianchayixiadianlu	请检查一下电路
+st-10-b	st-10	tech	full	屋里的灯忽明忽暗，	qingjianchayixiadianlu	请检查一下电路
+st-11-a	st-11	daily	full	天上乌云密布，	mashangyaoxiayule	马上要下雨了
+st-11-b	st-11	daily	full	我刚把衣服晾出去就听见雷声，	mashangyaoxiayule	马上要下雨了
+st-12-a	st-12	office	full	裁判没有偏袒任何一方，	dajiajuedehengongping	大家觉得很公平
+st-12-b	st-12	office	full	奖金按照每个人的贡献分配，	dajiajuedehengongping	大家觉得很公平
+st-13-a	st-13	daily	full	这家餐厅的服务员非常热情，	wohenmanyitamendefuwu	我很满意他们的服务
+st-13-b	st-13	tech	full	客服远程帮我解决了问题，	wohenmanyitamendefuwu	我很满意他们的服务
+st-14-a	st-14	daily	full	这趟航班还要经停一个地方，	xiayigechengshishishenme	下一个城市是什么
+st-14-b	st-14	travel	full	沿着这条公路再往前走，	xiayigechengshishishenme	下一个城市是什么
+st-15-a	st-15	office	full	这份证明还没有盖章，	qingbashangmiandeyinzhanggeiwo	请把上面的印章给我
+st-15-b	st-15	office	full	抽屉里放着两枚公章，	qingbashangmiandeyinzhanggeiwo	请把上面的印章给我
+st-16-a	st-16	daily	full	他说话的声音太轻，	womeiyoutingqingchutadehua	我没有听清楚他的话
+st-16-b	st-16	daily	full	周围的人都在鼓掌，	womeiyoutingqingchutadehua	我没有听清楚他的话
+st-17-a	st-17	travel	full	飞机正准备降落，	womenjiuyaodaole	我们就要到了
+st-17-b	st-17	travel	full	已经看到目的地的路牌，	womenjiuyaodaole	我们就要到了
+st-18-a	st-18	study	full	请把这幅插图描下来，	woxiangyaonazhangtu	我想要那张图
+st-18-b	st-18	travel	full	墙上挂着好几张地图，	woxiangyaonazhangtu	我想要那张图
+st-19-a	st-19	tech	full	我正在排查网络连接问题，	qinggaosuwodizhi	请告诉我地址
+st-19-b	st-19	daily	full	快递员说找不到收件人，	qinggaosuwodizhi	请告诉我地址
+st-20-a	st-20	office	full	今天刚换了办公桌，	faqifangong	发起反攻|发起返工
+st-20-b	st-20	office	full	刚刚收到新通知，	zuoshougong	做手工
+st-101a	st-101	daily	full	车刚进站，	jintiandeizaodianhuiqu	今天得早点回去
+st-101b	st-101	daily	full	我刚喝完咖啡，	jintiandeizaodianhuiqu	今天得早点回去
+st-102a	st-102	daily	full	外卖到了，	chuanglianhaimeilashang	窗帘还没拉上
+st-102b	st-102	daily	full	电视开着呢，	chuanglianhaimeilashang	窗帘还没拉上
+st-103a	st-103	daily	full	手机在充电，	wobayaoshifangzhuoshangle	我把钥匙放桌上了
+st-103b	st-103	daily	full	明天有考试，	wobayaoshifangzhuoshangle	我把钥匙放桌上了
+st-104a	st-104	daily	full	衣服晾好了，	wanshangxiangchidianqingdande	晚上想吃点清淡的
+st-104b	st-104	daily	full	隔壁搬家了，	wanshangxiangchidianqingdande	晚上想吃点清淡的
+st-105a	st-105	daily	full	群里很热闹，	woxianquxigezao	我先去洗个澡
+st-105b	st-105	daily	full	刚才停电了，	woxianquxigezao	我先去洗个澡
+st-106a	st-106	daily	full	快递取回来了，	jidebamensuohao	记得把门锁好
+st-106b	st-106	daily	full	电影快结束了，	jidebamensuohao	记得把门锁好
+st-107a	st-107	daily	full	家里有客人，	youjianwoyijingkanguole	邮件我已经看过了
+st-107b	st-107	daily	full	今天太阳很好，	youjianwoyijingkanguole	邮件我已经看过了
+st-108a	st-108	daily	full	昨天睡得晚，	zhejiadianzhouerxiuxi	这家店周二休息
+st-108b	st-108	daily	full	路上有点堵，	zhejiadianzhouerxiuxi	这家店周二休息
+st-109a	st-109	daily	full	我买了新鞋，	bingxianglihaiyouniunaima	冰箱里还有牛奶吗
+st-109b	st-109	daily	full	猫在睡觉，	bingxianglihaiyouniunaima	冰箱里还有牛奶吗
+st-110a	st-110	daily	full	会议提前结束了，	shunbianbangwomaidaiyan	顺便帮我买袋盐
+st-110b	st-110	daily	full	小区门口在修路，	shunbianbangwomaidaiyan	顺便帮我买袋盐
+st-111a	st-111	daily	full	电脑重启了，	niyaobuyaozaishuihuier	你要不要再睡会儿
+st-111b	st-111	daily	full	水果洗好了，	niyaobuyaozaishuihuier	你要不要再睡会儿
+st-112a	st-112	daily	full	明天不上班，	chajixiamianyouchongdianqi	茶几下面有充电器
+st-112b	st-112	daily	full	今天没带伞，	chajixiamianyouchongdianqi	茶几下面有充电器
+st-113a	st-113	daily	full	我在听歌，	zhoumoyiqiqupashanba	周末一起去爬山吧
+st-113b	st-113	daily	full	饭还没做好，	zhoumoyiqiqupashanba	周末一起去爬山吧
+st-114a	st-114	daily	full	书已经还了，	jialidewangduanle	家里的网断了
+st-114b	st-114	daily	full	票都卖完了，	jialidewangduanle	家里的网断了
+st-115a	st-115	daily	full	刚才有人敲门，	woxiangqilaiyijianshi	我想起来一件事
+st-115b	st-115	daily	full	楼下挺安静的，	woxiangqilaiyijianshi	我想起来一件事
+
+# === DIMENSION 5: REGRESSION GUARD (PROPER NOUNS, IDIOMS, COLLOCATIONS, TYPOS) ===
+rg-01	rg-01	daily	full		qianxuesen	钱学森
+rg-02	rg-02	daily	full		linhuiyin	林徽因
+rg-03	rg-03	daily	full		zhouenlai	周恩来
+rg-04	rg-04	daily	full		masike	马斯克
+rg-05	rg-05	travel	full		changjiangdaqiao	长江大桥
+rg-06	rg-06	travel	full		beijingdaxue	北京大学
+rg-07	rg-07	daily	full		duimeiguodeceluefangmian	对美国的策略方面
+rg-08	rg-08	daily	full		manmandezou	慢慢地走
+rg-09	rg-09	daily	full		zhegedefangfa	这个的方法
+rg-10	rg-10	office	full		zhegefangankexing	这个方案可行
+rg-11	rg-11	daily	full		woxihuanchipingguo	我喜欢吃苹果
+rg-12	rg-12	daily	full		jintiantianqizhenhao	今天天气真好
+rg-13	rg-13	daily	full		womingtianqubeijing	我明天去北京
+rg-14	rg-14	daily	full		jintianwoshuijiaole	今天我睡觉了
+rg-15	rg-15	daily	full		mingtianwoxiangmaiche	明天我想买车
+rg-16	rg-16	daily	full		mingtianzaodianchufa	明天早点出发
+rg-17	rg-17	daily	full		tawendebuqingchu	他问得不清楚
+rg-18	rg-18	tech	full		womenxianchongqixitong	我们先重启系统
+rg-19	rg-19	daily	full		womingtianzaiximaojin	我明天再洗毛巾
+rg-20	rg-20	daily	full		wodasuanxibeizi	我打算洗杯子
+rg-21	rg-21	daily	full		wodasuanzhunbeidianxin	我打算准备点心
+rg-22	rg-22	office	full		mafanniyudingchangdi	麻烦你预订场地|麻烦你预定场地
+rg-23	rg-23	daily	full		mashangjihe	马上集合
+rg-24	rg-24	study	full		jiexijihe	解析几何
+rg-25	rg-25	daily	full		jiangyigetonghua	讲一个童话
+rg-26	rg-26	office	full		womenyijingdachenggongshi	我们已经达成共识
+rg-27	rg-27	daily	full		womenbixufaqigongshi	我们必须发起攻势
+rg-28	rg-28	office	full		youkongdehuabangwoquerenyixiaxiangmujindu	有空的话帮我确认一下项目进度
+rg-29	rg-29	daily	full		wanshanghuijiazhihoujidebagongjiaokafangzaizhuozishang	晚上回家之后记得把公交卡放在桌子上
+rg-30	rg-30	daily	full		qingbaochitonghua	请保持通话
+rg-31	rg-31	typo	typo		jintiantainqizhenhao	今天天气真好
+rg-32	rg-32	typo	typo	审计发现异常，	zhognwenhecha	中文核查
+rg-33	rg-33	typo	typo		woxihuanchipngguo	我喜欢吃苹果
+rg-34	rg-34	typo	typo		woxihuanshuruaf	我喜欢输入法
+rg-35	rg-35	typo	typo		jintiantianqhienhao	今天天气很好
+rg-36	rg-36	typo	typo		ruguomeiyougezhongqingkuangdepuidan	如果没有各种情况的铺垫
+rg-37	rg-37	typo	typo		wenit	问题
+rg-38	rg-38	typo	typo		gongchenghsi	工程师
+rg-39	rg-39	typo	typo		jisuaji	计算机
+rg-40	rg-40	typo	typo		shuruaf	输入法
+rg-101	rg-101	travel	full		chongqingbeizhan	重庆北站
+rg-102	rg-102	travel	full		hangzhoudongzhan	杭州东站
+rg-103	rg-103	travel	full		changshahuanghuajichang	长沙黄花机场
+rg-104	rg-104	travel	full		chengdudaxiongmaofanyuyanjiujidi	成都大熊猫繁育研究基地
+rg-105	rg-105	travel	full		nanjingfuzimiao	南京夫子庙
+rg-106	rg-106	travel	full		guangzhouta	广州塔
+rg-107	rg-107	travel	full		suzhoubowuguan	苏州博物馆
+rg-108	rg-108	travel	full		xianchengqiang	西安城墙
+rg-109	rg-109	travel	full		xiamengulangyu	厦门鼓浪屿
+rg-110	rg-110	travel	full		beijinghuanqiudujiaqu	北京环球度假区
+rg-111	rg-111	travel	full		shenzhenwangongyuan	深圳湾公园
+rg-112	rg-112	travel	full		wuhanchangjiangdaqiao	武汉长江大桥
+rg-113	rg-113	travel	full		shanghaihongqiaohuochezhan	上海虹桥火车站
+rg-114	rg-114	travel	full		taibeigugongbowuyuan	台北故宫博物院
+rg-115	rg-115	daily	full		shunqiziran	顺其自然
+rg-116	rg-116	daily	full		buyueertong	不约而同
+rg-117	rg-117	daily	full		manglitouxian	忙里偷闲
+rg-118	rg-118	daily	full		yiyanweiding	一言为定
+rg-119	rg-119	daily	full		chadianerwangle	差点儿忘了
+rg-120	rg-120	daily	full		shuolaihuachang	说来话长
+rg-121	rg-121	daily	full		bantuerfei	半途而废
+rg-122	rg-122	daily	full		youshuoyouxiao	有说有笑
+rg-123	rg-123	daily	full		kuxiaobude	哭笑不得
+rg-124	rg-124	daily	full		buzhibujue	不知不觉
+rg-125	rg-125	daily	full		shoumangjiaoluan	手忙脚乱
+rg-126	rg-126	daily	full		pobujidai	迫不及待
+rg-127	rg-127	daily	full		qiadaohaochu	恰到好处
+rg-128	rg-128	daily	full		bujianbusan	不见不散

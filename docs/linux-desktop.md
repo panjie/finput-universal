@@ -1,0 +1,95 @@
+# Linux 桌面试用
+
+## 当前用户安装
+
+本次在 Arch Linux、Omarchy、Hyprland 和 Fcitx5 5.1.24 上使用独立前缀 `~/.local/opt/finput`。安装目录包含程序、插件、原生模型库、词库和索引，运行时不依赖源码目录。个人学习数据位于 `~/.local/share/finput/profile`，终端测试使用独立的 `cli-profile`。
+
+- `~/.local/bin/finput-cli` 指向安装目录的终端程序。运行 `finput-cli --models` 检查模型，四个值均为 1 时全部就绪。
+- `~/.local/bin/finput-settings` 与 `~/.local/share/applications/finput-settings.desktop` 提供独立 Qt 6 设置窗口，配置保存在 `~/.config/finput/finput_settings.json`，保存后由引擎自动热加载。
+- `~/.local/share/fcitx5/{addon,inputmethod}/finput.conf` 和 inputmethod 目录下的 finput-ja.conf、finput-en.conf 均指向安装前缀。
+- `~/.config/systemd/user/omarchy-fcitx5.service.d/50-finput.conf` 仅对该输入法服务设置 FCITX_ADDON_DIRS，包含安装前缀中的 lib/fcitx5 和 /usr/lib/fcitx5。
+- 本轮实测 Default 组依次为 finput、finput-ja、finput-en。用户切换后，Fcitx5 可能记住最近使用的输入法。
+
+## Omarchy 顶栏
+
+在文本框中单击，再点顶栏右侧带下拉箭头的语言标记。左键展开菜单选择「中文」「日本語」「English」或点击底部「设置…」打开设置窗口，右键轮换整个 Fcitx5 列表。中、あ、EN 分别表示三个 Finput 模式。US 表示系统美式键盘，拼和も分别表示原有拼音和 Mozc。全屏应用可能遮住顶栏。切换前先确认或取消正在编辑的文字。
+
+插件源码在 [panjie.finput](../platforms/linux/omarchy/panjie.finput/BarWidget.qml)，用户安装目录为 `~/.config/omarchy/plugins/panjie.finput`。它在 shell.json 的原 omarchy.keyboard-layout 位置显示，复用 Omarchy 的 InputMethodState。弹窗打开时保留打开前的标记，收起时通过 fcitx5-remote 直接选定目标并检查结果。无需模拟用户按键。Fcitx5 按应用或输入上下文管理激活状态，切换窗口后请查看顶栏标记。
+
+| 语言 | Fcitx5 名称 | 终端命令 |
+| --- | --- | --- |
+| 中文 | finput | `fcitx5-remote -s finput` |
+| 日本語 | finput-ja | `fcitx5-remote -s finput-ja` |
+| English | finput-en | `fcitx5-remote -s finput-en` |
+
+要恢复原有顶栏，将 `~/.config/omarchy/shell.json` 中的 panjie.finput 改回 omarchy.keyboard-layout。安装前的顶栏和 Fcitx5 配置备份路径记录在 build/desktop/topbar-backup。两项快捷键会在当前输入法组注册了目标模式时同步切换 Fcitx5 条目。
+
+## 使用
+
+在有焦点的终端中运行 `fcitx5-remote -s finput`，或通过 Fcitx5 输入法列表选择 Finput。仅在组中已添加 pinyin 时才可通过 `fcitx5-remote -s pinyin` 切回拼音。当前桌面把 Caps Lock 映射为 Compose，Fcitx5 配置使用 Multi_key 向前轮换；实际是否收到该键取决于应用和桌面快捷键。默认由 Fcitx5 处理 Shift。
+
+| 操作 | 按键 |
+| --- | --- |
+| 中文拼音选词 | 键入 nihao，按空格确认「你好」 |
+| 中日文切换 | 组合为空时按 Ctrl + 分号 |
+| 日文变换 | 键入 nihongo，空格预览，回车确认「日本語」 |
+| 英文透传及返回 | 组合为空时按 Ctrl + 单引号 |
+| 取消当前输入 | Esc |
+| 删除当前高亮词的学习记录 | 打开候选窗，选中目标，按 Ctrl+D。已自定义为翻页键时优先翻页 |
+
+## 应用规则和候选预测
+
+在「输入与切换」设置默认语言和应用规则。焦点进入 Finput 输入框时先按程序名或应用 ID 匹配，忽略 ASCII 大小写、路径以及 .desktop 或 .exe 后缀。未匹配时使用默认语言，选择「系统」则保留框架状态。目标语言须已加入 Fcitx5 当前组。规则只在获得焦点时应用，随后可以手动切换。例如 foot 设为 en 后，进入终端默认英文，仍可通过顶栏选择中文。
+
+开启个人学习后，应用偏好使用程序名的 16 位十六进制哈希，未提供应用名时仅使用通用学习。输入框支持前后文时，每次开始组合最多读取选区前 64 个和选区后 6 个字符用于本地排序，跳过选区内容。密码或敏感输入框不读取前后文，并清除当前组合。
+
+可选 CapsLock 或 Alt+Shift 切换中日文，Shift 轻按切换英文并返回。轻按判定小于 500 毫秒。选择 CapsLock 后也识别此桌面的 Multi_key，按住 CapsLock 和 Shift 再输入可打印 ASCII 键可以输出全角字符，已有候选时先选中当前项。系统或应用截获的按键无法由 Finput 处理。CustomHotkey 可在配置文件里指定 F8 或 Ctrl+Shift+J 等快捷键。未更改桌面键盘映射。
+
+## 验证记录
+
+2026-12-31 在当前单屏 Hyprland 会话测试。运行 `python tests/browser_input.py` 在临时用户目录启动原生 Wayland Chromium、Electron 39 和已安装的 Google Chrome 二进制，检查预编辑与「你好」上屏。运行 `python tests/editor_input.py` 在 foot 内用独立 Neovim 缓冲区检查上屏。两者都会在发键前检查窗口进程。相对定位候选窗等待首个窗口坐标并在显示期间跟踪窗口移动，原生 Wayland 使用合成器定位。没有定位信息时仍保留底部兜底。
+
+
+2026-12-30 完整资源构建通过五组 CTest，已安装程序的四项模型检查均为 1。通过真实 Fcitx5 服务在独立 Qt 6 Wayland、GTK 4 Wayland 和 Qt 6 XWayland 文本框里得到「你好日本語ok」。Qt Wayland 同时验证了假名预编辑和日文汉字预览。测试仅涉及临时文本框，尚未逐个验证浏览器、编辑器和终端。
+
+Wayland 的 wtype 模拟按键在 XWayland 窗口中映射异常。切换到 XTest 后，10 毫秒事件间隔有一次漏掉首字母，45 毫秒事件间隔完整通过。后续快速复测遇到窗口焦点变化提前停止，尚未确定漏字原因。焦点保护会阻止脚本向其他窗口继续发键。
+
+## 更新与移除
+
+已配置的用户版使用 build/desktop 构建目录，完整资源输入位于 build/full-input。更新时先运行下面三条命令。安装更新前先完成正在输入的文字并退出该用户的输入法服务，再安装和启动，避免覆盖正在映射的资源。
+
+```bash
+cmake -S . -B build/desktop -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$HOME/.local/opt/finput" -DFINPUT_FULL_DATA="$PWD/build/full-input"
+cmake --build build/desktop --parallel
+ctest --test-dir build/desktop --output-on-failure
+systemctl --user stop omarchy-fcitx5.service
+cmake --install build/desktop
+systemctl --user start omarchy-fcitx5.service
+```
+
+要撤销此次用户级安装，先从 Fcitx5 的 Default 组移除三个 Finput 条目，恢复原有顶栏并移走 panjie.finput 插件目录，然后移除上面列出的五个符号链接和 50-finput.conf。运行 `systemctl --user daemon-reload` 和 `systemctl --user restart omarchy-fcitx5.service`，再移走安装前缀。保留个人学习目录。安装前配置的备份路径记录在本机 `build/desktop/backup-location`。恢复时注意保留安装后对其他输入法的更改。
+
+## 沉浸写作和词库管理
+
+启用沉浸写作并将切换键设为 CapsLock 后，在没有组合输入时长按约 450 毫秒进入编辑器。Esc 提交时，编辑器先原子保存草稿，插件等待原输入上下文重新获得焦点，最多等待 5 秒。其他输入上下文和敏感框不能接收正文。插件向 Fcitx5 发出提交后回传确认，编辑器据此清除草稿。此确认无法证明应用已经保存正文。
+
+正文超过 512 KiB 时编辑器会提示手动复制。提交失败时编辑器保留草稿并重新显示，Esc 可复制正文。Ctrl+W 主动放弃会删除草稿。草稿位置是 `$XDG_STATE_HOME/finput/immersive-draft.txt`，默认位于 `~/.local/state/finput/`。
+
+设置中的自造词列表会在中日文均加载完成后开放勾选。批量删除按语言、读音和词条文本定位，每批最多 64 条。失败时刷新核对已删除的词条。命令行 `finput-cli --manage-words zh list` 成功但没有词条时返回空输出，失败时退出码非零。插件、设置程序、CLI 和 `finput_words.lua` 需要同步升级。
+
+更改每页候选数、模糊音、自定义词或翻页键时，待所有输入上下文完成组合后，在下一次请求时切换方案。重建失败后沿用旧方案，至少间隔 2 秒后在空闲请求中重试。
+
+## Finput 独立候选窗
+
+在本机已有的 `~/.local/opt/finput` 安装上，从项目根目录运行 `./scripts/update-candidates.sh`。脚本使用 `build/desktop`，编译、运行相关测试并暂存 4 个二进制文件、词库管理脚本 `finput_words.lua` 和桌面注册文件，再备份旧版，停止并恢复 `omarchy-fcitx5.service`。不更改个人配置、学习库、词库或其他输入法。仅试装可用 `--stage`，回退使用 `./scripts/update-candidates.sh --rollback <脚本打印的备份目录>`。打开中的设置窗口需要关闭再打开。
+
+- Qt 6 Widgets 编译独立进程 `finput-candidates`，Wayland 使用 LayerShellQt。候选卡与设置预览共用 `settings/CandidateCard.cpp`，预览的点阵背景及示例输入句子不属于弹窗。最多 3 行或 3 列，每行或每列最多 9 个。实际数量取决于当前页可用候选。
+- 当前配置为横排、每行 7 个、2 行时，输入 `shi` 可验证第 8 项换行、点击第 14 项、滚轮或 Page Down 翻页、Esc 隐藏。数字键沿用 Rime 原有逻辑，10 及以上可点击或用方向键移动高亮后确认。日文遵循原有转换逻辑。
+- Fcitx5 插件通过独立 socketpair 发送候选和定位信息。候选窗不请求键盘焦点，失焦和敏感框会隐藏。启动握手前及进程异常退出时由原生面板接管。foot 等原生 Wayland v2 应用通过 zwp_input_popup_surface_v2 跟随插入点。该路径依赖 Fcitx5 5.1.24、Fcitx5ModuleWayland、wayland-client 和 wayland-scanner，版本不匹配时回退 ClassicUI。其他使用 Hyprland 相对坐标的应用在弹出时查询活动窗口原点，移动窗口后可能需要重新开始组合。
+- 离屏测试 `ctest --test-dir build/desktop -R popup --output-on-failure` 会保存 `build/desktop/candidate-2x7.png`。已验证单屏 Hyprland 1.6 倍缩放下的 foot 和 Qt，跨屏尚未实测。
+
+## 快速输入复测
+
+在 Hyprland 上运行 `python tests/xwayland_input.py`，需要 PySide6、libX11 和 libXtst。脚本创建专用 Qt XCB 窗口，发键前核对 Qt、X11 和 Hyprland 焦点，输入 nihao 后通过 Esc 取消。连续中文及从 finput-en 切回中文各 10 轮，均在确认输入法切换后开始输入。2026-12-31 实测 20/20 通过，按键间隔中位数分别为 10.14 和 10.24 毫秒。尚未复现先前的漏首字，切换尚未确认时的输入不在此次测试范围内。
+
+`python tests/desktop_integration.py` 会从 D-Bus 查询当前输入法组。无 keyboard-us 或 pinyin 时，使用现有 Finput 条目作为切换起点。本轮 Wayland 6/6 通过。两项均为手动桌面测试，会切换输入法并短暂占用焦点。

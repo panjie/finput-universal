@@ -1,0 +1,2467 @@
+#include "SettingsWindow.hpp"
+#include <QApplication>
+#include <QComboBox>
+#include <QCoreApplication>
+#include <QDesktopServices>
+#include <QDialog>
+#include <QDir>
+#include <QDragEnterEvent>
+#include <QDropEvent>
+#include <QFile>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QFontDatabase>
+#include <QHBoxLayout>
+#include <QKeySequence>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMimeData>
+#include <QSlider>
+#include <QPainter>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QPlainTextEdit>
+#include <QProcess>
+#include <QProxyStyle>
+#include <QPushButton>
+#include <QRandomGenerator>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <QShortcut>
+#include <QStackedWidget>
+#include <QStandardPaths>
+#include <QStyleOption>
+#include <QTime>
+#include <QTimer>
+#include <QUrl>
+#include <QVBoxLayout>
+#include <algorithm>
+
+namespace finput {
+namespace {
+
+void clearLayout(QLayout *layout) {
+  if (!layout)
+    return;
+  while (QLayoutItem *item = layout->takeAt(0)) {
+    if (QWidget *w = item->widget()) {
+      w->hide();
+      w->deleteLater();
+      delete item;
+    } else if (QLayout *child = item->layout()) {
+      clearLayout(child);
+      // QLayout inherits QLayoutItem and layout() returns `this`, so
+      // deleting `child` frees `item` itself; never delete both.
+      delete child;
+    } else {
+      delete item;
+    }
+  }
+}
+
+class ChevronStyle final : public QProxyStyle {
+  QColor arrowColor;
+
+public:
+  explicit ChevronStyle(const QColor &c) : QProxyStyle("fusion"), arrowColor(c) {}
+  void setArrowColor(const QColor &c) { arrowColor = c; }
+  void drawPrimitive(PrimitiveElement elem, const QStyleOption *opt,
+                     QPainter *p, const QWidget *w) const override {
+    if (elem == PE_IndicatorArrowDown && opt) {
+      p->save();
+      p->setRenderHint(QPainter::Antialiasing, true);
+      QPen pen(arrowColor, 1.45, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+      p->setPen(pen);
+      const QPointF c = opt->rect.center();
+      p->drawLine(QPointF(c.x() - 4.0, c.y() - 2.0),
+                  QPointF(c.x(), c.y() + 2.0));
+      p->drawLine(QPointF(c.x(), c.y() + 2.0),
+                  QPointF(c.x() + 4.0, c.y() - 2.0));
+      p->restore();
+      return;
+    }
+    QProxyStyle::drawPrimitive(elem, opt, p, w);
+  }
+};
+
+struct PageMeta {
+  ui::IconKind icon;
+  const char *titleKey;
+  const char *descKey;
+};
+
+constexpr PageMeta kPages[8] = {
+    {ui::IconKind::Keyboard, "Input", "InputDescription"},
+    {ui::IconKind::Sun, "Appearance", "AppearanceDescription"},
+    {ui::IconKind::WindowGrid, "CandidateWindow", "CandidateWindowDescription"},
+    {ui::IconKind::Microphone, "Voice", "VoiceDescription"},
+    {ui::IconKind::PaperDoc, "Immersive", "ImmersiveDescription"},
+    {ui::IconKind::ListLines, "Candidates", "CandidatesDescription"},
+    {ui::IconKind::Equalizer, "Fuzzy", "FuzzyDescription"},
+    {ui::IconKind::DocPlus, "Words", "WordsDescription"},
+};
+
+QString findFinputCli() {
+  const QString sibling =
+      QDir(QCoreApplication::applicationDirPath()).filePath("finput-cli");
+  if (QFileInfo::exists(sibling))
+    return sibling;
+  const QString inPath = QStandardPaths::findExecutable("finput-cli");
+  if (!inPath.isEmpty())
+    return inPath;
+  const QString localBin = QDir::home().filePath(".local/bin/finput-cli");
+  if (QFileInfo::exists(localBin))
+    return localBin;
+  return "finput-cli";
+}
+
+QStringList commonFonts(const QString &preferred) {
+  QStringList list;
+  const QStringList preferredList = {preferred,        "Noto Sans CJK SC",
+                                     "Noto Sans SC",   "Noto Serif CJK SC",
+                                     "Noto Serif SC",  "Noto Sans",
+                                     "Source Han Sans"};
+  const QStringList installed = QFontDatabase::families();
+  for (const auto &f : preferredList) {
+    if (!f.isEmpty() && !list.contains(f))
+      list.append(f);
+  }
+  for (const auto &f : installed) {
+    if (!list.contains(f))
+      list.append(f);
+  }
+  return list;
+}
+
+} // namespace
+
+SettingsWindow::SettingsWindow(std::filesystem::path configPath,
+                               QWidget *parent)
+    : QMainWindow(parent), path(std::move(configPath)) {
+  resize(840, 640);
+  setMinimumSize(685, 450);
+  setAcceptDrops(true);
+
+  auto *root = new QWidget(this);
+  auto *rootLayout = new QHBoxLayout(root);
+  rootLayout->setContentsMargins(0, 0, 0, 0);
+  rootLayout->setSpacing(0);
+
+  // --- Left Navigation Rail (200px, exact Settings.xaml) ---
+  auto *rail = new QWidget(root);
+  rail->setObjectName("NavRail");
+  rail->setFixedWidth(200);
+  auto *railLayout = new QVBoxLayout(rail);
+  railLayout->setContentsMargins(15, 29, 15, 18);
+  railLayout->setSpacing(2);
+
+  auto *brandRow = new QHBoxLayout();
+  brandRow->setContentsMargins(8, 0, 0, 32);
+  brandRow->setSpacing(8);
+  brandLogo = new ui::BrandLogoWidget(rail);
+  auto *brandTitle = new QLabel("Finput", rail);
+  brandTitle->setObjectName("BrandTitle");
+  brandRow->addWidget(brandLogo, 0, Qt::AlignVCenter);
+  brandRow->addWidget(brandTitle, 1, Qt::AlignVCenter);
+  railLayout->addLayout(brandRow);
+
+  for (int i = 0; i < 8; ++i) {
+    auto *btn = new ui::NavRailButton(kPages[i].icon, "", rail);
+    connect(btn, &QPushButton::clicked, this, [this, i]() { selectPage(i); });
+    navButtons.push_back(btn);
+    railLayout->addWidget(btn);
+  }
+
+  railLayout->addStretch(1);
+
+  versionBtn = new QPushButton("v0.1.0", rail);
+  versionBtn->setObjectName("VersionButton");
+  versionBtn->setCursor(Qt::PointingHandCursor);
+  connect(versionBtn, &QPushButton::clicked, this,
+          &SettingsWindow::showStatusDialog);
+  railLayout->addWidget(versionBtn);
+
+  rootLayout->addWidget(rail);
+
+  // --- Right Content Surface (Margin 29,23,29,19 exact Settings.xaml) ---
+  auto *surface = new QWidget(root);
+  surface->setObjectName("ContentSurface");
+  auto *surfaceLayout = new QVBoxLayout(surface);
+  surfaceLayout->setContentsMargins(29, 23, 29, 19);
+  surfaceLayout->setSpacing(0);
+
+  sectionTitle = new QLabel(surface);
+  sectionTitle->setObjectName("SectionTitle");
+  sectionDesc = new QLabel(surface);
+  sectionDesc->setObjectName("SectionDescription");
+  sectionDesc->setWordWrap(true);
+  sectionDesc->setContentsMargins(0, 5, 0, 18);
+
+  surfaceLayout->addWidget(sectionTitle);
+  surfaceLayout->addWidget(sectionDesc);
+
+  scroller = new QScrollArea(surface);
+  scroller->setWidgetResizable(true);
+  scroller->setFrameShape(QFrame::NoFrame);
+  scroller->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+
+  pages = new QStackedWidget(scroller);
+  buildInputPage();
+  buildAppearancePage();
+  buildCandidateWindowPage();
+  buildVoicePage();
+  buildImmersivePage();
+  buildCandidatesPage();
+  buildFuzzyPage();
+  buildWordsPage();
+
+  scroller->setWidget(pages);
+  surfaceLayout->addWidget(scroller, 1);
+
+  // Subtle status footer (auto-save confirmation + reset)
+  auto *footerRow = new QHBoxLayout();
+  footerRow->setContentsMargins(0, 10, 0, 0);
+  footerRow->setSpacing(10);
+  statusLabel = new QLabel(surface);
+  statusLabel->setObjectName("StatusText");
+  auto *resetBtn = new QPushButton(surface);
+  resetBtn->setObjectName("HeaderActionButton");
+  resetBtn->setCursor(Qt::PointingHandCursor);
+  connect(resetBtn, &QPushButton::clicked, this,
+          &SettingsWindow::resetToDefaults);
+  retranslators.push_back(
+      [resetBtn](bool ja) { resetBtn->setText(ui::trUi("ResetDefaults", ja)); });
+
+  footerRow->addWidget(statusLabel, 1);
+  footerRow->addWidget(resetBtn, 0);
+  surfaceLayout->addLayout(footerRow);
+
+  rootLayout->addWidget(surface, 1);
+  setCentralWidget(root);
+
+  auto *closeSc = new QShortcut(QKeySequence::Close, this);
+  connect(closeSc, &QShortcut::activated, this, &QWidget::close);
+  auto *escSc = new QShortcut(QKeySequence(Qt::Key_Escape), this);
+  connect(escSc, &QShortcut::activated, this, &QWidget::close);
+
+  reloadFromDisk();
+  selectPage(0);
+}
+
+SettingsWindow::~SettingsWindow() { stopLearnedProc(); }
+
+void SettingsWindow::stopLearnedProc() {
+  if (!learnedProc)
+    return;
+  QProcess *p = learnedProc;
+  learnedProc = nullptr;
+  p->disconnect(this);
+  if (p->state() != QProcess::NotRunning) {
+    p->kill();
+    p->waitForFinished(500);
+  }
+  p->deleteLater();
+}
+
+QLabel *SettingsWindow::makeGroupHeading(QVBoxLayout *parent, const char *key,
+                                         int topMargin) {
+  auto *lbl = new QLabel();
+  lbl->setObjectName("GroupHeading");
+  lbl->setContentsMargins(1, topMargin, 0, 8);
+  parent->addWidget(lbl);
+  retranslators.push_back(
+      [lbl, key](bool ja) { lbl->setText(ui::trUi(key, ja)); });
+  return lbl;
+}
+
+QFrame *SettingsWindow::makePanelCard(QVBoxLayout *parent, QVBoxLayout *&inner,
+                                      int vPad, int hPad) {
+  auto *card = new QFrame();
+  card->setObjectName("PanelCard");
+  inner = new QVBoxLayout(card);
+  inner->setContentsMargins(hPad, vPad, hPad, vPad);
+  inner->setSpacing(0);
+  parent->addWidget(card);
+  return card;
+}
+
+void SettingsWindow::addDivider(QVBoxLayout *panelLayout) {
+  auto *line = new QFrame();
+  line->setObjectName("RowDivider");
+  panelLayout->addWidget(line);
+}
+
+ui::ToggleSwitch *SettingsWindow::addToggleRow(QVBoxLayout *panelLayout,
+                                               const char *titleKey,
+                                               const char *hintKey,
+                                               bool Settings::*member,
+                                               bool indent,
+                                               QWidget **rowOut) {
+  auto *row = new QWidget();
+  if (rowOut)
+    *rowOut = row;
+  auto *hl = new QHBoxLayout(row);
+  hl->setContentsMargins(indent ? 16 : 0, 11, 0, 11);
+  hl->setSpacing(12);
+
+  auto *textCol = new QVBoxLayout();
+  textCol->setContentsMargins(0, 0, 0, 0);
+  textCol->setSpacing(3);
+
+  auto *title = new QLabel(row);
+  title->setObjectName("RowTitle");
+  title->setWordWrap(true);
+  textCol->addWidget(title);
+
+  QLabel *hint = nullptr;
+  if (hintKey) {
+    hint = new QLabel(row);
+    hint->setObjectName("RowHint");
+    hint->setWordWrap(true);
+    textCol->addWidget(hint);
+  }
+
+  auto *sw = new ui::ToggleSwitch(row);
+  sw->setAccessibleName(ui::trUi(titleKey, false));
+  toggles.push_back({sw, member});
+
+  retranslators.push_back([title, hint, sw, titleKey, hintKey](bool ja) {
+    const QString t = ui::trUi(titleKey, ja);
+    title->setText(t);
+    sw->setAccessibleName(t);
+    if (hint && hintKey)
+      hint->setText(ui::trUi(hintKey, ja));
+  });
+
+  connect(sw, &QCheckBox::toggled, this, [this, member](bool checked) {
+    if (loading)
+      return;
+    settings.*member = checked;
+    if (numericRow && member == &Settings::association)
+      numericRow->setEnabled(checked);
+    if (jaStandardKeys && jaDirectKeys &&
+        member == &Settings::japaneseDirectSelect) {
+      jaStandardKeys->setVisible(!checked);
+      jaDirectKeys->setVisible(checked);
+    }
+    if (member == &Settings::horizontal) {
+      retranslateUi();
+      updatePreviews();
+    }
+    saveNow();
+  });
+
+  hl->addLayout(textCol, 1);
+  hl->addWidget(sw, 0, Qt::AlignVCenter);
+  panelLayout->addWidget(row);
+  return sw;
+}
+
+QWidget *SettingsWindow::addKeycapPairRow(
+    QVBoxLayout *panelLayout, const char *leftTitleKey, const char *leftCapKey,
+    bool leftCapLiteral, const char *rightTitleKey, const char *rightCapKey,
+    bool rightCapLiteral) {
+  auto *w = new QWidget();
+  auto *hl = new QHBoxLayout(w);
+  hl->setContentsMargins(0, 9, 0, 9);
+  hl->setSpacing(12);
+
+  auto *lt = new QLabel(w);
+  lt->setObjectName("RowTitle");
+  auto *lc = new QLabel(w);
+  lc->setObjectName("KeycapBadge");
+
+  auto *sep = new QFrame(w);
+  sep->setObjectName("VerticalDivider");
+
+  auto *rt = new QLabel(w);
+  rt->setObjectName("RowTitle");
+  auto *rc = new QLabel(w);
+  rc->setObjectName("KeycapBadge");
+
+  hl->addWidget(lt, 1);
+  hl->addWidget(lc, 0);
+  hl->addWidget(sep);
+  hl->addWidget(rt, 1);
+  hl->addWidget(rc, 0);
+
+  retranslators.push_back([lt, lc, rt, rc, leftTitleKey, leftCapKey,
+                           leftCapLiteral, rightTitleKey, rightCapKey,
+                           rightCapLiteral](bool ja) {
+    lt->setText(ui::trUi(leftTitleKey, ja));
+    lc->setText(leftCapLiteral ? QString::fromUtf8(leftCapKey)
+                               : ui::trUi(leftCapKey, ja));
+    rt->setText(ui::trUi(rightTitleKey, ja));
+    rc->setText(rightCapLiteral ? QString::fromUtf8(rightCapKey)
+                                : ui::trUi(rightCapKey, ja));
+  });
+
+  panelLayout->addWidget(w);
+  return w;
+}
+
+// --- Page 0: Input (输入与切换) ---
+void SettingsWindow::buildInputPage() {
+  auto *page = new QWidget();
+  auto *vl = new QVBoxLayout(page);
+  vl->setContentsMargins(0, 0, 6, 12);
+  vl->setSpacing(0);
+
+  makeGroupHeading(vl, "InputMode", 0);
+  QVBoxLayout *card = nullptr;
+  makePanelCard(vl, card);
+
+  // DefaultInputLanguage pill row
+  {
+    auto *row = new QHBoxLayout();
+    row->setContentsMargins(0, 8, 0, 8);
+    auto *lbl = new QLabel();
+    lbl->setObjectName("RowTitle");
+    defaultLangPill = new ui::PillSegmentGroup();
+    defaultLangPill->setOptions({
+        {"system", "", "", ui::IconKind::Monitor},
+        {"zh", "中", ""},
+        {"ja", "あ", ""},
+        {"en", "英", ""},
+    });
+    pillGroups.push_back(defaultLangPill);
+    connect(defaultLangPill, &ui::PillSegmentGroup::activated, this,
+            [this](const QString &id) {
+              if (loading)
+                return;
+              settings.defaultInputLanguage = id.toStdString();
+              saveNow();
+            });
+    retranslators.push_back([this, lbl](bool ja) {
+      lbl->setText(ui::trUi("DefaultInputLanguage", ja));
+      defaultLangPill->setOptionTooltip("system", ui::trUi("System", ja));
+      defaultLangPill->setOptionTooltip("zh", ui::trUi("AppInputChinese", ja));
+      defaultLangPill->setOptionTooltip("ja", ui::trUi("AppInputJapanese", ja));
+      defaultLangPill->setOptionTooltip("en", ui::trUi("AppInputEnglish", ja));
+    });
+    row->addWidget(lbl, 1);
+    row->addWidget(defaultLangPill, 0, Qt::AlignVCenter);
+    card->addLayout(row);
+  }
+  addDivider(card);
+
+  // Switch shortcut combo (LIVE in addon.cpp!)
+  {
+    auto *row = new QHBoxLayout();
+    row->setContentsMargins(0, 9, 0, 9);
+    auto *lbl = new QLabel();
+    lbl->setObjectName("RowTitle");
+    switchCombo = new QComboBox();
+    switchCombo->setMinimumWidth(140);
+    switchCombo->addItem("Ctrl+;", "Ctrl+;");
+    switchCombo->addItem("Ctrl+J", "Ctrl+J");
+    switchCombo->addItem("None", "None");
+    switchCombo->addItem("CapsLock", "CapsLock");
+    switchCombo->addItem("Alt+Shift", "Alt+Shift");
+    connect(switchCombo, &QComboBox::currentIndexChanged, this, [this](int i) {
+      if (loading || i < 0)
+        return;
+      settings.switchShortcut = switchCombo->itemData(i).toString().toStdString();
+      settings.hotkey = settings.switchShortcut;
+      saveNow();
+    });
+    retranslators.push_back([this, lbl](bool ja) {
+      lbl->setText(ui::trUi("Switch", ja));
+      switchCombo->setItemText(2, ui::trUi("NoneEffect", ja));
+    });
+    row->addWidget(lbl, 1);
+    row->addWidget(switchCombo, 0, Qt::AlignVCenter);
+    card->addLayout(row);
+  }
+  addDivider(card);
+
+  // English shortcut combo (LIVE in addon.cpp!)
+  {
+    auto *row = new QHBoxLayout();
+    row->setContentsMargins(0, 9, 0, 9);
+    auto *lbl = new QLabel();
+    lbl->setObjectName("RowTitle");
+    englishCombo = new QComboBox();
+    englishCombo->setMinimumWidth(140);
+    englishCombo->addItem("Ctrl+'", "Ctrl+'");
+    englishCombo->addItem("None", "None");
+    englishCombo->addItem("Shift", "Shift");
+    connect(englishCombo, &QComboBox::currentIndexChanged, this,
+            [this](int i) {
+              if (loading || i < 0)
+                return;
+              settings.englishShortcut =
+                  englishCombo->itemData(i).toString().toStdString();
+              saveNow();
+            });
+    retranslators.push_back([this, lbl](bool ja) {
+      lbl->setText(ui::trUi("EnglishShortcut", ja));
+      englishCombo->setItemText(1, ui::trUi("NoneEffect", ja));
+    });
+    row->addWidget(lbl, 1);
+    row->addWidget(englishCombo, 0, Qt::AlignVCenter);
+    card->addLayout(row);
+  }
+  addDivider(card);
+
+  // Temporary English Keycap hint row
+  {
+    auto *row = new QHBoxLayout();
+    row->setContentsMargins(0, 9, 0, 9);
+    auto *col = new QVBoxLayout();
+    col->setSpacing(3);
+    auto *t = new QLabel();
+    t->setObjectName("RowTitle");
+    auto *h = new QLabel();
+    h->setObjectName("RowHint");
+    h->setWordWrap(true);
+    col->addWidget(t);
+    col->addWidget(h);
+    auto *cap = new QLabel("Shift");
+    cap->setObjectName("KeycapBadge");
+    retranslators.push_back([t, h](bool ja) {
+      t->setText(ui::trUi("English", ja));
+      h->setText(ui::trUi("EnglishHint", ja));
+    });
+    row->addLayout(col, 1);
+    row->addWidget(cap, 0, Qt::AlignVCenter);
+    card->addLayout(row);
+  }
+
+  // App Input Modes panel
+  makeGroupHeading(vl, "AppInputModes", 18);
+  QVBoxLayout *appCard = nullptr;
+  makePanelCard(vl, appCard, 12, 16);
+
+  auto *appHint = new QLabel();
+  appHint->setObjectName("RowHint");
+  appHint->setWordWrap(true);
+  appHint->setContentsMargins(0, 0, 0, 8);
+  appCard->addWidget(appHint);
+
+  appRulesLayout = new QVBoxLayout();
+  appRulesLayout->setSpacing(6);
+  appCard->addLayout(appRulesLayout);
+
+  auto *execLbl = new QLabel();
+  execLbl->setObjectName("RowHint");
+  execLbl->setContentsMargins(0, 8, 0, 4);
+  appCard->addWidget(execLbl);
+
+  auto *addRow = new QHBoxLayout();
+  addRow->setSpacing(8);
+  appNameEdit = new QLineEdit();
+  auto *addBtn = new QPushButton();
+  addBtn->setObjectName("TintButton");
+  addBtn->setCursor(Qt::PointingHandCursor);
+  connect(addBtn, &QPushButton::clicked, this, [this]() {
+    QString name = appNameEdit->text().trimmed();
+    if (name.isEmpty())
+      return;
+    for (const auto &r : settings.appInputModes) {
+      if (QString::fromStdString(r.first).compare(name, Qt::CaseInsensitive) == 0)
+        return;
+    }
+    if (settings.appInputModes.size() >= 64)
+      return;
+    settings.appInputModes.emplace_back(name.toStdString(), "en");
+    appNameEdit->clear();
+    rebuildAppRulesList();
+    saveNow();
+  });
+  addRow->addWidget(appNameEdit, 1);
+  addRow->addWidget(addBtn, 0);
+  appCard->addLayout(addRow);
+
+  retranslators.push_back([appHint, execLbl, addBtn](bool ja) {
+    appHint->setText(ui::trUi("AppInputHint", ja));
+    execLbl->setText(ui::trUi("AppExecutable", ja));
+    addBtn->setText(ui::trUi("AppInputAdd", ja));
+  });
+
+  vl->addStretch(1);
+  pages->addWidget(page);
+}
+
+void SettingsWindow::rebuildAppRulesList() {
+  clearLayout(appRulesLayout);
+  for (size_t i = 0; i < settings.appInputModes.size(); ++i) {
+    auto *rowWidget = new QWidget();
+    auto *hl = new QHBoxLayout(rowWidget);
+    hl->setContentsMargins(0, 0, 0, 0);
+    hl->setSpacing(8);
+
+    auto *nameLbl =
+        new QLabel(QString::fromStdString(settings.appInputModes[i].first),
+                   rowWidget);
+    nameLbl->setObjectName("RowTitle");
+
+    auto *modeCombo = new QComboBox(rowWidget);
+    modeCombo->setMinimumWidth(94);
+    modeCombo->addItem(ui::trUi("AppInputChinese", japanese), "zh");
+    modeCombo->addItem(ui::trUi("AppInputJapanese", japanese), "ja");
+    modeCombo->addItem(ui::trUi("AppInputEnglish", japanese), "en");
+    int idx = modeCombo->findData(
+        QString::fromStdString(settings.appInputModes[i].second));
+    modeCombo->setCurrentIndex(idx >= 0 ? idx : 2);
+    connect(modeCombo, &QComboBox::currentIndexChanged, this,
+            [this, i, modeCombo](int cIdx) {
+              if (i >= settings.appInputModes.size() || cIdx < 0)
+                return;
+              settings.appInputModes[i].second =
+                  modeCombo->itemData(cIdx).toString().toStdString();
+              saveNow();
+            });
+
+    auto *delBtn =
+        new QPushButton(ui::trUi("AppInputRemove", japanese), rowWidget);
+    delBtn->setObjectName("TintButton");
+    delBtn->setCursor(Qt::PointingHandCursor);
+    connect(delBtn, &QPushButton::clicked, this, [this, i]() {
+      if (i >= settings.appInputModes.size())
+        return;
+      settings.appInputModes.erase(settings.appInputModes.begin() +
+                                   static_cast<ptrdiff_t>(i));
+      rebuildAppRulesList();
+      saveNow();
+    });
+
+    hl->addWidget(nameLbl, 1);
+    hl->addWidget(modeCombo, 0);
+    hl->addWidget(delBtn, 0);
+    appRulesLayout->addWidget(rowWidget);
+  }
+}
+
+// --- Page 1: Appearance (外观与语言) ---
+void SettingsWindow::buildAppearancePage() {
+  auto *page = new QWidget();
+  auto *vl = new QVBoxLayout(page);
+  vl->setContentsMargins(0, 4, 6, 12);
+  vl->setSpacing(0);
+
+  QVBoxLayout *card = nullptr;
+  makePanelCard(vl, card);
+
+  // UI Language
+  {
+    auto *row = new QHBoxLayout();
+    row->setContentsMargins(0, 9, 0, 9);
+    auto *lbl = new QLabel();
+    lbl->setObjectName("RowTitle");
+    uiLangPill = new ui::PillSegmentGroup();
+    uiLangPill->setOptions({
+        {"System", "", "", ui::IconKind::Monitor},
+        {"zh", "中", "简体中文"},
+        {"ja", "あ", "日本語"},
+    });
+    pillGroups.push_back(uiLangPill);
+    connect(uiLangPill, &ui::PillSegmentGroup::activated, this,
+            [this](const QString &id) {
+              if (loading)
+                return;
+              settings.uiLanguage = id.toStdString();
+              retranslateUi();
+              rebuildAppRulesList();
+              updatePreviews();
+              saveNow();
+            });
+    retranslators.push_back([this, lbl](bool ja) {
+      lbl->setText(ui::trUi("Language", ja));
+      uiLangPill->setOptionTooltip("System", ui::trUi("System", ja));
+    });
+    row->addWidget(lbl, 1);
+    row->addWidget(uiLangPill, 0, Qt::AlignVCenter);
+    card->addLayout(row);
+  }
+  addDivider(card);
+
+  // Dark / Light / System Theme
+  {
+    auto *row = new QHBoxLayout();
+    row->setContentsMargins(0, 9, 0, 9);
+    auto *lbl = new QLabel();
+    lbl->setObjectName("RowTitle");
+    themePill = new ui::PillSegmentGroup();
+    themePill->setOptions({
+        {"System", "", "", ui::IconKind::Monitor},
+        {"Light", "", "", ui::IconKind::Sun},
+        {"Dark", "", "", ui::IconKind::Moon},
+    });
+    pillGroups.push_back(themePill);
+    connect(themePill, &ui::PillSegmentGroup::activated, this,
+            [this](const QString &id) {
+              if (loading)
+                return;
+              settings.theme = id.toStdString();
+              applyTheme();
+              rebuildThemePluginsList();
+              updatePreviews();
+              saveNow();
+            });
+    retranslators.push_back([this, lbl](bool ja) {
+      lbl->setText(ui::trUi("Theme", ja));
+      themePill->setOptionTooltip("System", ui::trUi("System", ja));
+      themePill->setOptionTooltip("Light", ui::trUi("Light", ja));
+      themePill->setOptionTooltip("Dark", ui::trUi("Dark", ja));
+    });
+    row->addWidget(lbl, 1);
+    row->addWidget(themePill, 0, Qt::AlignVCenter);
+    card->addLayout(row);
+  }
+  addDivider(card);
+
+  // 6 Color Scheme Swatches + Random
+  {
+    auto *row = new QHBoxLayout();
+    row->setContentsMargins(0, 9, 0, 9);
+    auto *lbl = new QLabel();
+    lbl->setObjectName("RowTitle");
+    currentColorLabel = new QLabel();
+    currentColorLabel->setObjectName("RowHint");
+    currentColorLabel->setContentsMargins(10, 0, 8, 0);
+
+    colorPill = new ui::PillSegmentGroup();
+    pillGroups.push_back(colorPill);
+    connect(colorPill, &ui::PillSegmentGroup::activated, this,
+            [this](const QString &id) {
+              if (loading)
+                return;
+              if (id == "Random") {
+                settings.colorSeed =
+                    static_cast<int>(QRandomGenerator::global()->bounded(1, 0x7fffffff));
+              } else {
+                settings.colorSeed = 0;
+                settings.colorScheme = id.toStdString();
+              }
+              applyTheme();
+              retranslateUi();
+              rebuildThemeOptionsPanel();
+              updatePreviews();
+              saveNow();
+            });
+    retranslators.push_back([this, lbl](bool ja) {
+      lbl->setText(ui::trUi("ColorScheme", ja));
+      for (const auto &s : ui::kColorSchemes)
+        colorPill->setOptionTooltip(s.id, ui::trUi(s.labelKey, ja));
+      for (const auto &p : themeRuntime.plugins())
+        if (p.isTheme())
+          colorPill->setOptionTooltip(QString::fromStdString(p.id),
+                                      p.localizedName(ja));
+      colorPill->setOptionTooltip("Random", ui::trUi("RandomColorHint", ja));
+      if (const auto *tp = themeRuntime.themePlugin()) {
+        currentColorLabel->setText(tp->localizedName(ja));
+      } else {
+        QString eff = ui::effectiveColorScheme(settings.colorScheme,
+                                               settings.colorSeed);
+        currentColorLabel->setText(ui::trUi(eff.toStdString(), ja));
+      }
+    });
+    row->addWidget(lbl, 0);
+    row->addWidget(currentColorLabel, 1);
+    row->addWidget(colorPill, 0, Qt::AlignVCenter);
+    card->addLayout(row);
+  }
+  addDivider(card);
+
+  // Season Effect (+ user effect plugins)
+  {
+    auto *row = new QHBoxLayout();
+    row->setContentsMargins(0, 9, 0, 9);
+    auto *lbl = new QLabel();
+    lbl->setObjectName("RowTitle");
+    currentEffectLabel = new QLabel();
+    currentEffectLabel->setObjectName("RowHint");
+    currentEffectLabel->setContentsMargins(10, 0, 8, 0);
+
+    effectPill = new ui::PillSegmentGroup();
+    pillGroups.push_back(effectPill);
+    connect(effectPill, &ui::PillSegmentGroup::activated, this,
+            [this](const QString &id) {
+              if (loading)
+                return;
+              if (id == "Random") {
+                settings.effectId.clear();
+                settings.effectSeed =
+                    static_cast<int>(QRandomGenerator::global()->bounded(1, 0x7fffffff));
+              } else {
+                settings.effectId = id.toStdString();
+                settings.effectSeed = 0;
+              }
+              applyTheme();
+              retranslateUi();
+              rebuildThemeOptionsPanel();
+              updatePreviews();
+              saveNow();
+            });
+    retranslators.push_back([this, lbl](bool ja) {
+      lbl->setText(ui::trUi("SeasonEffect", ja));
+      effectPill->setOptionTooltip("None", ui::trUi("NoneEffect", ja));
+      effectPill->setOptionTooltip(
+          "Sakura", ui::seasonalEffectLabel(ui::SeasonalEffect::Sakura, ja));
+      effectPill->setOptionTooltip(
+          "Firefly", ui::seasonalEffectLabel(ui::SeasonalEffect::Firefly, ja));
+      effectPill->setOptionTooltip(
+          "Ginkgo", ui::seasonalEffectLabel(ui::SeasonalEffect::Ginkgo, ja));
+      effectPill->setOptionTooltip(
+          "Christmas",
+          ui::seasonalEffectLabel(ui::SeasonalEffect::Christmas, ja));
+      for (const auto &p : themeRuntime.plugins())
+        if (p.isEffect() && !p.isTheme())
+          effectPill->setOptionTooltip(QString::fromStdString(p.id),
+                                       p.localizedName(ja));
+      effectPill->setOptionTooltip("Random", ui::trUi("RandomEffectHint", ja));
+      if (const auto *ep = themeRuntime.effectPlugin()) {
+        currentEffectLabel->setText(ep->localizedName(ja));
+      } else {
+        auto resolved =
+            ui::resolveSeasonalEffect(settings.effectId, settings.effectSeed);
+        currentEffectLabel->setText(
+            settings.effectSeed > 0
+                ? QStringLiteral("%1 · %2")
+                      .arg(ui::trUi("RandomEffect", ja),
+                           ui::seasonalEffectLabel(resolved, ja))
+                : ui::seasonalEffectLabel(resolved, ja));
+      }
+    });
+    row->addWidget(lbl, 0);
+    row->addWidget(currentEffectLabel, 1);
+    row->addWidget(effectPill, 0, Qt::AlignVCenter);
+    card->addLayout(row);
+  }
+
+  // Dynamic Theme Plugin Options Section (shown only when active theme/effect declares options)
+  themeOptionsSection = new QWidget();
+  auto *optWrap = new QVBoxLayout(themeOptionsSection);
+  optWrap->setContentsMargins(0, 0, 0, 0);
+  optWrap->setSpacing(0);
+  themeOptionsHeading = new QLabel();
+  themeOptionsHeading->setObjectName("GroupHeading");
+  themeOptionsHeading->setContentsMargins(1, 18, 0, 8);
+  optWrap->addWidget(themeOptionsHeading);
+  makePanelCard(optWrap, themeOptionsLayout);
+  themeOptionsSection->hide();
+  vl->addWidget(themeOptionsSection);
+
+  // Theme Plugins section header + Import & Open Themes Folder buttons
+  auto *hdrRow = new QHBoxLayout();
+  hdrRow->setContentsMargins(1, 18, 0, 8);
+  hdrRow->setSpacing(8);
+  auto *plugHeading = new QLabel();
+  plugHeading->setObjectName("GroupHeading");
+  auto *importBtn = new QPushButton();
+  importBtn->setObjectName("HeaderActionButton");
+  importBtn->setCursor(Qt::PointingHandCursor);
+  connect(importBtn, &QPushButton::clicked, this,
+          &SettingsWindow::importThemeDialog);
+  auto *openDirBtn = new QPushButton();
+  openDirBtn->setObjectName("HeaderActionButton");
+  openDirBtn->setCursor(Qt::PointingHandCursor);
+  auto openThemesFolder = [this]() {
+    auto dir = userThemesDir(path);
+    std::error_code ec;
+    std::filesystem::create_directories(dir, ec);
+    QDesktopServices::openUrl(
+        QUrl::fromLocalFile(QString::fromStdString(dir.string())));
+  };
+  connect(openDirBtn, &QPushButton::clicked, this, openThemesFolder);
+  hdrRow->addWidget(plugHeading, 1);
+  hdrRow->addWidget(importBtn, 0);
+  hdrRow->addWidget(openDirBtn, 0);
+  vl->addLayout(hdrRow);
+
+  QVBoxLayout *plugCard = nullptr;
+  makePanelCard(vl, plugCard, 12, 12);
+  themePluginsLayout = new QVBoxLayout();
+  themePluginsLayout->setContentsMargins(0, 0, 0, 0);
+  themePluginsLayout->setSpacing(6);
+  plugCard->addLayout(themePluginsLayout);
+  themePluginStatusLabel = new QLabel();
+  themePluginStatusLabel->setObjectName("AccentHint");
+  themePluginStatusLabel->setWordWrap(true);
+  themePluginStatusLabel->hide();
+  plugCard->addWidget(themePluginStatusLabel);
+
+  retranslators.push_back(
+      [this, plugHeading, importBtn, openDirBtn](bool ja) {
+        plugHeading->setText(ui::trUi("ThemePlugins", ja));
+        importBtn->setText(ui::trUi("ImportTheme", ja));
+        openDirBtn->setText(ja ? QStringLiteral("テーマフォルダ")
+                               : QStringLiteral("主题目录"));
+        if (themeOptionsHeading)
+          themeOptionsHeading->setText(ja ? QStringLiteral("テーマオプション")
+                                          : QStringLiteral("主题选项"));
+      });
+
+  vl->addStretch(1);
+  pages->addWidget(page);
+}
+
+void SettingsWindow::rebuildThemeSwatches() {
+  if (!colorPill || !effectPill)
+    return;
+  std::vector<ui::PillOption> swatchOpts;
+  for (const auto &s : ui::kColorSchemes) {
+    swatchOpts.push_back(
+        {s.id, "", ui::trUi(s.labelKey, japanese), ui::IconKind::None,
+         QColor(s.lightHex), QColor(s.darkHex), true});
+  }
+  for (const auto &p : themeRuntime.plugins()) {
+    if (!p.isTheme())
+      continue;
+    ui::PillOption po{QString::fromStdString(p.id), "",
+                      p.localizedName(japanese), ui::IconKind::None,
+                      p.swatchColor(false), p.swatchColor(true), true};
+    po.swatchLightStops = p.swatchColors(false);
+    po.swatchDarkStops = p.swatchColors(true);
+    swatchOpts.push_back(std::move(po));
+  }
+  swatchOpts.push_back({"Random", "", ui::trUi("RandomColorHint", japanese),
+                        ui::IconKind::Shuffle});
+  colorPill->setOptions(std::move(swatchOpts));
+  colorPill->setSelectedId(
+      settings.colorSeed > 0 ? "Random"
+                             : QString::fromStdString(settings.colorScheme));
+
+  std::vector<ui::PillOption> fxOpts = {
+      {"None", "", ui::trUi("NoneEffect", japanese), ui::IconKind::Ban},
+      {"Sakura", "", ui::seasonalEffectLabel(ui::SeasonalEffect::Sakura, japanese),
+       ui::IconKind::Sakura},
+      {"Firefly", "",
+       ui::seasonalEffectLabel(ui::SeasonalEffect::Firefly, japanese),
+       ui::IconKind::Firefly},
+      {"Ginkgo", "", ui::seasonalEffectLabel(ui::SeasonalEffect::Ginkgo, japanese),
+       ui::IconKind::Ginkgo},
+      {"Christmas", "",
+       ui::seasonalEffectLabel(ui::SeasonalEffect::Christmas, japanese),
+       ui::IconKind::Snowflake},
+  };
+  for (const auto &p : themeRuntime.plugins()) {
+    if (p.isEffect() && !p.isTheme()) {
+      ui::PillOption po{QString::fromStdString(p.id), "",
+                        p.localizedName(japanese), ui::IconKind::None,
+                        p.swatchColor(false), p.swatchColor(true), true};
+      po.swatchLightStops = p.swatchColors(false);
+      po.swatchDarkStops = p.swatchColors(true);
+      fxOpts.push_back(std::move(po));
+    }
+  }
+  fxOpts.push_back({"Random", "", ui::trUi("RandomEffectHint", japanese),
+                    ui::IconKind::Shuffle});
+  effectPill->setOptions(std::move(fxOpts));
+  if (settings.effectSeed > 0) {
+    effectPill->setSelectedId("Random");
+  } else if (const auto *ep = themeRuntime.effectPlugin()) {
+    effectPill->setSelectedId(QString::fromStdString(ep->id));
+  } else {
+    auto fx = ui::resolveSeasonalEffect(settings.effectId, 0);
+    effectPill->setSelectedId(ui::seasonalEffectId(fx));
+  }
+}
+
+void SettingsWindow::rebuildThemeOptionsPanel() {
+  if (!themeOptionsSection || !themeOptionsLayout)
+    return;
+  dynamicThemeToggles.clear();
+  clearLayout(themeOptionsLayout);
+
+  std::vector<const ui::ThemePlugin *> activePlugins;
+  if (const auto *tp = themeRuntime.themePlugin(); tp && !tp->options.empty())
+    activePlugins.push_back(tp);
+  if (const auto *ep = themeRuntime.effectPlugin();
+      ep && !ep->options.empty() && ep != themeRuntime.themePlugin())
+    activePlugins.push_back(ep);
+
+  if (activePlugins.empty()) {
+    themeOptionsSection->hide();
+    return;
+  }
+
+  bool firstRow = true;
+  for (const auto *plug : activePlugins) {
+    const std::string pid = plug->id;
+    auto savedIt = settings.themeOptions.find(pid);
+    const auto *saved =
+        savedIt != settings.themeOptions.end() ? &savedIt->second : nullptr;
+
+    for (const auto &opt : plug->options) {
+      if (!firstRow)
+        addDivider(themeOptionsLayout);
+      firstRow = false;
+
+      auto *row = new QHBoxLayout();
+      row->setContentsMargins(0, 9, 0, 9);
+      auto *lbl = new QLabel(opt.localizedLabel(japanese));
+      lbl->setObjectName("RowTitle");
+      row->addWidget(lbl, 1);
+
+      const std::string curVal = plug->optionValue(opt.key, saved);
+      const std::string okey = opt.key;
+
+      if (opt.type == "bool") {
+        auto *sw = new ui::ToggleSwitch();
+        sw->setPaletteColors(pal);
+        sw->setChecked(curVal == "1" || curVal == "true" || curVal == "True");
+        dynamicThemeToggles.push_back(sw);
+        connect(sw, &QCheckBox::toggled, this, [this, pid, okey](bool on) {
+          if (loading)
+            return;
+          settings.themeOptions[pid][okey] = on ? "1" : "0";
+          applyTheme();
+          updatePreviews();
+          saveNow();
+        });
+        row->addWidget(sw, 0);
+      } else if (opt.type == "select") {
+        auto *cb = new QComboBox();
+        cb->setMinimumWidth(140);
+        int curIdx = 0;
+        for (size_t i = 0; i < opt.choices.size(); ++i) {
+          const auto &ch = opt.choices[i];
+          cb->addItem(ui::pickLocalized(ch.label, japanese,
+                                        QString::fromStdString(ch.value)),
+                      QString::fromStdString(ch.value));
+          if (ch.value == curVal)
+            curIdx = int(i);
+        }
+        cb->setCurrentIndex(curIdx);
+        connect(cb, &QComboBox::currentIndexChanged, this,
+                [this, cb, pid, okey](int idx) {
+                  if (loading || idx < 0)
+                    return;
+                  settings.themeOptions[pid][okey] =
+                      cb->itemData(idx).toString().toStdString();
+                  applyTheme();
+                  updatePreviews();
+                  saveNow();
+                });
+        row->addWidget(cb, 0);
+      } else if (opt.type == "range") {
+        double step = opt.step > 1e-6 ? opt.step : 0.1;
+        int steps = std::max(1, int(std::lround((opt.max - opt.min) / step)));
+        double v = std::clamp(std::strtod(curVal.c_str(), nullptr), opt.min, opt.max);
+        int pos = std::clamp(int(std::lround((v - opt.min) / step)), 0, steps);
+        auto *valLbl = new QLabel(QString::number(v, 'f', 2));
+        valLbl->setObjectName("RowHint");
+        valLbl->setMinimumWidth(40);
+        auto *slider = new QSlider(Qt::Horizontal);
+        slider->setRange(0, steps);
+        slider->setValue(pos);
+        slider->setFixedWidth(130);
+        double minV = opt.min;
+        connect(slider, &QSlider::valueChanged, this,
+                [this, valLbl, pid, okey, minV, step](int p) {
+                  double nv = minV + p * step;
+                  valLbl->setText(QString::number(nv, 'f', 2));
+                  if (loading)
+                    return;
+                  settings.themeOptions[pid][okey] =
+                      QString::number(nv, 'f', 3).toStdString();
+                  applyTheme();
+                  updatePreviews();
+                  saveNow();
+                });
+        row->addWidget(valLbl, 0);
+        row->addWidget(slider, 0);
+      }
+      themeOptionsLayout->addLayout(row);
+    }
+  }
+  themeOptionsSection->show();
+}
+
+void SettingsWindow::rebuildThemePluginsList() {
+  if (!themePluginsLayout)
+    return;
+  clearLayout(themePluginsLayout);
+
+  const auto &plugins = themeRuntime.plugins();
+  if (plugins.empty()) {
+    auto *dropBtn = new QPushButton(
+        japanese ? QStringLiteral(".finput-theme をドロップまたはクリックして追加")
+                 : QStringLiteral("拖放 .finput-theme 到此处安装，或点击导入"));
+    dropBtn->setObjectName("DropZoneButton");
+    dropBtn->setCursor(Qt::PointingHandCursor);
+    connect(dropBtn, &QPushButton::clicked, this,
+            &SettingsWindow::importThemeDialog);
+    themePluginsLayout->addWidget(dropBtn);
+    return;
+  }
+
+  for (size_t i = 0; i < plugins.size(); ++i) {
+    if (i > 0)
+      addDivider(themePluginsLayout);
+    const auto plugin = plugins[i];
+    auto *row = new QHBoxLayout();
+    row->setContentsMargins(0, 6, 0, 6);
+    row->setSpacing(8);
+
+    auto *dot = new QLabel();
+    dot->setFixedSize(16, 16);
+    const auto dotStops = plugin.swatchColors(pal.dark);
+    QString dotBg;
+    if (dotStops.size() >= 2) {
+      QStringList parts;
+      for (size_t k = 0; k < dotStops.size(); ++k) {
+        parts << QStringLiteral("stop:%1 %2")
+                     .arg(double(k) / double(dotStops.size() - 1), 0, 'f', 3)
+                     .arg(dotStops[k].name());
+      }
+      dotBg = QStringLiteral("qlineargradient(x1:0, y1:0, x2:1, y2:1, %1)")
+                  .arg(parts.join(QStringLiteral(", ")));
+    } else {
+      dotBg = dotStops.front().name();
+    }
+    dot->setStyleSheet(
+        QStringLiteral("background:%1; border:1px solid %2; border-radius:8px;")
+            .arg(dotBg, pal.line.name()));
+
+    auto *infoCol = new QVBoxLayout();
+    infoCol->setSpacing(1);
+    QString kindBadge =
+        plugin.kind == "effect"
+            ? (japanese ? QStringLiteral("エフェクト") : QStringLiteral("特效"))
+            : (plugin.kind == "bundle"
+                   ? (japanese ? QStringLiteral("バンドル") : QStringLiteral("合集"))
+                   : (japanese ? QStringLiteral("テーマ") : QStringLiteral("主题")));
+    auto *title = new QLabel(
+        QStringLiteral("%1  ·  %2  v%3")
+            .arg(plugin.localizedName(japanese), kindBadge,
+                 QString::fromStdString(plugin.version)));
+    title->setObjectName("RowTitle");
+    title->setWordWrap(true);
+    QString sub = plugin.localizedDescription(japanese);
+    if (!plugin.author.empty()) {
+      QString authorStr = QString::fromStdString(plugin.author);
+      sub = sub.isEmpty() ? authorStr : (sub + QStringLiteral(" · ") + authorStr);
+    }
+    infoCol->addWidget(title);
+    if (!sub.isEmpty()) {
+      auto *desc = new QLabel(sub);
+      desc->setObjectName("RowHint");
+      desc->setWordWrap(true);
+      infoCol->addWidget(desc);
+    }
+
+    auto *useBtn = new QPushButton(japanese ? QStringLiteral("使用")
+                                            : QStringLiteral("启用"));
+    useBtn->setObjectName("HeaderActionButton");
+    useBtn->setCursor(Qt::PointingHandCursor);
+    connect(useBtn, &QPushButton::clicked, this, [this, plugin]() {
+      if (plugin.isTheme()) {
+        settings.colorSeed = 0;
+        settings.colorScheme = plugin.id;
+      }
+      if (plugin.isEffect() && !plugin.isTheme()) {
+        settings.effectSeed = 0;
+        settings.effectId = plugin.id;
+      }
+      applyTheme();
+      rebuildThemeSwatches();
+      rebuildThemeOptionsPanel();
+      retranslateUi();
+      updatePreviews();
+      saveNow();
+    });
+
+    auto *expBtn = new QPushButton(japanese ? QStringLiteral("出力")
+                                            : QStringLiteral("导出"));
+    expBtn->setObjectName("HeaderActionButton");
+    expBtn->setCursor(Qt::PointingHandCursor);
+    connect(expBtn, &QPushButton::clicked, this, [this, plugin]() {
+      QString out = QFileDialog::getSaveFileName(
+          this, japanese ? QStringLiteral("テーマをエクスポート") : QStringLiteral("导出主题插件"),
+          QDir::homePath() + "/" + QString::fromStdString(plugin.id) +
+              ".finput-theme",
+          "Finput Theme (*.finput-theme)");
+      if (out.isEmpty())
+        return;
+      std::string err;
+      if (ui::exportThemePackage(plugin, out.toStdString(), &err)) {
+        themePluginStatusLabel->setText(
+            (japanese ? QStringLiteral("エクスポート完了: ")
+                      : QStringLiteral("已导出：")) +
+            QFileInfo(out).fileName());
+        themePluginStatusLabel->show();
+      } else {
+        themePluginStatusLabel->setText(QString::fromStdString(err));
+        themePluginStatusLabel->show();
+      }
+    });
+
+    auto *delBtn = new QPushButton(japanese ? QStringLiteral("削除")
+                                            : QStringLiteral("卸载"));
+    delBtn->setObjectName("DangerButton");
+    delBtn->setCursor(Qt::PointingHandCursor);
+    connect(delBtn, &QPushButton::clicked, this, [this, plugin]() {
+      std::string err;
+      if (ui::uninstallThemePlugin(plugin.id, userThemesDir(path), &err)) {
+        if (settings.colorScheme == plugin.id)
+          settings.colorScheme = "Green";
+        if (settings.effectId == plugin.id)
+          settings.effectId = "None";
+        settings.themeOptions.erase(plugin.id);
+        applyTheme();
+        rebuildThemeSwatches();
+        rebuildThemeOptionsPanel();
+        rebuildThemePluginsList();
+        retranslateUi();
+        updatePreviews();
+        saveNow();
+      } else if (themePluginStatusLabel) {
+        themePluginStatusLabel->setText(QString::fromStdString(err));
+        themePluginStatusLabel->show();
+      }
+    });
+
+    row->addWidget(dot, 0, Qt::AlignVCenter);
+    row->addLayout(infoCol, 1);
+    row->addWidget(useBtn, 0);
+    row->addWidget(expBtn, 0);
+    row->addWidget(delBtn, 0);
+    themePluginsLayout->addLayout(row);
+  }
+}
+
+void SettingsWindow::importThemeFromFile(const QString &filePath) {
+  std::string installedId, err;
+  if (ui::installThemePackage(filePath.toStdString(), userThemesDir(path),
+                              &installedId, &err)) {
+    applyTheme();
+    if (const auto *tp =
+            ui::findThemePlugin(themeRuntime.plugins(), installedId, true)) {
+      settings.colorSeed = 0;
+      settings.colorScheme = tp->id;
+    } else if (const auto *ep = ui::findThemePlugin(themeRuntime.plugins(),
+                                                    installedId, false)) {
+      settings.effectSeed = 0;
+      settings.effectId = ep->id;
+    }
+    applyTheme();
+    rebuildThemeSwatches();
+    rebuildThemeOptionsPanel();
+    rebuildThemePluginsList();
+    retranslateUi();
+    updatePreviews();
+    saveNow();
+    if (themePluginStatusLabel) {
+      themePluginStatusLabel->setText(
+          (japanese ? QStringLiteral("インストール完了: ")
+                    : QStringLiteral("已安装并启用：")) +
+          QString::fromStdString(installedId));
+      themePluginStatusLabel->show();
+    }
+  } else if (themePluginStatusLabel) {
+    themePluginStatusLabel->setText(
+        (japanese ? QStringLiteral("インストール失敗: ")
+                  : QStringLiteral("安装失败：")) +
+        QString::fromStdString(err));
+    themePluginStatusLabel->show();
+  }
+}
+
+void SettingsWindow::importThemeDialog() {
+  QString filePath = QFileDialog::getOpenFileName(
+      this,
+      japanese ? QStringLiteral("テーマプラグインをインポート")
+               : QStringLiteral("导入主题插件"),
+      QDir::homePath(),
+      "Finput Theme (*.finput-theme *.zip);;All Files (*)");
+  if (!filePath.isEmpty())
+    importThemeFromFile(filePath);
+}
+
+void SettingsWindow::dragEnterEvent(QDragEnterEvent *event) {
+  if (event->mimeData()->hasUrls()) {
+    for (const QUrl &u : event->mimeData()->urls()) {
+      QString lp = u.toLocalFile();
+      if (lp.endsWith(".finput-theme", Qt::CaseInsensitive) ||
+          lp.endsWith(".zip", Qt::CaseInsensitive)) {
+        event->acceptProposedAction();
+        return;
+      }
+    }
+  }
+}
+
+void SettingsWindow::dropEvent(QDropEvent *event) {
+  for (const QUrl &u : event->mimeData()->urls()) {
+    QString lp = u.toLocalFile();
+    if (lp.endsWith(".finput-theme", Qt::CaseInsensitive) ||
+        lp.endsWith(".zip", Qt::CaseInsensitive)) {
+      importThemeFromFile(lp);
+      selectPage(1);
+      return;
+    }
+  }
+}
+
+// --- Page 2: Candidate Window (候选窗) ---
+void SettingsWindow::buildCandidateWindowPage() {
+  auto *page = new QWidget();
+  auto *vl = new QVBoxLayout(page);
+  vl->setContentsMargins(0, 0, 6, 12);
+  vl->setSpacing(0);
+
+  makeGroupHeading(vl, "CandidateLayout", 0);
+  QVBoxLayout *card = nullptr;
+  makePanelCard(vl, card);
+
+  // Font
+  {
+    auto *row = new QHBoxLayout();
+    row->setContentsMargins(0, 10, 0, 10);
+    auto *lbl = new QLabel();
+    lbl->setObjectName("RowTitle");
+    candFontCombo = new QComboBox();
+    candFontCombo->setFixedWidth(210);
+    candFontCombo->addItems(commonFonts("Noto Sans CJK SC"));
+    connect(candFontCombo, &QComboBox::currentTextChanged, this,
+            [this](const QString &f) {
+              if (loading || f.isEmpty())
+                return;
+              settings.candidateFont = f.toStdString();
+              updatePreviews();
+              saveNow();
+            });
+    retranslators.push_back(
+        [lbl](bool ja) { lbl->setText(ui::trUi("Font", ja)); });
+    row->addWidget(lbl, 1);
+    row->addWidget(candFontCombo, 0);
+    card->addLayout(row);
+  }
+  addDivider(card);
+
+  // Font Size (9..20)
+  {
+    auto *row = new QHBoxLayout();
+    row->setContentsMargins(0, 10, 0, 10);
+    auto *lbl = new QLabel();
+    lbl->setObjectName("RowTitle");
+    candSizeCombo = new QComboBox();
+    candSizeCombo->setMinimumWidth(82);
+    for (int sz = 9; sz <= 20; ++sz)
+      candSizeCombo->addItem(QString::number(sz), sz);
+    connect(candSizeCombo, &QComboBox::currentIndexChanged, this,
+            [this](int idx) {
+              if (loading || idx < 0)
+                return;
+              settings.candidateFontSize = candSizeCombo->itemData(idx).toInt();
+              updatePreviews();
+              saveNow();
+            });
+    retranslators.push_back(
+        [lbl](bool ja) { lbl->setText(ui::trUi("CandidateFontSize", ja)); });
+    row->addWidget(lbl, 1);
+    row->addWidget(candSizeCombo, 0);
+    card->addLayout(row);
+  }
+  addDivider(card);
+
+  // Horizontal toggle
+  addToggleRow(card, "HorizontalName", nullptr, &Settings::horizontal);
+  addDivider(card);
+
+  // Lines / Columns segment
+  {
+    auto *row = new QHBoxLayout();
+    row->setContentsMargins(0, 11, 0, 11);
+    linesLabel = new QLabel();
+    linesLabel->setObjectName("RowTitle");
+    linesSeg = new ui::SegmentGroup();
+    linesSeg->setItems({{1, "1"}, {2, "2"}, {3, "3"}});
+    segGroups.push_back(linesSeg);
+    connect(linesSeg, &ui::SegmentGroup::valueChanged, this, [this](int v) {
+      if (loading)
+        return;
+      settings.candidateLines = v;
+      updatePreviews();
+      saveNow();
+    });
+    retranslators.push_back([this](bool ja) {
+      linesLabel->setText(ui::trUi(
+          settings.horizontal ? "LinesRows" : "LinesColumns", ja));
+    });
+    row->addWidget(linesLabel, 1);
+    row->addWidget(linesSeg, 0, Qt::AlignVCenter);
+    card->addLayout(row);
+  }
+  addDivider(card);
+
+  // Page Size segment (3, 5, 7, 9)
+  {
+    auto *row = new QHBoxLayout();
+    row->setContentsMargins(0, 11, 0, 11);
+    countLabel = new QLabel();
+    countLabel->setObjectName("RowTitle");
+    pageSizeSeg = new ui::SegmentGroup();
+    pageSizeSeg->setItems({{3, "3"}, {5, "5"}, {7, "7"}, {9, "9"}});
+    segGroups.push_back(pageSizeSeg);
+    connect(pageSizeSeg, &ui::SegmentGroup::valueChanged, this, [this](int v) {
+      if (loading)
+        return;
+      settings.pageSize = v;
+      updatePreviews();
+      saveNow();
+    });
+    retranslators.push_back([this](bool ja) {
+      countLabel->setText(ui::trUi(
+          settings.horizontal ? "CountRows" : "CountColumns", ja));
+    });
+    row->addWidget(countLabel, 1);
+    row->addWidget(pageSizeSeg, 0, Qt::AlignVCenter);
+    card->addLayout(row);
+  }
+
+  // Live Preview Stage
+  makeGroupHeading(vl, "Preview", 18);
+  candPreview = new ui::CandidatePreviewWidget();
+  vl->addWidget(candPreview);
+
+  vl->addStretch(1);
+  pages->addWidget(page);
+}
+
+// --- Page 3: Voice (语音输入) ---
+void SettingsWindow::buildVoicePage() {
+  auto *page = new QWidget();
+  auto *vl = new QVBoxLayout(page);
+  vl->setContentsMargins(0, 0, 6, 12);
+  vl->setSpacing(0);
+
+  makeGroupHeading(vl, "VoiceModel", 0);
+  QVBoxLayout *modelCard = nullptr;
+  makePanelCard(vl, modelCard, 8, 17);
+
+  auto addModelRow = [&](const QString &name, const QString &spec,
+                         const QString &summary) {
+    auto *row = new QHBoxLayout();
+    row->setContentsMargins(0, 8, 0, 8);
+    auto *col = new QVBoxLayout();
+    col->setSpacing(4);
+    auto *top = new QHBoxLayout();
+    top->setSpacing(8);
+    auto *nLbl = new QLabel(name);
+    nLbl->setObjectName("RowTitle");
+    auto *specLbl = new QLabel(spec);
+    specLbl->setObjectName("SpecTag");
+    auto *badge = new QLabel();
+    badge->setObjectName("StatusBadge");
+    retranslators.push_back(
+        [badge](bool ja) { badge->setText(ui::trUi("VoiceLinuxNote", ja)); });
+    top->addWidget(nLbl);
+    top->addWidget(specLbl);
+    top->addWidget(badge);
+    top->addStretch(1);
+    auto *sumLbl = new QLabel(summary);
+    sumLbl->setObjectName("RowHint");
+    sumLbl->setWordWrap(true);
+    col->addLayout(top);
+    col->addWidget(sumLbl);
+    row->addLayout(col, 1);
+    modelCard->addLayout(row);
+  };
+
+  addModelRow("SenseVoice-Small (int8)", "CPU · ~164 MB",
+              "中 / 日 / 英 / 粤 / 韩 · Silero VAD");
+  addDivider(modelCard);
+  addModelRow("Qwen3-ASR", "高精度多语",
+              "中 / 日 / 英 / 多方言 · 支持热词");
+
+  makeGroupHeading(vl, "VoiceTrigger", 18);
+  QVBoxLayout *trigCard = nullptr;
+  makePanelCard(vl, trigCard);
+  addToggleRow(trigCard, "VoiceEnabled", "VoiceEnabledHint",
+               &Settings::voiceEnabled);
+  addDivider(trigCard);
+
+  auto addComboRow = [&](QVBoxLayout *parent, const char *titleKey,
+                         const char *hintKey, QComboBox *&combo,
+                         const std::vector<std::pair<QString, QString>> &opts,
+                         std::function<void(const QString &)> onChange) {
+    auto *row = new QHBoxLayout();
+    row->setContentsMargins(0, 9, 0, 9);
+    auto *col = new QVBoxLayout();
+    col->setSpacing(3);
+    auto *t = new QLabel();
+    t->setObjectName("RowTitle");
+    col->addWidget(t);
+    QLabel *h = nullptr;
+    if (hintKey) {
+      h = new QLabel();
+      h->setObjectName("RowHint");
+      h->setWordWrap(true);
+      col->addWidget(h);
+    }
+    combo = new QComboBox();
+    combo->setMinimumWidth(148);
+    for (const auto &[label, val] : opts)
+      combo->addItem(label, val);
+    connect(combo, &QComboBox::currentIndexChanged, this,
+            [this, combo, onChange](int idx) {
+              if (loading || idx < 0)
+                return;
+              onChange(combo->itemData(idx).toString());
+              saveNow();
+            });
+    retranslators.push_back([t, h, titleKey, hintKey](bool ja) {
+      t->setText(ui::trUi(titleKey, ja));
+      if (h && hintKey)
+        h->setText(ui::trUi(hintKey, ja));
+    });
+    row->addLayout(col, 1);
+    row->addWidget(combo, 0, Qt::AlignVCenter);
+    parent->addLayout(row);
+  };
+
+  addComboRow(trigCard, "VoiceHoldKey", "VoiceHoldKeyHint", voiceHoldCombo,
+              {{"Right Alt", "Right Alt"},
+               {"Right Ctrl", "Right Ctrl"},
+               {"F9", "F9"},
+               {"F10", "F10"},
+               {"None", "None"}},
+              [this](const QString &v) { settings.voiceHoldKey = v.toStdString(); });
+  addDivider(trigCard);
+  addComboRow(trigCard, "VoiceToggleKey", "VoiceToggleKeyHint", voiceToggleCombo,
+              {{"Ctrl+Alt+Space", "Ctrl+Alt+Space"},
+               {"Ctrl+Shift+Space", "Ctrl+Shift+Space"},
+               {"Alt+Shift+Space", "Alt+Shift+Space"},
+               {"F9", "F9"},
+               {"F10", "F10"},
+               {"None", "None"}},
+              [this](const QString &v) {
+                settings.voiceToggleKey = v.toStdString();
+              });
+  addDivider(trigCard);
+  addComboRow(trigCard, "VoiceLanguage", nullptr, voiceLangCombo,
+              {{"auto", "auto"},
+               {"follow", "follow"},
+               {"zh", "zh"},
+               {"ja", "ja"},
+               {"en", "en"}},
+              [this](const QString &v) { settings.voiceLanguage = v.toStdString(); });
+  addDivider(trigCard);
+  addComboRow(trigCard, "VoiceOutputMode", nullptr, voiceOutputCombo,
+              {{"live", "live"}, {"segment", "segment"}, {"final", "final"}},
+              [this](const QString &v) {
+                settings.voiceOutputMode = v.toStdString();
+              });
+  addDivider(trigCard);
+  addToggleRow(trigCard, "VoicePostProcess", "VoicePostProcessHint",
+               &Settings::voicePostProcess);
+  addDivider(trigCard);
+  addToggleRow(trigCard, "VoiceCommands", "VoiceCommandsHint",
+               &Settings::voiceCommands);
+
+  makeGroupHeading(vl, "VoiceOverlay", 18);
+  QVBoxLayout *ovCard = nullptr;
+  makePanelCard(vl, ovCard);
+  addComboRow(ovCard, "VoicePosition", nullptr, voicePosCombo,
+              {{"bottom", "bottom"}, {"top", "top"}},
+              [this](const QString &v) {
+                settings.voiceOverlayPosition = v.toStdString();
+              });
+  addDivider(ovCard);
+  addToggleRow(ovCard, "VoicePreview", nullptr, &Settings::voiceShowPreview);
+  addDivider(ovCard);
+  addToggleRow(ovCard, "VoiceSoundCue", nullptr, &Settings::voiceSoundCue);
+  addDivider(ovCard);
+  addComboRow(ovCard, "VoiceIdleUnload", nullptr, voiceIdleCombo,
+              {{"5", "5"}, {"10", "10"}, {"30", "30"}, {"0", "0"}},
+              [this](const QString &v) {
+                settings.voiceIdleUnloadMinutes = v.toInt();
+              });
+
+  retranslators.push_back([this](bool ja) {
+    voiceLangCombo->setItemText(0, ui::trUi("VoiceLangAuto", ja));
+    voiceLangCombo->setItemText(1, ui::trUi("VoiceLangFollow", ja));
+    voiceLangCombo->setItemText(2, ui::trUi("VoiceLangZh", ja));
+    voiceLangCombo->setItemText(3, ui::trUi("VoiceLangJa", ja));
+    voiceLangCombo->setItemText(4, ui::trUi("VoiceLangEn", ja));
+    voiceOutputCombo->setItemText(0, ui::trUi("VoiceLive", ja));
+    voiceOutputCombo->setItemText(1, ui::trUi("VoiceSegment", ja));
+    voiceOutputCombo->setItemText(2, ui::trUi("VoiceFinal", ja));
+    voicePosCombo->setItemText(0, ui::trUi("VoicePosBottom", ja));
+    voicePosCombo->setItemText(1, ui::trUi("VoicePosTop", ja));
+    voiceIdleCombo->setItemText(0, ui::trUi("VoiceIdle5", ja));
+    voiceIdleCombo->setItemText(1, ui::trUi("VoiceIdle10", ja));
+    voiceIdleCombo->setItemText(2, ui::trUi("VoiceIdle30", ja));
+    voiceIdleCombo->setItemText(3, ui::trUi("VoiceIdleNever", ja));
+  });
+
+  vl->addStretch(1);
+  pages->addWidget(page);
+}
+
+// --- Page 4: Immersive (沉浸编辑) ---
+void SettingsWindow::buildImmersivePage() {
+  auto *page = new QWidget();
+  auto *vl = new QVBoxLayout(page);
+  vl->setContentsMargins(0, 0, 6, 12);
+  vl->setSpacing(0);
+
+  makeGroupHeading(vl, "ImmersiveTrigger", 0);
+  QVBoxLayout *card = nullptr;
+  makePanelCard(vl, card);
+  addToggleRow(card, "ImmersiveEnabled", "ImmersiveEnabledHint",
+               &Settings::immersiveEnabled);
+  addDivider(card);
+  addKeycapPairRow(card, "ImmersiveKeyCommit", "Esc", true,
+                   "ImmersiveKeyCancel", "Ctrl+W", true);
+
+  makeGroupHeading(vl, "ImmersiveTypography", 18);
+  QVBoxLayout *typoCard = nullptr;
+  makePanelCard(vl, typoCard);
+  {
+    auto *row = new QHBoxLayout();
+    row->setContentsMargins(0, 10, 0, 10);
+    auto *lbl = new QLabel();
+    lbl->setObjectName("RowTitle");
+    immFontCombo = new QComboBox();
+    immFontCombo->setFixedWidth(210);
+    immFontCombo->addItems(commonFonts("Noto Serif CJK SC"));
+    connect(immFontCombo, &QComboBox::currentTextChanged, this,
+            [this](const QString &f) {
+              if (loading || f.isEmpty())
+                return;
+              settings.immersiveFont = f.toStdString();
+              updatePreviews();
+              saveNow();
+            });
+    retranslators.push_back(
+        [lbl](bool ja) { lbl->setText(ui::trUi("ImmersiveFont", ja)); });
+    row->addWidget(lbl, 1);
+    row->addWidget(immFontCombo, 0);
+    typoCard->addLayout(row);
+  }
+  addDivider(typoCard);
+  {
+    auto *row = new QHBoxLayout();
+    row->setContentsMargins(0, 10, 0, 10);
+    auto *lbl = new QLabel();
+    lbl->setObjectName("RowTitle");
+    immSizeCombo = new QComboBox();
+    immSizeCombo->setMinimumWidth(82);
+    for (int sz = 14; sz <= 40; sz += 2)
+      immSizeCombo->addItem(QString::number(sz), sz);
+    connect(immSizeCombo, &QComboBox::currentIndexChanged, this,
+            [this](int idx) {
+              if (loading || idx < 0)
+                return;
+              settings.immersiveFontSize = immSizeCombo->itemData(idx).toInt();
+              updatePreviews();
+              saveNow();
+            });
+    retranslators.push_back(
+        [lbl](bool ja) { lbl->setText(ui::trUi("ImmersiveFontSize", ja)); });
+    row->addWidget(lbl, 1);
+    row->addWidget(immSizeCombo, 0);
+    typoCard->addLayout(row);
+  }
+
+  makeGroupHeading(vl, "ImmersivePreview", 18);
+  immPreview = new ui::ImmersivePreviewWidget();
+  vl->addWidget(immPreview);
+
+  {
+    auto *launchRow = new QHBoxLayout();
+    launchRow->setContentsMargins(0, 12, 0, 0);
+    auto *launchBtn = new QPushButton();
+    launchBtn->setObjectName("TintButton");
+    launchBtn->setCursor(Qt::PointingHandCursor);
+    connect(launchBtn, &QPushButton::clicked, this, [this]() {
+      QProcess::startDetached(
+          QCoreApplication::applicationFilePath(),
+          {"--immersive", "--config", QString::fromStdString(path.string())});
+    });
+    retranslators.push_back([launchBtn](bool ja) {
+      launchBtn->setText(ja ? QStringLiteral("没入編集を開く")
+                            : QStringLiteral("立即打开沉浸写作"));
+    });
+    launchRow->addWidget(launchBtn, 0);
+    launchRow->addStretch(1);
+    vl->addLayout(launchRow);
+  }
+
+  vl->addStretch(1);
+  pages->addWidget(page);
+}
+
+// --- Page 5: Candidates & Conversion (候选与变换) ---
+void SettingsWindow::buildCandidatesPage() {
+  auto *page = new QWidget();
+  auto *vl = new QVBoxLayout(page);
+  vl->setContentsMargins(0, 0, 6, 12);
+  vl->setSpacing(0);
+
+  // Candidate Content
+  makeGroupHeading(vl, "CandidateContent", 0);
+  QVBoxLayout *contentCard = nullptr;
+  makePanelCard(vl, contentCard);
+  addToggleRow(contentCard, "Emoji", nullptr, &Settings::emoji);
+  addDivider(contentCard);
+  addToggleRow(contentCard, "Association", "AssociationHint",
+               &Settings::association);
+  addToggleRow(contentCard, "NumericAssociation", "NumericAssociationHint",
+               &Settings::numericAssociation, true, &numericRow);
+
+  // Ranking & Learning
+  makeGroupHeading(vl, "CandidateRanking", 18);
+  QVBoxLayout *rankCard = nullptr;
+  makePanelCard(vl, rankCard);
+  addToggleRow(rankCard, "CandidateRerank", "CandidateRerankHint",
+               &Settings::candidateRerank);
+  addDivider(rankCard);
+  addToggleRow(rankCard, "PersonalLearning", "PersonalLearningHint",
+               &Settings::personalLearning);
+
+  // Common Conversion
+  makeGroupHeading(vl, "CommonConversion", 18);
+  QVBoxLayout *commonCard = nullptr;
+  makePanelCard(vl, commonCard);
+  addToggleRow(commonCard, "Completion", "CompletionHint",
+               &Settings::completion);
+  addDivider(commonCard);
+  addToggleRow(commonCard, "EnglishMixed", "EnglishMixedHint",
+               &Settings::englishMixed);
+  addDivider(commonCard);
+  addToggleRow(commonCard, "UppercaseConversion", "UppercaseConversionHint",
+               &Settings::uppercaseConversion);
+  addDivider(commonCard);
+  addToggleRow(commonCard, "VvRawMode", "VvRawModeHint", &Settings::vvRawMode);
+  addDivider(commonCard);
+  addToggleRow(commonCard, "ContinuousPunctuation", "ContinuousPunctuationHint",
+               &Settings::continuousPunctuation);
+  addDivider(commonCard);
+  addToggleRow(commonCard, "AutoPairSymbols", "AutoPairSymbolsHint",
+               &Settings::autoPairSymbols);
+
+  // Chinese Conversion
+  makeGroupHeading(vl, "ChineseConversion", 18);
+  QVBoxLayout *zhCard = nullptr;
+  makePanelCard(vl, zhCard);
+  addToggleRow(zhCard, "Simplification", "SimplificationHint",
+               &Settings::simplification);
+  addDivider(zhCard);
+  addToggleRow(zhCard, "ChineseCorrection", "ChineseCorrectionHint",
+               &Settings::chineseCorrection);
+  addDivider(zhCard);
+  addToggleRow(zhCard, "DirectSymbols", "DirectSymbolsHint",
+               &Settings::chineseDirectSymbols);
+  addDivider(zhCard);
+  addToggleRow(zhCard, "FullShape", "FullShapeHint", &Settings::fullShape);
+
+  // Japanese Conversion
+  makeGroupHeading(vl, "Conversion", 18);
+  QVBoxLayout *jaCard = nullptr;
+  makePanelCard(vl, jaCard);
+  addToggleRow(jaCard, "JapaneseDirectSelect", "JapaneseDirectSelectHint",
+               &Settings::japaneseDirectSelect);
+  addDivider(jaCard);
+  jaStandardKeys =
+      addKeycapPairRow(jaCard, "Cycle", "Space", false, "Commit", "Enter", true);
+  jaDirectKeys = addKeycapPairRow(jaCard, "Commit", "Space", false,
+                                  "DigitSelect", "1–9", true);
+  addDivider(jaCard);
+  addToggleRow(jaCard, "JapaneseCorrection", "JapaneseCorrectionHint",
+               &Settings::japaneseCorrection);
+  addDivider(jaCard);
+  addToggleRow(jaCard, "DirectSymbols", "DirectSymbolsHint",
+               &Settings::japaneseDirectSymbols);
+
+  // Paging keys
+  makeGroupHeading(vl, "Paging", 18);
+  QVBoxLayout *pagingCard = nullptr;
+  makePanelCard(vl, pagingCard, 12, 16);
+  auto *pagingRow = new QHBoxLayout();
+  pagingRow->setSpacing(18);
+
+  const QStringList pageKeys = {",",       ".",          "[",
+                                "]",       "=",          "Page Up",
+                                "Page Down", "Ctrl+Left", "Ctrl+Right"};
+  auto *prevCol = new QVBoxLayout();
+  auto *prevLbl = new QLabel();
+  prevLbl->setObjectName("RowTitle");
+  prevPageCombo = new QComboBox();
+  prevPageCombo->setEditable(true);
+  prevPageCombo->addItems(pageKeys);
+  connect(prevPageCombo, &QComboBox::currentTextChanged, this,
+          [this](const QString &v) {
+            if (loading || v.trimmed().isEmpty())
+              return;
+            settings.prevPage = v.trimmed().toStdString();
+            saveNow();
+          });
+  prevCol->addWidget(prevLbl);
+  prevCol->addWidget(prevPageCombo);
+
+  auto *nextCol = new QVBoxLayout();
+  auto *nextLbl = new QLabel();
+  nextLbl->setObjectName("RowTitle");
+  nextPageCombo = new QComboBox();
+  nextPageCombo->setEditable(true);
+  nextPageCombo->addItems(pageKeys);
+  connect(nextPageCombo, &QComboBox::currentTextChanged, this,
+          [this](const QString &v) {
+            if (loading || v.trimmed().isEmpty())
+              return;
+            settings.nextPage = v.trimmed().toStdString();
+            saveNow();
+          });
+  nextCol->addWidget(nextLbl);
+  nextCol->addWidget(nextPageCombo);
+
+  retranslators.push_back([prevLbl, nextLbl](bool ja) {
+    prevLbl->setText(ui::trUi("PrevPage", ja));
+    nextLbl->setText(ui::trUi("NextPage", ja));
+  });
+
+  pagingRow->addLayout(prevCol, 1);
+  pagingRow->addLayout(nextCol, 1);
+  pagingCard->addLayout(pagingRow);
+
+  vl->addStretch(1);
+  pages->addWidget(page);
+}
+
+// --- Page 6: Fuzzy (模糊音) ---
+void SettingsWindow::buildFuzzyPage() {
+  auto *page = new QWidget();
+  auto *vl = new QVBoxLayout(page);
+  vl->setContentsMargins(0, 0, 6, 12);
+  vl->setSpacing(0);
+
+  auto addFuzzyRow = [&](QVBoxLayout *card, const char *titleKey,
+                         const QString &examples, bool Settings::*member) {
+    auto *row = new QWidget();
+    auto *hl = new QHBoxLayout(row);
+    hl->setContentsMargins(0, 12, 0, 12);
+    hl->setSpacing(12);
+    auto *col = new QVBoxLayout();
+    col->setSpacing(3);
+    auto *t = new QLabel(row);
+    t->setObjectName("RowTitle");
+    auto *ex = new QLabel(examples, row);
+    ex->setObjectName("RowHint");
+    col->addWidget(t);
+    col->addWidget(ex);
+    auto *sw = new ui::ToggleSwitch(row);
+    toggles.push_back({sw, member});
+    retranslators.push_back([t, sw, titleKey](bool ja) {
+      const QString label = ui::trUi(titleKey, ja);
+      t->setText(label);
+      sw->setAccessibleName(label);
+    });
+    connect(sw, &QCheckBox::toggled, this, [this, member](bool checked) {
+      if (loading)
+        return;
+      settings.*member = checked;
+      saveNow();
+    });
+    hl->addLayout(col, 1);
+    hl->addWidget(sw, 0, Qt::AlignVCenter);
+    card->addWidget(row);
+  };
+
+  makeGroupHeading(vl, "FuzzyChinese", 0);
+  QVBoxLayout *zhCard = nullptr;
+  makePanelCard(vl, zhCard);
+  addFuzzyRow(zhCard, "Retroflex", "z / zh　  c / ch　  s / sh",
+              &Settings::retroflex);
+  addDivider(zhCard);
+  addFuzzyRow(zhCard, "NL", "n / l", &Settings::initialNL);
+  addDivider(zhCard);
+  addFuzzyRow(zhCard, "Nasal", "en / eng　  in / ing", &Settings::nasal);
+
+  makeGroupHeading(vl, "FuzzyJapanese", 18);
+  QVBoxLayout *jaCard = nullptr;
+  makePanelCard(vl, jaCard);
+  addFuzzyRow(jaCard, "JapaneseFuzzyVoicing", "か／が　た／だ",
+              &Settings::japaneseFuzzyVoicing);
+  addDivider(jaCard);
+  addFuzzyRow(jaCard, "JapaneseFuzzyLongVowel", "おばさん／おばあさん",
+              &Settings::japaneseFuzzyLongVowel);
+  addDivider(jaCard);
+  addFuzzyRow(jaCard, "JapaneseFuzzyGeminate", "きて／きって",
+              &Settings::japaneseFuzzyGeminate);
+  addDivider(jaCard);
+  addFuzzyRow(jaCard, "JapaneseFuzzyYoon", "びょういん／びよういん",
+              &Settings::japaneseFuzzyYoon);
+
+  vl->addStretch(1);
+  pages->addWidget(page);
+}
+
+// --- Page 7: Custom Words (自定义词) ---
+void SettingsWindow::buildWordsPage() {
+  auto *page = new QWidget();
+  auto *vl = new QVBoxLayout(page);
+  vl->setContentsMargins(0, 4, 6, 12);
+  vl->setSpacing(0);
+
+  QVBoxLayout *card = nullptr;
+  makePanelCard(vl, card, 14, 16);
+
+  auto *hint = new QLabel();
+  hint->setObjectName("RowHint");
+  hint->setWordWrap(true);
+  hint->setContentsMargins(0, 0, 0, 8);
+  card->addWidget(hint);
+
+  wordsEdit = new QPlainTextEdit();
+  wordsEdit->setMinimumHeight(185);
+  wordsEdit->setLineWrapMode(QPlainTextEdit::NoWrap);
+  wordsSaveTimer = new QTimer(this);
+  wordsSaveTimer->setSingleShot(true);
+  wordsSaveTimer->setInterval(400);
+  connect(wordsSaveTimer, &QTimer::timeout, this, [this]() {
+    if (loading)
+      return;
+    settings.customWords = wordsEdit->toPlainText().toStdString();
+    saveNow();
+  });
+  connect(wordsEdit, &QPlainTextEdit::textChanged, this, [this]() {
+    if (loading)
+      return;
+    wordsSaveTimer->start();
+  });
+  card->addWidget(wordsEdit);
+
+  auto *btnRow = new QHBoxLayout();
+  btnRow->setContentsMargins(0, 10, 0, 6);
+  auto *importBtn = new QPushButton();
+  importBtn->setObjectName("TintButton");
+  importBtn->setCursor(Qt::PointingHandCursor);
+  connect(importBtn, &QPushButton::clicked, this, [this]() {
+    QString filePath = QFileDialog::getOpenFileName(
+        this, ui::trUi("ImportWords", japanese), QDir::homePath(),
+        "Text Files (*.txt *.tsv);;All Files (*)");
+    if (filePath.isEmpty())
+      return;
+    QFile f(filePath);
+    if (!f.open(QIODevice::ReadOnly))
+      return;
+    QString incoming = QString::fromUtf8(f.readAll()).trimmed();
+    if (incoming.isEmpty())
+      return;
+    QString existing = wordsEdit->toPlainText().trimmed();
+    QString merged = existing.isEmpty() ? incoming : (existing + "\n" + incoming);
+    wordsEdit->setPlainText(merged);
+    wordImportStatus->setText(QString("已导入：%1").arg(QFileInfo(filePath).fileName()));
+  });
+  btnRow->addWidget(importBtn, 0);
+  btnRow->addStretch(1);
+  card->addLayout(btnRow);
+
+  auto *importHint = new QLabel();
+  importHint->setObjectName("RowHint");
+  importHint->setWordWrap(true);
+  card->addWidget(importHint);
+
+  wordImportStatus = new QLabel();
+  wordImportStatus->setObjectName("AccentHint");
+  wordImportStatus->setWordWrap(true);
+  card->addWidget(wordImportStatus);
+
+  // Learned / Assembled User Words Management Card
+  auto *learnedHeading = new QLabel();
+  learnedHeading->setObjectName("GroupHeading");
+  learnedHeading->setContentsMargins(1, 18, 0, 8);
+  vl->addWidget(learnedHeading);
+
+  QVBoxLayout *learnedCard = nullptr;
+  makePanelCard(vl, learnedCard, 12, 14);
+  {
+    auto *topRow = new QHBoxLayout();
+    topRow->setSpacing(6);
+    auto *filterSeg = new ui::SegmentGroup();
+    filterSeg->setItems({
+        {0, QStringLiteral("全部")},
+        {1, QStringLiteral("中文")},
+        {2, QStringLiteral("日本語")},
+    });
+    filterSeg->setCurrentValue(0);
+    segGroups.push_back(filterSeg);
+    connect(filterSeg, &ui::SegmentGroup::valueChanged, this, [this](int v) {
+      learnedFilterLang = v == 1 ? "zh" : (v == 2 ? "ja" : "all");
+      rebuildLearnedList();
+    });
+
+    learnedSearchEdit = new QLineEdit();
+    learnedSearchEdit->setClearButtonEnabled(true);
+    connect(learnedSearchEdit, &QLineEdit::textChanged, this,
+            [this]() { rebuildLearnedList(); });
+
+    learnedRefreshBtn = new QPushButton();
+    learnedRefreshBtn->setObjectName("HeaderActionButton");
+    learnedRefreshBtn->setCursor(Qt::PointingHandCursor);
+    connect(learnedRefreshBtn, &QPushButton::clicked, this,
+            &SettingsWindow::refreshLearnedWords);
+
+    learnedDeleteBtn = new QPushButton();
+    learnedDeleteBtn->setObjectName("DangerButton");
+    learnedDeleteBtn->setCursor(Qt::PointingHandCursor);
+    learnedDeleteBtn->setEnabled(false);
+    connect(learnedDeleteBtn, &QPushButton::clicked, this,
+            &SettingsWindow::deleteSelectedLearnedWords);
+
+    topRow->addWidget(filterSeg, 0);
+    topRow->addWidget(learnedSearchEdit, 1);
+    topRow->addWidget(learnedRefreshBtn, 0);
+    topRow->addWidget(learnedDeleteBtn, 0);
+    learnedCard->addLayout(topRow);
+    learnedCard->addSpacing(8);
+
+    learnedList = new QListWidget();
+    learnedList->setMinimumHeight(140);
+    learnedList->setMaximumHeight(220);
+    learnedList->setAlternatingRowColors(false);
+    connect(learnedList, &QListWidget::itemChanged, this, [this]() {
+      int checked = 0;
+      for (int i = 0; i < learnedList->count(); ++i)
+        if (learnedList->item(i)->checkState() == Qt::Checked)
+          ++checked;
+      learnedDeleteBtn->setEnabled(!learnedProc && checked > 0);
+    });
+    learnedCard->addWidget(learnedList);
+    learnedCard->addSpacing(6);
+
+    learnedStatusLabel = new QLabel();
+    learnedStatusLabel->setObjectName("RowHint");
+    learnedStatusLabel->setWordWrap(true);
+    learnedCard->addWidget(learnedStatusLabel);
+
+    retranslators.push_back(
+        [this, learnedHeading, filterSeg](bool ja) {
+          learnedHeading->setText(ja ? QStringLiteral("学習済みユーザー辞書")
+                                     : QStringLiteral("已学习自造词库"));
+          filterSeg->setItems({
+              {0, ja ? QStringLiteral("すべて") : QStringLiteral("全部")},
+              {1, QStringLiteral("中文")},
+              {2, QStringLiteral("日本語")},
+          });
+          filterSeg->setCurrentValue(learnedFilterLang == "zh" ? 1
+                                     : learnedFilterLang == "ja" ? 2
+                                                                 : 0);
+          learnedSearchEdit->setPlaceholderText(
+              ja ? QStringLiteral("読み・語句を検索…")
+                 : QStringLiteral("搜索读音或词条…"));
+          learnedRefreshBtn->setText(ja ? QStringLiteral("更新")
+                                        : QStringLiteral("刷新"));
+          learnedDeleteBtn->setText(ja ? QStringLiteral("選択を削除")
+                                       : QStringLiteral("删除所选"));
+        });
+  }
+
+  retranslators.push_back([hint, importBtn, importHint](bool ja) {
+    hint->setText(ui::trUi("WordHint", ja));
+    importBtn->setText(ui::trUi("ImportWords", ja));
+    importHint->setText(ui::trUi("WordImportHint", ja));
+  });
+
+  vl->addStretch(1);
+  pages->addWidget(page);
+}
+
+void SettingsWindow::refreshLearnedWords() {
+  if (!learnedList || learnedProc)
+    return;
+  learnedLoadedOnce = true;
+  learnedList->setEnabled(false);
+  learnedRefreshBtn->setEnabled(false);
+  learnedDeleteBtn->setEnabled(false);
+  pendingEntries.clear();
+  deletedCount = 0;
+  deletingEntries = !wordTasks.empty();
+  learnedStatusLabel->setText(deletingEntries
+      ? (japanese ? QStringLiteral("削除中…") : QStringLiteral("正在删除…"))
+      : (japanese ? QStringLiteral("読み込み中…") : QStringLiteral("正在读取自造词库…")));
+  // Pop tasks from the back. Only publish a complete bilingual snapshot.
+  wordTasks.insert(wordTasks.begin(), {{"ja", {}}, {"zh", {}}});
+  nextWordTask();
+}
+
+void SettingsWindow::wordTaskFailed() {
+  wordTasks.clear();
+  pendingEntries.clear();
+  learnedLoadedOnce = false;
+  learnedRefreshBtn->setEnabled(true);
+  learnedStatusLabel->setText(deletingEntries
+      ? (japanese ? QStringLiteral("処理失敗。削除確認済み %1 件。再読み込みしてください。")
+                  : QStringLiteral("操作失败，已确认删除 %1 条。请刷新核对词库。")).arg(deletedCount)
+      : (japanese ? QStringLiteral("読み込み失敗。再読み込みしてください。")
+                  : QStringLiteral("词库读取失败，请检查 finput-cli 后刷新。")));
+}
+
+void SettingsWindow::nextWordTask() {
+  if (wordTasks.empty()) {
+    learnedEntries.swap(pendingEntries);
+    pendingEntries.clear();
+    learnedList->setEnabled(true);
+    learnedRefreshBtn->setEnabled(true);
+    rebuildLearnedList();
+    if (deletingEntries)
+      learnedStatusLabel->setText((japanese ? QStringLiteral("%1 件削除。")
+                                            : QStringLiteral("已删除 %1 条。")).arg(deletedCount)
+                                  + learnedStatusLabel->text());
+    return;
+  }
+  const auto cli = findFinputCli();
+  if (cli.isEmpty())
+    return wordTaskFailed();
+  const auto task = wordTasks.back();
+  wordTasks.pop_back();
+  auto *proc = new QProcess(this);
+  learnedProc = proc;
+  connect(proc, &QProcess::errorOccurred, this, [this, proc](auto error) {
+    if (error == QProcess::FailedToStart && learnedProc == proc) {
+      learnedProc = nullptr;
+      proc->deleteLater();
+      wordTaskFailed();
+    }
+  });
+  connect(proc, &QProcess::finished, this,
+          [this, proc, task](int code, QProcess::ExitStatus status) {
+    learnedProc = nullptr;
+    proc->deleteLater();
+    if (status != QProcess::NormalExit || code != 0)
+      return wordTaskFailed();
+    const auto out = proc->readAllStandardOutput();
+    if (!task.payload.isEmpty()) {
+      bool ok = false;
+      int count = out.trimmed().toInt(&ok);
+      if (!ok || count < 0 || count > 64)
+        return wordTaskFailed();
+      deletedCount += count;
+    } else {
+      for (const auto &line : QString::fromUtf8(out).split('\n', Qt::SkipEmptyParts)) {
+        const auto tab = line.indexOf('\t');
+        if (tab <= 0 || tab + 1 == line.size())
+          return wordTaskFailed();
+        pendingEntries.push_back({task.lang, line.left(tab), line.mid(tab + 1)});
+      }
+    }
+    nextWordTask();
+  });
+  QTimer::singleShot(30000, proc, [proc] {
+    if (proc->state() != QProcess::NotRunning)
+      proc->kill();
+  });
+  proc->start(cli, {"--manage-words", task.lang, task.payload.isEmpty() ? "list" : "-"});
+  if (!task.payload.isEmpty())
+    proc->write(task.payload);
+  proc->closeWriteChannel();
+}
+
+void SettingsWindow::rebuildLearnedList() {
+  if (!learnedList || !learnedStatusLabel || !learnedList->isEnabled())
+    return;
+  learnedList->blockSignals(true);
+  learnedList->clear();
+  const QString query =
+      learnedSearchEdit ? learnedSearchEdit->text().trimmed().toLower() : "";
+  int shown = 0;
+  for (const auto &e : learnedEntries) {
+    if (learnedFilterLang != "all" && e.lang != learnedFilterLang)
+      continue;
+    if (!query.isEmpty() && !e.reading.toLower().contains(query) &&
+        !e.word.toLower().contains(query))
+      continue;
+    QString tag = e.lang == "ja" ? QStringLiteral("[日]") : QStringLiteral("[中]");
+    auto *item = new QListWidgetItem(
+        QStringLiteral("%1  %2  ·  %3").arg(tag, e.word, e.reading));
+    item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
+    item->setCheckState(Qt::Unchecked);
+    item->setData(Qt::UserRole, QStringList{e.lang, e.reading, e.word});
+    learnedList->addItem(item);
+    ++shown;
+  }
+  learnedList->blockSignals(false);
+  learnedDeleteBtn->setEnabled(false);
+  if (learnedEntries.empty()) {
+    learnedStatusLabel->setText(
+        japanese ? QStringLiteral("自造語はまだ登録されていません（Tab 文節編集で作成した語句がここに表示されます）")
+                 : QStringLiteral("暂无自造词条（通过 Tab 分段组出的新词会显示在此处，可勾选批量删除）"));
+  } else {
+    learnedStatusLabel->setText(
+        japanese ? QStringLiteral("表示中 %1 / 合計 %2 件").arg(shown).arg(learnedEntries.size())
+                 : QStringLiteral("显示 %1 / 共 %2 条自造词").arg(shown).arg(learnedEntries.size()));
+  }
+}
+
+void SettingsWindow::deleteSelectedLearnedWords() {
+  if (!learnedList || !learnedList->isEnabled() || learnedProc)
+    return;
+  QStringList zhRows, jaRows;
+  for (int i = 0; i < learnedList->count(); ++i) {
+    auto *item = learnedList->item(i);
+    if (item->checkState() != Qt::Checked)
+      continue;
+    const auto fields = item->data(Qt::UserRole).toStringList();
+    if (fields.size() != 3)
+      return;
+    (fields[0] == "ja" ? jaRows : zhRows).append(fields[1] + '\t' + fields[2]);
+  }
+  auto enqueue = [this](const QString &lang, const QStringList &rows) {
+    for (int pos = 0; pos < rows.size(); pos += 64)
+      wordTasks.push_back({lang, ("delete_batch\n" + rows.mid(pos, 64).join('\n')).toUtf8()});
+  };
+  enqueue("zh", zhRows);
+  enqueue("ja", jaRows);
+  if (wordTasks.empty())
+    return;
+  refreshLearnedWords();
+}
+
+void SettingsWindow::selectPage(int index) {
+  if (index < 0 || index >= 8)
+    return;
+  if (index == 7 && !learnedLoadedOnce)
+    refreshLearnedWords();
+  currentPageIdx = index;
+  for (int i = 0; i < pages->count(); ++i) {
+    auto *w = pages->widget(i);
+    if (i == index) {
+      w->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+    } else {
+      w->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+    }
+  }
+  pages->setCurrentIndex(index);
+  pages->adjustSize();
+  for (int i = 0; i < static_cast<int>(navButtons.size()); ++i)
+    navButtons[i]->setActive(i == index);
+  sectionTitle->setText(ui::trUi(kPages[index].titleKey, japanese));
+  sectionDesc->setText(ui::trUi(kPages[index].descKey, japanese));
+  if (scroller && scroller->verticalScrollBar())
+    scroller->verticalScrollBar()->setValue(0);
+}
+
+void SettingsWindow::applyTheme() {
+  bool dark = false;
+  if (settings.theme == "Dark")
+    dark = true;
+  else if (settings.theme == "Light")
+    dark = false;
+  else
+    dark = ui::isSystemDark();
+
+  themeRuntime.sync(settings, userThemesDir(path), dark);
+  pal = themeRuntime.palette();
+
+  if (auto *cs = dynamic_cast<ChevronStyle *>(qApp->style())) {
+    cs->setArrowColor(pal.soft);
+  } else {
+    qApp->setStyle(new ChevronStyle(pal.soft));
+  }
+
+  setStyleSheet(ui::buildWindowStyleSheet(pal));
+  brandLogo->setColor(pal.railMark);
+  for (auto *btn : navButtons)
+    btn->setPaletteColors(pal);
+  for (auto &tb : toggles)
+    tb.sw->setPaletteColors(pal);
+  for (auto *sw : dynamicThemeToggles)
+    sw->setPaletteColors(pal);
+  for (auto *pg : pillGroups)
+    pg->setPaletteColors(pal);
+  for (auto *sg : segGroups)
+    sg->setPaletteColors(pal);
+  if (candPreview)
+    candPreview->setPaletteColors(pal);
+}
+
+void SettingsWindow::retranslateUi() {
+  japanese = ui::isJapaneseUi(settings.uiLanguage);
+  setWindowTitle(ui::trUi("Title", japanese));
+  for (int i = 0; i < 8; ++i)
+    navButtons[i]->setText(ui::trUi(kPages[i].titleKey, japanese));
+  sectionTitle->setText(ui::trUi(kPages[currentPageIdx].titleKey, japanese));
+  sectionDesc->setText(ui::trUi(kPages[currentPageIdx].descKey, japanese));
+  for (const auto &fn : retranslators)
+    fn(japanese);
+}
+
+void SettingsWindow::updatePreviews() {
+  if (candPreview) {
+    candPreview->setPreviewOptions(
+        QString::fromStdString(settings.candidateFont),
+        settings.candidateFontSize, settings.horizontal,
+        settings.candidateLines, settings.pageSize,
+        themeRuntime.seasonalEffect(), &themeRuntime);
+  }
+  if (immPreview) {
+    immPreview->setPreviewOptions(
+        QString::fromStdString(settings.immersiveFont),
+        settings.immersiveFontSize, ui::trUi("ImmersiveStamp", japanese),
+        ui::trUi("ImmersivePreviewSample", japanese));
+  }
+}
+
+void SettingsWindow::syncUiFromSettings() {
+  loading = true;
+  for (const auto &tb : toggles)
+    tb.sw->setChecked(settings.*(tb.member));
+
+  defaultLangPill->setSelectedId(
+      QString::fromStdString(settings.defaultInputLanguage));
+  int swIdx =
+      switchCombo->findData(QString::fromStdString(settings.switchShortcut));
+  switchCombo->setCurrentIndex(swIdx >= 0 ? swIdx : 0);
+  int enIdx =
+      englishCombo->findData(QString::fromStdString(settings.englishShortcut));
+  englishCombo->setCurrentIndex(enIdx >= 0 ? enIdx : 0);
+
+  uiLangPill->setSelectedId(QString::fromStdString(settings.uiLanguage));
+  themePill->setSelectedId(QString::fromStdString(settings.theme));
+  colorPill->setSelectedId(
+      settings.colorSeed > 0 ? "Random"
+                             : QString::fromStdString(settings.colorScheme));
+  if (settings.effectSeed > 0) {
+    effectPill->setSelectedId("Random");
+  } else {
+    auto fx = ui::resolveSeasonalEffect(settings.effectId, 0);
+    effectPill->setSelectedId(ui::seasonalEffectId(fx));
+  }
+
+  candFontCombo->setCurrentText(QString::fromStdString(settings.candidateFont));
+  int csIdx = candSizeCombo->findData(settings.candidateFontSize);
+  if (csIdx >= 0)
+    candSizeCombo->setCurrentIndex(csIdx);
+  linesSeg->setCurrentValue(settings.candidateLines);
+  pageSizeSeg->setCurrentValue(settings.pageSize);
+
+  auto setComboData = [](QComboBox *cb, const QVariant &v) {
+    int i = cb->findData(v);
+    if (i >= 0)
+      cb->setCurrentIndex(i);
+  };
+  setComboData(voiceHoldCombo, QString::fromStdString(settings.voiceHoldKey));
+  setComboData(voiceToggleCombo,
+               QString::fromStdString(settings.voiceToggleKey));
+  setComboData(voiceLangCombo, QString::fromStdString(settings.voiceLanguage));
+  setComboData(voiceOutputCombo,
+               QString::fromStdString(settings.voiceOutputMode));
+  setComboData(voicePosCombo,
+               QString::fromStdString(settings.voiceOverlayPosition));
+  setComboData(voiceIdleCombo, QString::number(settings.voiceIdleUnloadMinutes));
+
+  immFontCombo->setCurrentText(QString::fromStdString(settings.immersiveFont));
+  int isIdx = immSizeCombo->findData(settings.immersiveFontSize);
+  if (isIdx >= 0)
+    immSizeCombo->setCurrentIndex(isIdx);
+
+  if (numericRow)
+    numericRow->setEnabled(settings.association);
+  if (jaStandardKeys && jaDirectKeys) {
+    jaStandardKeys->setVisible(!settings.japaneseDirectSelect);
+    jaDirectKeys->setVisible(settings.japaneseDirectSelect);
+  }
+  prevPageCombo->setCurrentText(QString::fromStdString(settings.prevPage));
+  nextPageCombo->setCurrentText(QString::fromStdString(settings.nextPage));
+  wordsEdit->setPlainText(QString::fromStdString(settings.customWords));
+
+  loading = false;
+  applyTheme();
+  rebuildThemeSwatches();
+  rebuildThemeOptionsPanel();
+  rebuildThemePluginsList();
+  retranslateUi();
+  rebuildAppRulesList();
+  updatePreviews();
+}
+
+void SettingsWindow::reloadFromDisk() {
+  settings = loadSettings(path);
+  syncUiFromSettings();
+  statusLabel->setText(ui::trUi("SavedLive", japanese));
+}
+
+void SettingsWindow::resetToDefaults() {
+  if (wordsSaveTimer)
+    wordsSaveTimer->stop();
+  settings = Settings{};
+  syncUiFromSettings();
+  saveNow();
+}
+
+void SettingsWindow::closeEvent(QCloseEvent *event) {
+  if (wordsSaveTimer && wordsSaveTimer->isActive()) {
+    wordsSaveTimer->stop();
+    settings.customWords = wordsEdit->toPlainText().toStdString();
+    saveNow();
+  }
+  QMainWindow::closeEvent(event);
+}
+
+void SettingsWindow::saveNow() {
+  std::string err;
+  if (saveSettings(path, settings, &err)) {
+    statusLabel->setText(
+        QString("%1 · %2")
+            .arg(ui::trUi("SavedLive", japanese),
+                 QTime::currentTime().toString("HH:mm:ss")));
+  } else {
+    statusLabel->setText(
+        QString("保存失败：%1").arg(QString::fromStdString(err)));
+  }
+}
+
+void SettingsWindow::showStatusDialog() {
+  QDialog dlg(this);
+  dlg.setWindowTitle(ui::trUi("ModelStatusTitle", japanese));
+  dlg.setStyleSheet(styleSheet());
+  dlg.resize(440, 260);
+  auto *vl = new QVBoxLayout(&dlg);
+  vl->setContentsMargins(20, 18, 20, 18);
+  vl->setSpacing(12);
+
+  auto *title = new QLabel("Finput Universal v0.1.0", &dlg);
+  title->setObjectName("GroupHeading");
+  vl->addWidget(title);
+
+  auto *info = new QLabel(
+      QString("配置文件：%1\n用户数据：%2")
+          .arg(QString::fromStdString(path.string()),
+               QDir::home().filePath(".local/share/finput/profile")),
+      &dlg);
+  info->setObjectName("RowHint");
+  info->setWordWrap(true);
+  info->setTextInteractionFlags(Qt::TextSelectableByMouse);
+  vl->addWidget(info);
+
+  auto *modelLbl = new QLabel("正在检测语言模型与 Fcitx5 状态…", &dlg);
+  modelLbl->setObjectName("RowTitle");
+  modelLbl->setWordWrap(true);
+  vl->addWidget(modelLbl, 1);
+
+  auto *proc = new QProcess(&dlg);
+  connect(proc, &QProcess::finished, &dlg,
+          [modelLbl, proc](int code, QProcess::ExitStatus) {
+            QString out =
+                QString::fromUtf8(proc->readAllStandardOutput()).trimmed();
+            QProcess imProc;
+            imProc.start("fcitx5-remote", {"-n"});
+            imProc.waitForFinished(500);
+            QString im =
+                QString::fromUtf8(imProc.readAllStandardOutput()).trimmed();
+            modelLbl->setText(
+                QString("模型检查 (%1)：%2\n当前 Fcitx5 输入法：%3")
+                    .arg(code == 0 ? "就绪" : "部分未就绪",
+                         out.isEmpty() ? "未返回" : out,
+                         im.isEmpty() ? "无焦点" : im));
+          });
+  proc->start(findFinputCli(), {"--models"});
+
+  auto *closeBtn = new QPushButton("关闭", &dlg);
+  closeBtn->setObjectName("TintButton");
+  connect(closeBtn, &QPushButton::clicked, &dlg, &QDialog::accept);
+  auto *btnRow = new QHBoxLayout();
+  btnRow->addStretch(1);
+  btnRow->addWidget(closeBtn);
+  vl->addLayout(btnRow);
+
+  dlg.exec();
+}
+
+} // namespace finput

@@ -1,0 +1,4870 @@
+# Finput curated offline English lexicon for collision-aware mixed input.
+# Format: lowercase (when display equals key) or lowercase<TAB>Canonical.
+able
+about
+above
+accept
+access
+account
+achieve
+acl	ACL
+across
+act
+action
+active
+activity
+actor
+actual
+actually
+add
+address
+admin
+adobe	Adobe
+adopt
+advance
+advice
+advise
+aes	AES
+affair
+affect
+afford
+afraid
+after
+again
+against
+age
+agency
+agent
+agi	AGI
+agile
+agree
+ahead
+aid
+aim
+air
+airbnb	Airbnb
+airpods	AirPods
+airport
+ajax	AJAX
+alarm
+album
+alert
+algorithm
+alias
+alibaba	Alibaba
+align
+alignment
+alipay	Alipay
+alive
+all
+allow
+almost
+alone
+along
+already
+also
+alter
+although
+always
+amazon	Amazon
+amd	AMD
+among
+amount
+analysis
+analyze
+anchor
+ancient
+and
+android	Android
+angel
+angle
+angry
+angular	Angular
+animal
+animation
+announce
+annual
+another
+ansible	Ansible
+answer
+anthropic	Anthropic
+antigravity	Antigravity
+any
+anybody
+anyone
+anything
+anyway
+anywhere
+apache	Apache
+apart
+apartment
+api	API
+apk	APK
+app
+appeal
+appear
+append
+apple	Apple
+apply
+appoint
+approach
+approve
+april	April
+arch	Arch
+archive
+area
+argue
+argument
+arise
+arm	ARM
+around
+arrange
+array
+arrive
+art
+article
+artist
+ascii	ASCII
+aside
+ask
+aspect
+asr	ASR
+assert
+asset
+assign
+assist
+assistant
+assume
+assure
+ast	AST
+astro	Astro
+async
+atlassian	Atlassian
+attach
+attack
+attempt
+attend
+attention
+attitude
+attract
+attribute
+audio
+audit
+august	August
+author
+authority
+auto
+automate
+automatic
+autoscaling
+available
+avatar
+average
+avi	AVI
+avoid
+avx	AVX
+await
+awake
+award
+aware
+away
+awesome
+awful
+awk
+aws	AWS
+axis
+azure	Azure
+babel	Babel
+back
+backend
+background
+backlog
+backup
+badge
+bag
+baidu	Baidu
+balance
+ball
+band
+bank
+banner
+bar
+bare
+barely
+barrier
+base
+based
+bash
+basic
+basis
+batch
+bath
+battery
+battle
+bazel	Bazel
+beach
+beam
+bear
+beat
+beautiful
+beauty
+became
+because
+become
+bed
+bedroom
+beer
+before
+begin
+behalf
+behave
+behavior
+behind
+beijing	Beijing
+being
+belief
+believe
+bell
+belong
+below
+belt
+bench
+benchmark
+benchmarking
+bend
+beneath
+benefit
+beside
+best
+beta
+better
+between
+beyond
+bias
+big
+bike
+bilibili	Bilibili
+bill
+billion
+bin
+binary
+bind
+binding
+bing	Bing
+bio
+bios	BIOS
+bird
+birth
+bit
+bitbucket	Bitbucket
+bite
+black
+blame
+blank
+blast
+blend
+blender	Blender
+blind
+block
+blog
+blood
+bloom
+blow
+blue
+bluesky	Bluesky
+bmp	BMP
+board
+boat
+body
+boil
+bold
+bolt
+bomb
+bond
+bone
+bonus
+book
+bookmark
+boolean
+boom
+boost
+boot
+booth
+bootstrap	Bootstrap
+border
+bore
+born
+borrow
+boss
+bot
+both
+bother
+bottle
+bottom
+bought
+bounce
+bound
+boundary
+box
+boy
+brace
+bracket
+brain
+branch
+brand
+brave	Brave
+bread
+break
+breakfast
+breath
+breathe
+breed
+brick
+bridge
+brief
+bright
+bring
+broad
+broadcast
+broke
+broken
+broker
+bronze
+brother
+brought
+brown
+browse
+browser
+brush
+bubble
+bucket
+budget
+buffer
+bug
+build
+builder
+building
+built
+bulk
+bullet
+bun	Bun
+bunch
+bundle
+burden
+bureau
+burn
+burst
+bus
+business
+busy
+but
+button
+buy
+buyer
+buzz
+bye
+byte
+bytedance	ByteDance
+cab
+cabin
+cabinet
+cable
+cache
+cafe
+cage
+cake
+calculate
+calendar
+call
+calm
+came
+camera
+camp
+campaign
+campus
+can
+cancel
+cancer
+candidate
+candle
+candy
+canva	Canva
+cap
+capability
+capable
+capacity
+cape
+capital
+captain
+capture
+car
+carbon
+card
+care
+career
+careful
+carefully
+cargo
+carpet
+carry
+cart
+case
+cash
+cast
+castle
+cat
+catalog
+catch
+category
+cause
+caution
+cave
+cdn	CDN
+cease
+ceiling
+celebrate
+cell
+center
+centos	CentOS
+central
+century
+ceremony
+certain
+certainly
+chain
+chair
+chairman
+challenge
+chamber
+champion
+chance
+change
+changelog
+channel
+chaos
+chapter
+character
+characteristic
+charge
+charity
+chart
+charter
+chase
+chat
+chatgpt	ChatGPT
+cheap
+check
+checkbox
+checkout
+cheek
+cheer
+cheese
+chef
+chemical
+chemistry
+cherry
+chest
+chicken
+chief
+child
+children
+chill
+chin
+china	China
+chinese	Chinese
+chip
+chocolate
+choice
+choose
+chord
+chose
+chosen
+chrome	Chrome
+chromium	Chromium
+chunk
+church
+circle
+circuit
+circumstance
+cisco	Cisco
+cite
+citizen
+city
+civil
+claim
+clamp
+clap
+clarify
+clarity
+class
+classic
+classical
+classroom
+claude	Claude
+clause
+clean
+clear
+clearly
+clerk
+clever
+cli	CLI
+click
+client
+cliff
+climate
+climb
+clinic
+clip
+clipboard
+clock
+clone
+close
+closely
+closer
+closest
+closure
+cloth
+clothes
+cloud
+cloudflare	Cloudflare
+cluster
+cmake	CMake
+coach
+coal
+coast
+coat
+code
+codec
+codex	Codex
+coding
+coffee
+coil
+coin
+cold
+collaborate
+collapse
+collar
+colleague
+collect
+collection
+collective
+college
+collision
+color
+column
+com	COM
+comb
+combat
+combine
+come
+comedy
+comfort
+comfortable
+command
+comment
+commerce
+commercial
+commission
+commit
+commitment
+committee
+common
+commonly
+communicate
+communication
+community
+compact
+company
+compare
+comparison
+compete
+competition
+competitive
+competitor
+compile
+compiler
+complain
+complaint
+complete
+completely
+complex
+complexity
+compliance
+component
+compose
+composer
+composition
+compound
+comprehensive
+compress
+compression
+comprise
+compute
+computer
+computing
+conceal
+concentrate
+concept
+concern
+concerned
+concert
+conclude
+conclusion
+concrete
+condition
+conduct
+conference
+confidence
+confident
+config
+configuration
+configure
+confirm
+conflict
+confluence	Confluence
+confront
+confuse
+confusion
+connect
+connection
+conscious
+consensus
+consent
+consequence
+conservative
+consider
+considerable
+consideration
+consist
+consistent
+console
+constant
+constitute
+construct
+construction
+consult
+consultant
+consume
+consumer
+contact
+contain
+container
+content
+contest
+context
+continue
+continuous
+contract
+contrast
+contribute
+contribution
+control
+controller
+convenient
+convention
+conventional
+conversation
+convert
+convey
+convince
+cook
+cookie
+cool
+cooperate
+coordinate
+cope
+copilot	Copilot
+copy
+copyright
+core
+corn
+corner
+corporate
+corporation
+correct
+correction
+correlate
+correspond
+cors	CORS
+cost
+cotton
+couch
+could
+council
+count
+counter
+country
+county
+couple
+courage
+course
+court
+cousin
+cover
+coverage
+cow
+cpp	C++
+cpu	CPU
+crack
+craft
+crash
+crawl
+crazy
+crc	CRC
+create
+creation
+creative
+creator
+creature
+credit
+crew
+crime
+criminal
+crisis
+crisp
+criteria
+critic
+critical
+criticism
+criticize
+crm	CRM
+crop
+cross
+crowd
+crown
+crucial
+crude
+cruel
+cruise
+crush
+cry
+crystal
+csrf	CSRF
+css	CSS
+csv	CSV
+cube
+cuda	CUDA
+culture
+cup
+cupboard
+cure
+curious
+curl
+currency
+current
+currently
+curriculum
+cursor	Cursor
+curtain
+curve
+cushion
+custom
+customer
+customize
+cut
+cute
+cycle
+cypress	Cypress
+dad
+dag	DAG
+daily
+damage
+damp
+dance
+danger
+dangerous
+dare
+dark
+darkmode
+darkness
+data
+database
+databricks	Databricks
+datadog	Datadog
+date
+daughter
+dawn
+day
+ddl	DDL
+ddos	DDoS
+dead
+deadline
+deal
+dealer
+dear
+death
+debate
+debian	Debian
+debt
+debug
+decade
+decay
+december	December
+decent
+decide
+decision
+deck
+declare
+decline
+decode
+decoder
+decorate
+decrease
+dedicate
+deep
+deeply
+deepseek	DeepSeek
+deer
+defeat
+defend
+defense
+deficit
+define
+definitely
+definition
+degree
+delay
+delegate
+delete
+deliberate
+delicate
+delight
+deliver
+delivery
+dell	Dell
+demand
+demo
+democracy
+democrat
+demonstrate
+denial
+deno	Deno
+dense
+density
+deny
+depart
+department
+departure
+depend
+dependent
+deploy
+deployment
+deposit
+depress
+depression
+depth
+deputy
+derive
+describe
+description
+desert
+deserve
+design
+designer
+desire
+desk
+desktop
+desperate
+despite
+destination
+destroy
+destruction
+detail
+detailed
+detect
+detection
+detector
+determine
+deterministic
+dev
+develop
+developer
+development
+device
+devil
+devops	DevOps
+devote
+dhcp	DHCP
+diagram
+dial
+dialog
+dialogue
+diamond
+diary
+dict
+dictionary
+did
+die
+diet
+diff
+differ
+difference
+different
+difficult
+difficulty
+dig
+digest
+digit
+digital
+dignity
+dilemma
+dimension
+diminish
+dinner
+dip
+direct
+direction
+directly
+directml	DirectML
+director
+directory
+directx	DirectX
+dirt
+dirty
+disable
+disagree
+disappear
+disappoint
+disaster
+disc
+discard
+discipline
+disclose
+discord	Discord
+discount
+discover
+discovery
+discuss
+discussion
+disease
+dish
+disk
+dismiss
+disorder
+display
+dispose
+dispute
+distance
+distant
+distinct
+distinction
+distinguish
+distort
+distract
+distribute
+distribution
+district
+disturb
+dive
+diverse
+diversity
+divide
+dividend
+division
+divorce
+django	Django
+dll	DLL
+dmg	DMG
+dml	DML
+dna
+dns	DNS
+doc
+dock
+docker	Docker
+dockerfile
+docs
+doctor
+document
+documentation
+dodge
+dog
+doll
+dollar
+dom	DOM
+domain
+domestic
+dominant
+dominate
+donate
+done
+donor
+door
+dose
+dot
+double
+doubt
+dough
+douyin	Douyin
+down
+download
+downtown
+dozen
+dpi	DPI
+dpo	DPO
+draft
+drag
+drain
+dram	DRAM
+drama
+dramatic
+draw
+drawer
+drawing
+dream
+dress
+drift
+drill
+drink
+drive
+driver
+drm	DRM
+drop
+dropbox	Dropbox
+dropdown
+drought
+drove
+drown
+drug
+drum
+dry
+dual
+duck
+duckdb	DuckDB
+due
+dull
+dumb
+dump
+duplicate
+durable
+during
+dust
+duty
+dwarf
+dwell
+dynamic
+each
+eager
+ear
+early
+earn
+earth
+ease
+easily
+east
+eastern
+easy
+eat
+echo
+economy
+edge	Edge
+edit
+edition
+editor
+educate
+education
+educator
+effect
+effective
+effectively
+efficiency
+efficient
+effort
+egg
+ego
+eight
+either
+elaborate
+elastic	Elastic
+elasticsearch	Elasticsearch
+elbow
+elder
+elect
+election
+electric
+electrical
+electricity
+electron	Electron
+electronic
+element
+elementary
+elephant
+elevate
+elevator
+eleven
+eligible
+eliminate
+elite
+else
+elsewhere
+emacs	Emacs
+email
+embed
+embedding
+embeddings
+embrace
+emerge
+emergency
+emission
+emit
+emoji
+emotion
+emotional
+emphasis
+emphasize
+empire
+employ
+employee
+employer
+employment
+empty
+enable
+encode
+encoder
+encounter
+encourage
+end
+endless
+endorse
+endpoint
+endure
+enemy
+energy
+enforce
+engage
+engine
+engineer
+engineering
+english	English
+enhance
+enjoy
+enormous
+enough
+ensure
+enter
+enterprise
+entertain
+enthusiasm
+entire
+entirely
+entitle
+entity
+entrance
+entry
+env
+envelope
+environment
+envoy	Envoy
+eof	EOF
+episode
+equal
+equally
+equation
+equip
+equipment
+equity
+equivalent
+era
+erase
+erect
+erlang	Erlang
+erp	ERP
+error
+esbuild
+escape
+eslint	ESLint
+especially
+essay
+essence
+essential
+establish
+estate
+estimate
+etc
+eternal
+ethics
+ethnic
+etl	ETL
+eval
+evaluate
+evaluation
+even
+evening
+event
+eventually
+ever
+every
+everybody
+everyday
+everyone
+everything
+everywhere
+evidence
+evident
+evil
+evolution
+evolve
+exact
+exactly
+exam
+examine
+example
+exceed
+excel	Excel
+excellent
+except
+exception
+excess
+exchange
+excite
+excited
+excitement
+exciting
+exclude
+exclusive
+excuse
+exe	EXE
+exec
+execute
+execution
+executive
+exercise
+exhaust
+exhibit
+exist
+existence
+existing
+exit
+expand
+expansion
+expect
+expectation
+expense
+expensive
+experience
+experiment
+expert
+explain
+explanation
+explicit
+explode
+exploit
+explore
+export
+expose
+exposure
+express	Express
+expression
+extend
+extension
+extensive
+extent
+external
+extra
+extract
+extraordinary
+extreme
+extremely
+eye
+fabric
+face
+facebook	Facebook
+facility
+fact
+factor
+factory
+faculty
+fade
+fail
+failure
+faint
+fair
+fairly
+faith
+fake
+fall
+false
+fame
+familiar
+family
+famous
+fan
+fancy
+fantastic
+faq	FAQ
+far
+fare
+farm
+farmer
+fashion
+fast
+fastapi	FastAPI
+fat
+fatal
+fate
+father
+fault
+favor
+favorite
+fax
+fear
+feasible
+feast
+feat
+feature
+february	February
+fed
+federal
+fedora	Fedora
+fee
+feed
+feedback
+feel
+feeling
+feet
+fell
+fellow
+female
+fence
+festival
+fetch
+fever
+few
+ffmpeg	FFmpeg
+fiber
+fiction
+field
+fierce
+fifo	FIFO
+fifteen
+fifth
+fifty
+fight
+figma	Figma
+figure
+file
+fill
+film
+filter
+final
+finally
+finance
+financial
+find
+finding
+fine
+finetune
+finger
+finish
+finput	Finput
+fire
+firebase	Firebase
+firefox	Firefox
+firm
+firmly
+first
+fiscal
+fish
+fist
+fit
+five
+fix
+fixed
+flag
+flame
+flash
+flask	Flask
+flat
+flavor
+flaw
+flee
+fleet
+flesh
+flex
+flexible
+flight
+flip
+float
+flock
+flood
+floor
+flour
+flow
+flower
+flu
+fluid
+flush
+flutter	Flutter
+fly
+foam
+focus
+fog
+fold
+folder
+folk
+follow
+following
+fond
+font
+food
+fool
+foot
+football
+for
+forbid
+force
+forecast
+foreign
+forest
+forever
+forge
+forget
+forgive
+fork
+form
+formal
+format
+formation
+former
+formula
+forth
+fortune
+forty
+forum
+forward
+fossil
+foster
+found
+foundation
+founder
+fountain
+four
+fourth
+fps	FPS
+fraction
+fragile
+frame
+framework
+frank
+fraud
+free
+freedom
+freeze
+french
+frequent
+frequently
+fresh
+friction
+friday	Friday
+friend
+friendly
+friendship
+fright
+frighten
+frog
+from
+front
+frontend
+frost
+frown
+frozen
+fruit
+frustrate
+ftp	FTP
+fuel
+fujitsu	Fujitsu
+fulfill
+full
+fullstack
+fullwidth
+fully
+fun
+function
+functional
+fund
+fundamental
+funding
+funeral
+funny
+fur
+furnish
+furniture
+further
+furthermore
+fury
+fuse
+fusion
+future
+fuzzy
+gadget
+gain
+galaxy
+gallery
+game
+gang
+gap
+garage
+garbage
+garden
+garlic
+gas
+gate
+gather
+gauge
+gave
+gay
+gaze
+gcp	GCP
+gdi	GDI
+gear
+gem
+gemini	Gemini
+gender
+gene
+general
+generally
+generate
+generation
+generator
+generic
+generous
+genetic
+genius
+genre
+gentle
+gentleman
+genuine
+geography
+geometry
+gesture
+get
+ghost
+giant
+gif	GIF
+gift
+gig
+girl
+git	Git
+github	GitHub
+gitignore
+gitlab	GitLab
+give
+given
+glad
+glance
+glare
+glass
+gleam
+glide
+glimpse
+global
+globe
+gloom
+glory
+glove
+glow
+glue
+gmail	Gmail
+gnome	GNOME
+goal
+goat
+god
+godot	Godot
+golang	Golang
+gold
+golden
+golf
+gone
+good
+goodbye
+goods
+google	Google
+goose
+gorgeous
+gospel
+gossip
+got
+govern
+government
+governor
+gpl	GPL
+gps	GPS
+gpt	GPT
+gpu	GPU
+grab
+grace
+grade
+gradle	Gradle
+gradual
+gradually
+graduate
+grafana	Grafana
+grain
+grand
+grandfather
+grandmother
+grant
+grape
+graph
+graphic
+graphql	GraphQL
+grasp
+grass
+grateful
+grave
+gravel
+gravity
+gray
+great
+greatly
+greed
+green
+greet
+grep
+grey
+grid
+grief
+grill
+grim
+grin
+grind
+grip
+grocery
+groom
+groove
+gross
+ground
+group
+grow
+growth
+grpc	gRPC
+guarantee
+guard
+guardrail
+guess
+guest
+gui	GUI
+guid	GUID
+guide
+guideline
+guilt
+guilty
+guitar
+gulf
+gun
+guy
+gym
+habit
+hack
+hacker
+hair
+half
+halfwidth
+hall
+hallucination
+halt
+hammer
+hand
+handful
+handle
+handsome
+hang
+happen
+happily
+happy
+harbor
+hard
+hardly
+hardware
+harm
+harmony
+harsh
+harvest
+haskell	Haskell
+haste
+hat
+hatch
+hate
+haul
+have
+hawk
+hazard
+hdd	HDD
+hdmi	HDMI
+hdr	HDR
+head
+headline
+headquarters
+heal
+health
+healthy
+heap
+hear
+hearing
+heart
+heat
+heaven
+heavy
+hedge
+heel
+height
+heir
+held
+helicopter
+hell
+hello
+helm	Helm
+helmet
+help
+helpful
+hence
+her
+herb
+herd
+here
+heritage
+hero
+heroku	Heroku
+hesitate
+heuristic
+hidden
+hide
+high
+highlight
+highly
+highway
+hike
+hill
+him
+himself
+hint
+hip
+hiragana
+hire
+his
+historian
+historic
+historical
+history
+hit
+hitachi	Hitachi
+hive
+hls	HLS
+hobby
+hold
+holder
+hole
+holiday
+hollow
+holy
+home
+homebrew	Homebrew
+homework
+honda	Honda
+honest
+honey
+honor
+hook
+hop
+hope
+horizon
+horizontal
+horn
+horror
+horse
+hospital
+host
+hostage
+hostile
+hot
+hotel
+hotfix
+hotkey
+hour
+house
+household
+housing
+hover
+how
+however
+html	HTML
+http	HTTP
+https	HTTPS
+huawei	Huawei
+huge
+huggingface	HuggingFace
+human
+humble
+humor
+hundred
+hung
+hunger
+hungry
+hunt
+hunter
+hurry
+hurt
+husband
+hut
+hwnd	HWND
+hybrid
+iaas	IaaS
+ibm	IBM
+ice
+icloud	iCloud
+icmp	ICMP
+icon
+ide	IDE
+idea
+ideal
+idempotent
+identical
+identify
+identity
+idle
+idol
+ignore
+ill
+illegal
+illness
+illustrate
+image
+imagine
+ime	IME
+imitate
+immediate
+immediately
+immense
+immigrant
+immune
+impact
+implement
+implication
+imply
+import
+importance
+important
+impose
+impossible
+impress
+impression
+impressive
+improve
+improvement
+impulse
+inch
+incident
+include
+including
+income
+incorporate
+increase
+increasingly
+incredible
+indeed
+index
+indicate
+indication
+indicator
+indoor
+induce
+industry
+inevitable
+infant
+infect
+infection
+infer
+inference
+infinite
+inflation
+influence
+info
+inform
+information
+infra
+infrastructure
+ingredient
+inhabit
+inherent
+inherit
+initial
+initially
+initiate
+initiative
+inject
+injection
+injure
+injury
+ink
+inline
+inner
+innocent
+innovate
+innovation
+input
+inquiry
+insect
+insert
+inside
+insight
+insist
+inspect
+inspection
+inspire
+instagram	Instagram
+install
+installation
+instance
+instant
+instead
+instinct
+institute
+institution
+instruct
+instruction
+instructor
+instrument
+insult
+insurance
+intact
+integer
+integrate
+integration
+integrity
+intel	Intel
+intellect
+intellectual
+intelligence
+intelligent
+intellij	IntelliJ
+intend
+intense
+intensity
+intent
+intention
+interact
+interaction
+interactive
+interest
+interested
+interesting
+interface
+interfere
+interior
+internal
+international
+internet
+interpret
+interrupt
+interval
+intervene
+interview
+intimate
+into
+intro
+introduce
+introduction
+invade
+invalid
+invent
+invention
+invest
+investigate
+investigation
+investment
+investor
+invisible
+invite
+involve
+involvement
+inward
+ios	iOS
+iot	IoT
+ipad	iPad
+ipc	IPC
+iphone	iPhone
+iron
+irony
+island
+iso	ISO
+isolate
+isp	ISP
+issue
+istio	Istio
+item
+iterate
+iteration
+itn	ITN
+its
+itself
+jacket
+jail
+jam
+january	January
+japan	Japan
+japanese	Japanese
+jar
+java	Java
+javascript	JavaScript
+jaw
+jazz
+jealous
+jeans
+jelly
+jenkins	Jenkins
+jest	Jest
+jet
+jetbrains	JetBrains
+jewel
+jira	Jira
+jit	JIT
+job
+join
+joint
+joke
+journal
+journalist
+journey
+joy
+jpeg	JPEG
+jpg	JPG
+jquery	jQuery
+json	JSON
+jsonl	JSONL
+judge
+judgment
+judicial
+juice
+july	July
+jump
+junction
+june	June
+jungle
+junior
+junk
+jupyter	Jupyter
+jury
+just
+justice
+justify
+jvm	JVM
+jwt	JWT
+kafka	Kafka
+kali	Kali
+kana
+kanji
+katakana
+kde	KDE
+keen
+keep
+keras	Keras
+kernel
+key
+keyboard
+keymap
+keyword
+kibana	Kibana
+kick
+kid
+kidney
+kill
+killer
+kind
+kindle	Kindle
+king
+kingdom
+kiss
+kit
+kitchen
+knee
+kneel
+knew
+knife
+knight
+knit
+knock
+knot
+know
+knowledge
+known
+kotlin	Kotlin
+kpi	KPI
+kubernetes	Kubernetes
+kyoto	Kyoto
+lab
+label
+labor
+laboratory
+lace
+lack
+ladder
+lady
+lag
+lake
+lamb
+lamp
+lan	LAN
+land
+landing
+landscape
+lane
+langchain	LangChain
+language
+lap
+laptop
+laravel	Laravel
+large
+largely
+laser
+last
+late
+lately
+later
+latest
+latex	LaTeX
+latin
+latter
+laugh
+launch
+laundry
+law
+lawn
+lawyer
+lay
+layer
+layout
+lazy
+ldap	LDAP
+lead
+leader
+leadership
+leading
+leaf
+league
+leak
+lean
+leap
+learn
+learner
+learning
+lease
+least
+leather
+leave
+lecture
+led
+ledge
+left
+leg
+legacy
+legal
+legend
+leisure
+lemon
+lend
+length
+lenovo	Lenovo
+lens
+less
+lesson
+let
+letter
+level
+lever
+lgpl	LGPL
+liable
+liberal
+liberty
+library
+license
+lid
+lie
+life
+lifo	LIFO
+lift
+light
+lightmode
+lightning
+like
+likewise
+limb
+limit
+limitation
+limited
+line
+linear	Linear
+linger
+link
+linkedin	LinkedIn
+linux	Linux
+lion
+lip
+liquid
+list
+listen
+listener
+lit
+liter
+literal
+literally
+literary
+literature
+little
+live
+lively
+liver
+living
+llama	Llama
+llm	LLM
+llvm	LLVM
+load
+loaf
+loan
+lobby
+local
+localhost
+locate
+location
+lock
+lodge
+log
+logic
+logical
+login
+logo
+logout
+lonely
+long
+look
+loop
+loose
+lora	LoRA
+lose
+loss
+lost
+lot
+loud
+lounge
+love
+lovely
+lover
+low
+lower
+loyal
+lru	LRU
+lua	Lua
+luck
+lucky
+luggage
+lumber
+lump
+lunch
+lung
+luxury
+lyric
+mac	Mac
+macbook	MacBook
+machine
+macos	macOS
+macro
+mad
+magazine
+magic
+magnet
+magnificent
+maid
+mail
+main
+mainly
+maintain
+maintenance
+major
+majority
+make
+makefile
+maker
+makeup
+male
+mall
+mammal
+man
+manage
+management
+manager
+mandate
+manifest
+manipulate
+manner
+manual
+manufacture
+many
+map
+maple
+marble
+march	March
+margin
+mariadb	MariaDB
+marine
+mark
+markdown	Markdown
+marker
+market
+marketing
+marriage
+married
+marry
+marsh
+mask
+mass
+massive
+master
+mat
+match
+mate
+material
+math
+matlab	MATLAB
+matrix
+matter
+mature
+maven	Maven
+max
+maximum
+may
+maybe
+mayor
+mcp	MCP
+meal
+mean
+meaning
+meanwhile
+measure
+meat
+mechanic
+mechanical
+mechanism
+media
+medical
+medicine
+medium
+meet
+meeting
+melt
+member
+membership
+memo
+memory
+mental
+mention
+menu
+mercari	Mercari
+merchant
+mercy
+mere
+merely
+merge
+merit
+merry
+mesh
+mess
+message
+meta	Meta
+metal
+meter
+method
+metric
+metro
+micro
+microphone
+microservice
+microsoft	Microsoft
+middle
+middleware
+midi	MIDI
+midjourney	Midjourney
+midnight
+might
+mild
+mile
+milestone
+military
+milk
+mill
+million
+mime	MIME
+mimic
+min
+mind
+mine
+mineral
+mingw	MinGW
+minimal
+minimize
+minimum
+minister
+minor
+minority
+mint
+minus
+minute
+miracle
+mirror
+miss
+missile
+mission
+mist
+mistake
+mistral	Mistral
+mit	MIT
+mix
+mixture
+mkv	MKV
+mlops	MLOps
+mobile
+mock
+mode
+model
+moderate
+modern
+modest
+modify
+module
+moe	MoE
+moist
+mold
+molecule
+mom
+moment
+monday	Monday
+monetary
+money
+mongodb	MongoDB
+monitor
+monkey
+monorepo
+monospace
+monster
+month
+monthly
+monument
+mood
+moon
+moral
+more
+moreover
+morning
+mortal
+mortgage
+most
+mostly
+mother
+motion
+motivate
+motive
+motor
+mount
+mountain
+mouse
+mouth
+mov	MOV
+move
+movement
+movie
+mozc	Mozc
+mozilla	Mozilla
+mqtt	MQTT
+msi	MSI
+msvc	MSVC
+mtu	MTU
+much
+mud
+multimodal
+multiple
+multiply
+murder
+muscle
+museum
+mushroom
+music
+musical
+musician
+must
+mutual
+mvc	MVC
+mvp	MVP
+mvvm	MVVM
+myself
+mysql	MySQL
+mystery
+myth
+nail
+naive
+naked
+name
+namely
+nano
+nap
+napkin
+narrow
+nat	NAT
+nation
+national
+native
+natural
+naturally
+nature
+naval
+navigate
+navigation
+navy
+near
+nearby
+nearly
+neat
+necessary
+necessity
+neck
+need
+needle
+negative
+neglect
+negotiate
+negotiation
+neighbor
+neighborhood
+neither
+neon	NEON
+neovim	Neovim
+nephew
+nerve
+nervous
+nest
+nestjs	NestJS
+net
+netflix	Netflix
+netlify	Netlify
+network
+neutral
+never
+nevertheless
+new
+newly
+news
+newspaper
+next
+nextjs	Next.js
+nfc	NFC
+nfs	NFS
+nginx	Nginx
+nice
+nickname
+niece
+night
+nine
+ninety
+ninja
+nintendo	Nintendo
+ninth
+nitrogen
+nlp	NLP
+nobody
+nod
+node
+nodejs	Node.js
+noise
+noisy
+nominal
+nominate
+none
+nonetheless
+nonsense
+noon
+nor
+norm
+normal
+normally
+north
+northern
+nose
+not
+notable
+note
+notebook
+nothing
+notice
+notify
+notion	Notion
+noun
+novel
+november	November
+now
+nowadays
+nowhere
+npm
+npu	NPU
+ntfs	NTFS
+ntp	NTP
+nuclear
+nucleus
+null
+number
+numeric
+numerous
+numpy	NumPy
+nurse
+nut
+nuxt	Nuxt
+nvidia	NVIDIA
+nvme	NVMe
+oak
+oauth	OAuth
+obey
+object
+objective
+obligation
+observability
+observe
+observer
+obsess
+obsidian	Obsidian
+obstacle
+obtain
+obvious
+obviously
+occasion
+occasional
+occasionally
+occupy
+occur
+ocean
+ocr	OCR
+october	October
+odbc	ODBC
+odd
+odds
+oem	OEM
+off
+offboarding
+offend
+offense
+offer
+office
+officer
+official
+offline
+offset
+often
+oil
+okay
+okr	OKR
+old
+oled	OLED
+olive
+ollama	Ollama
+omit
+onboarding
+once
+one
+onedrive	OneDrive
+onenote	OneNote
+ongoing
+onion
+online
+only
+onnx	ONNX
+onto
+oop	OOP
+open
+openai	OpenAI
+opencc	OpenCC
+opencv	OpenCV
+opengl	OpenGL
+opening
+openssl	OpenSSL
+opera	Opera
+operate
+operation
+operator
+opinion
+opponent
+opportunity
+oppose
+opposite
+ops
+opt
+optic
+optical
+optimal
+optimize
+option
+optional
+oracle	Oracle
+oral
+orange
+orbit
+orchard
+order
+ordinary
+organ
+organic
+organism
+organization
+organize
+orient
+origin
+original
+originally
+orm	ORM
+osaka	Osaka
+ota	OTA
+other
+otherwise
+ought
+our
+ours
+ourselves
+out
+outcome
+outdoor
+outer
+outfit
+outing
+outlet
+outline
+outlook	Outlook
+output
+outrage
+outside
+outstanding
+oval
+oven
+over
+overall
+overcome
+overflow
+overhead
+overlap
+overlook
+overnight
+override
+overseas
+oversee
+overwhelm
+owe
+own
+owner
+ownership
+oxygen
+paas	PaaS
+pace
+pack
+package
+packet
+pad
+page
+paid
+pain
+painful
+paint
+painter
+painting
+pair
+palace
+pale
+palm
+pam	PAM
+pan
+pandas	Pandas
+panel
+panic
+pants
+paper
+par
+parade
+paragraph
+parallel
+param
+parameter
+parcel
+pardon
+parent
+park
+parking
+parliament
+part
+partial
+partially
+participant
+participate
+participation
+particle
+particular
+particularly
+partly
+partner
+partnership
+party
+pass
+passage
+passenger
+passion
+passive
+passport
+past
+paste
+pat
+patch
+patent
+path
+patience
+patient
+patrol
+pattern
+pause
+pave
+pay
+payment
+paypal	PayPal
+paypay	PayPay
+pcb	PCB
+pci	PCI
+pcie	PCIe
+pcm	PCM
+pdf	PDF
+peace
+peaceful
+peak
+peanut
+pear
+peasant
+peculiar
+pedal
+peek
+peel
+peer
+pem	PEM
+pen
+penalty
+pencil
+pending
+penetrate
+penguin
+penny
+people
+pepper
+per
+perceive
+percent
+percentage
+perception
+perfect
+perfectly
+perform
+performance
+perhaps
+period
+perl	Perl
+permanent
+permission
+permit
+persist
+person
+personal
+personality
+personally
+personnel
+perspective
+persuade
+pet
+petition
+petrol
+pgp	PGP
+phase
+phenomenon
+philosophy
+phone
+photo
+photograph
+photoshop	Photoshop
+php	PHP
+phrase
+physical
+physician
+physics
+piano
+pick
+pickup
+picnic
+picture
+pid	PID
+pie
+piece
+pier
+pierce
+pig
+pile
+pill
+pillow
+pilot
+pin
+pinch
+pine
+ping
+pink
+pinterest	Pinterest
+pinyin
+pioneer
+pip
+pipe
+pipeline
+pit
+pitch
+pity
+pixel
+pizza
+place
+plain
+plan
+plane
+planet
+planner
+planning
+plant
+plastic
+plate
+platform
+play
+player
+playground
+playwright	Playwright
+plea
+plead
+pleasant
+please
+pleasure
+pledge
+plenty
+plot
+plug
+plum
+plunge
+plural
+plus
+png	PNG
+pnpm
+poc	PoC
+pocket
+pod
+podman	Podman
+poem
+poet
+poetry
+point
+pointer
+poison
+pole
+police
+policy
+polish
+polite
+political
+politician
+politics
+poll
+pollute
+pollution
+polyfill
+pond
+pong
+pool
+poor
+pop
+popover
+popular
+popularity
+populate
+population
+porch
+pork
+port
+portable
+portal
+portion
+portrait
+pos	POS
+pose
+position
+positive
+posix	POSIX
+possess
+possession
+possible
+possibly
+post
+poster
+postgres	Postgres
+postgresql	PostgreSQL
+postman	Postman
+postpone
+pot
+potato
+potential
+potentially
+pottery
+pound
+pour
+poverty
+powder
+power
+powerful
+powerpoint	PowerPoint
+powershell	PowerShell
+ppo	PPO
+practical
+practice
+praise
+pray
+prayer
+prd	PRD
+preach
+precede
+precious
+precise
+precision
+predict
+prediction
+preedit
+prefer
+preference
+prefix
+pregnant
+prejudice
+preliminary
+premier
+premise
+premium
+prepare
+prescription
+presence
+present
+presentation
+preserve
+president
+press
+pressure
+presume
+pretend
+prettier	Prettier
+pretty
+prevail
+prevent
+previous
+previously
+price
+pride
+priest
+primary
+prime
+primitive
+prince
+princess
+principal
+principle
+print
+printer
+prior
+priority
+prisma	Prisma
+prison
+prisoner
+privacy
+private
+privilege
+prize
+pro
+probable
+probably
+probe
+problem
+procedure
+proceed
+process
+processor
+prod
+produce
+producer
+product
+production
+productive
+productivity
+profession
+professional
+professor
+profile
+profit
+program
+programmer
+progress
+project
+prometheus	Prometheus
+prominent
+promise
+promo
+promote
+promotion
+prompt
+prone
+proof
+proper
+properly
+property
+proportion
+proposal
+propose
+prospect
+protect
+protection
+protein
+protest
+protocol
+proud
+prove
+provide
+provider
+province
+provision
+provoke
+proxy
+prune
+pub
+public
+publication
+publicity
+publish
+publisher
+pull
+pulse
+pump
+punch
+punish
+punishment
+pupil
+puppy
+purchase
+pure
+purple
+purpose
+pursue
+push
+put
+puzzle
+pwa	PWA
+pydantic	Pydantic
+pyramid
+pytest
+python	Python
+pytorch	PyTorch
+qps	QPS
+qualcomm	Qualcomm
+qualify
+quality
+quant
+quantify
+quantity
+quantization
+quantize
+quantum
+quart
+quarter
+queen
+query
+quest
+question
+queue
+quick
+quickly
+quiet
+quietly
+quit
+quite
+quiz
+quota
+quote
+qwen	Qwen
+rabbit
+rabbitmq	RabbitMQ
+race
+racial
+rack
+radar
+radiation
+radical
+radio
+radius
+rag	RAG
+rage
+raid	RAID
+rail
+railroad
+rails	Rails
+rain
+rainbow
+raise
+rakuten	Rakuten
+rally
+ram	RAM
+ramp
+ran
+ranch
+random
+range
+rank
+rapid
+rapidly
+rare
+rarely
+rash
+rat
+rate
+rather
+ratio
+rational
+raw
+ray
+raycast	Raycast
+rbac	RBAC
+rdp	RDP
+reach
+react	React
+reaction
+read
+reader
+readily
+reading
+readme
+ready
+real
+realistic
+reality
+realize
+really
+realm
+rear
+reason
+reasonable
+reasoning
+rebel
+rebuild
+recall
+receipt
+receive
+receiver
+recent
+recently
+reception
+recipe
+recipient
+recognize
+recommend
+recommendation
+record
+recover
+recovery
+recruit
+red
+reddit	Reddit
+redis	Redis
+reduce
+reduction
+redux	Redux
+reed
+reef
+refactor
+refer
+reference
+refine
+reflect
+reflection
+reform
+refresh
+refrigerator
+refuge
+refund
+refuse
+regard
+regarding
+regardless
+regex
+regime
+region
+regional
+register
+registry
+regret
+regular
+regularly
+regulate
+regulation
+reinforce
+reject
+relate
+relation
+relationship
+relative
+relatively
+relax
+release
+relevant
+reliable
+relief
+relieve
+religion
+religious
+reluctant
+rely
+remain
+remainder
+remaining
+remark
+remarkable
+remedy
+remember
+remind
+remote
+removal
+remove
+render
+renew
+rent
+repair
+repeat
+repl	REPL
+replace
+reply
+repo
+report
+reporter
+represent
+representative
+reproduce
+republic
+reputation
+request
+require
+requirement
+rescue
+research
+researcher
+resemble
+resent
+reservation
+reserve
+reservoir
+reside
+resident
+resign
+resist
+resistance
+resolution
+resolve
+resort
+resource
+respect
+respective
+respond
+response
+responsibility
+responsible
+rest	REST
+restaurant
+restore
+restrain
+restrict
+restriction
+result
+resume
+retail
+retain
+retire
+retreat
+retro
+return
+reveal
+revenge
+revenue
+reverse
+review
+revise
+revision
+revive
+revolt
+revolution
+reward
+rewrite
+rfc	RFC
+rgb	RGB
+rgba	RGBA
+rhythm
+rib
+ribbon
+rice
+rich
+rid
+riddle
+ride
+rider
+ridge
+ridiculous
+rifle
+right
+rigid
+rim
+rime	Rime
+ring
+riot
+rip
+ripe
+rise
+risk
+risky
+ritual
+rival
+river
+rlhf	RLHF
+road
+roadmap
+roar
+roast
+rob
+roblox	Roblox
+robot
+robust
+rock
+rocket
+rod
+roi	ROI
+role
+roll
+rollup	Rollup
+rom	ROM
+romaji
+roman
+romance
+romantic
+roof
+room
+root
+rope
+rose
+rot
+rotate
+rotation
+rotten
+rough
+roughly
+round
+route
+routine
+row
+royal
+rpc	RPC
+rpm	RPM
+rsa	RSA
+rss	RSS
+rtc	RTC
+rtl	RTL
+rtsp	RTSP
+rub
+rubber
+rubbish
+ruby	Ruby
+rude
+rug
+ruin
+rule
+ruler
+rumor
+run
+runner
+runtime
+rural
+rush
+rust	Rust
+saas	SaaS
+sack
+sacred
+sad
+saddle
+safari	Safari
+safe
+safely
+safety
+said
+sail
+sailor
+saint
+sake
+salad
+salary
+sale
+salesforce	Salesforce
+salmon
+salon
+salt
+same
+saml	SAML
+sample
+samsung	Samsung
+sanction
+sand
+sandbox
+sandwich
+sane
+sata	SATA
+satellite
+satisfy
+saturday	Saturday
+sauce
+saucer
+sausage
+save
+saving
+saw
+say
+scala	Scala
+scale
+scan
+scandal
+scanner
+scarce
+scare
+scarf
+scatter
+scene
+schedule
+schema
+scheme
+scholar
+scholarship
+school
+science
+scientific
+scientist
+scikit
+scipy	SciPy
+scissors
+scope
+score
+scorn
+scout
+scramble
+scrap
+scrape
+scratch
+scream
+screen
+screw
+script
+scroll
+scrollbar
+scrub
+sddl	SDDL
+sdk	SDK
+sea
+seal
+seam
+search
+season
+seat
+second
+secondary
+secret
+secretary
+section
+sector
+secure
+security
+sed
+see
+seed
+seek
+seem
+segment
+seize
+seldom
+select
+selection
+selenium	Selenium
+self
+sell
+seller
+semantic
+semester
+senate
+senator
+send
+senior
+sense
+sensible
+sensitive
+sentence
+sentry	Sentry
+seo	SEO
+separate
+september	September
+sequence
+serial
+series
+serif
+serious
+seriously
+servant
+serve
+server
+serverless
+service
+session
+set
+setting
+settle
+settlement
+seven
+seventeen
+seventh
+seventy
+several
+severe
+sew
+sex
+sft	SFT
+sftp	SFTP
+sha	SHA
+shade
+shadow
+shaft
+shake
+shall
+shallow
+shame
+shanghai	Shanghai
+shape
+share
+shark
+sharp
+shatter
+shave
+she
+shed
+sheep
+sheer
+sheet
+shelf
+shell
+shelter
+shenzhen	Shenzhen
+shepherd
+shield
+shift
+shine
+shiny
+ship
+shirt
+shiver
+shock
+shoe
+shoot
+shop
+shopify	Shopify
+shopping
+shore
+short
+shortage
+shortcut
+shortly
+shot
+should
+shoulder
+shout
+shove
+show
+shower
+shrank
+shred
+shrink
+shrug
+shut
+shuttle
+shy
+sibling
+sick
+side
+sidebar
+sidewalk
+siege
+sigh
+sight
+sign
+signal	Signal
+signature
+significance
+significant
+silence
+silent
+silk
+silly
+silver
+simd	SIMD
+similar
+similarly
+simple
+simplify
+simply
+simulate
+simulation
+sin
+since
+sincere
+sing
+singer
+single
+sink
+sip	SIP
+sir
+sister
+sit
+site
+situation
+six
+sixteen
+sixth
+sixty
+size
+skate
+sketch
+ski
+skill
+skilled
+skin
+skip
+skirt
+skull
+sky
+skype	Skype
+sla	SLA
+slab
+slack	Slack
+slam
+slap
+slash
+slate
+slave
+sleep
+sleeve
+slice
+slide
+slight
+slightly
+slim
+slip
+slope
+slot
+slow
+slowly
+slug
+small
+smart
+smash
+smb	SMB
+smell
+smile
+smoke
+smooth
+sms	SMS
+smtp	SMTP
+snack
+snake
+snap
+snapchat	Snapchat
+snatch
+sneak
+sneeze
+sniff
+snmp	SNMP
+snow
+snowflake	Snowflake
+soak
+soap
+soar
+soc	SoC
+soccer
+social
+society
+sock
+socket
+soda
+sodium
+sofa
+soft
+softbank	SoftBank
+software
+soil
+solar
+sold
+soldier
+sole
+solely
+solid
+solidity	Solidity
+solution
+solve
+some
+somebody
+somehow
+someone
+something
+sometime
+sometimes
+somewhat
+somewhere
+son
+song
+sony	Sony
+soon
+sop	SOP
+sore
+sorrow
+sorry
+sort
+soul
+sound
+soup
+sour
+source
+south
+southern
+soviet
+sow
+spa	SPA
+space
+span
+spare
+spark	Spark
+sparkle
+speak
+speaker
+spear
+spec
+special
+specialist
+species
+specific
+specifically
+specify
+specimen
+spectacle
+spectrum
+speech
+speed
+spell
+spend
+sphere
+spice
+spider
+spike
+spill
+spin
+spine
+spiral
+spirit
+spiritual
+spit
+spite
+splash
+split
+spoil
+spoke
+spokesman
+sponge
+sponsor
+spontaneous
+spoon
+sport
+spot
+spotify	Spotify
+spouse
+spray
+spread
+spring	Spring
+sprint
+spy
+sql	SQL
+sqlite	SQLite
+squad
+square
+squeeze
+squid
+sre	SRE
+srgb	sRGB
+ssd	SSD
+sse	SSE
+ssh	SSH
+ssl	SSL
+sso	SSO
+ssr	SSR
+stab
+stability
+stable
+stack
+stadium
+staff
+stage
+stain
+stair
+stake
+stale
+stalk
+stall
+stamp
+stand
+standard
+standing
+standup
+star
+stare
+stark
+start
+startup
+starve
+state
+statement
+static
+station
+statistics
+statue
+status
+statusbar
+stay
+steady
+steak
+steal
+steam	Steam
+steel
+steep
+steer
+stem
+step
+stereo
+stern
+stew
+stick
+sticky
+stiff
+still
+stimulate
+sting
+stink
+stir
+stitch
+stock
+stomach
+stone
+stool
+stoop
+stop
+storage
+store
+storm
+story
+stout
+stove
+straight
+strain
+strand
+strange
+stranger
+strap
+strategy
+straw
+strawberry
+stray
+streak
+stream
+street
+strength
+strengthen
+stress
+stretch
+strict
+strictly
+stride
+strike
+string
+strip
+stripe	Stripe
+strive
+stroke
+strong
+strongly
+struct
+structure
+struggle
+stub
+stubborn
+stuck
+student
+studio
+study
+stuff
+stumble
+stun
+stunt
+stupid
+sturdy
+style
+subject
+submit
+subscribe
+subscription
+subsequent
+substance
+substantial
+substitute
+subtle
+subtract
+suburb
+succeed
+success
+successful
+such
+suck
+sudden
+suddenly
+sudo
+sue
+suffer
+sufficient
+sugar
+suggest
+suggestion
+suicide
+suit
+suitable
+suite
+sum
+summary
+summer
+summit
+sun
+sunday	Sunday
+sunlight
+sunny
+sunrise
+sunset
+supabase	Supabase
+super
+superb
+superior
+supermarket
+supervise
+supper
+supply
+support
+supporter
+suppose
+supreme
+sure
+surely
+surface
+surge
+surgeon
+surgery
+surname
+surplus
+surprise
+surround
+survey
+survive
+survivor
+suspect
+suspend
+suspicion
+sustain
+svelte	Svelte
+svg	SVG
+swagger	Swagger
+swallow
+swamp
+swan
+swap
+swarm
+sway
+swear
+sweat
+sweep
+sweet
+swell
+swift	Swift
+swim
+swing
+switch
+sword
+swore
+symbol
+symmetric
+sympathy
+symptom
+sync
+syncthing	Syncthing
+syndrome
+syntax
+synthesis
+system
+systematic
+systemd
+tab
+table
+tablet
+tackle
+tag
+tail
+tailor
+tailwind	Tailwind
+take
+tale
+talent
+talk
+tall
+tame
+tan
+tank
+tap
+tape
+target
+tariff
+task
+taste
+tax
+taxi
+tcp	TCP
+tdd	TDD
+tea
+teach
+teacher
+team
+teams	Teams
+tear
+tease
+tech
+technical
+technique
+technology
+tedious
+teen
+teenager
+teeth
+tel
+telegram	Telegram
+telemetry
+telephone
+telescope
+television
+tell
+temp
+temper
+temperature
+temple
+temporary
+tempt
+ten
+tenant
+tencent	Tencent
+tend
+tendency
+tender
+tennis
+tense
+tension
+tensorflow	TensorFlow
+tent
+tenth
+term
+terminal
+terminate
+terms
+terrace
+terraform	Terraform
+terrible
+terrific
+territory
+terror
+test
+testify
+testimony
+text
+textbook
+texture
+than
+thank
+thanks
+that
+the
+theater
+theft
+their
+them
+theme
+themselves
+then
+theory
+therapy
+there
+thereby
+therefore
+thermal
+these
+they
+thick
+thief
+thigh
+thin
+thing
+think
+thinkpad	ThinkPad
+third
+thirst
+thirteen
+thirty
+this
+thorn
+thorough
+those
+though
+thought
+thousand
+thread
+threads	Threads
+threat
+threaten
+three
+threshold
+threw
+thrill
+thrive
+throat
+throne
+through
+throughout
+throw
+thrust
+thumb
+thunder
+thursday	Thursday
+thus
+tick
+ticket
+tide
+tidy
+tie
+tiff	TIFF
+tiger
+tight
+tiktok	TikTok
+tile
+till
+tilt
+timber
+time
+timeline
+timeout
+timer
+tiny
+tip
+tire
+tired
+tissue
+title
+tls	TLS
+tmux
+toast
+tobacco
+today
+todo
+toe
+together
+toil
+toilet
+token
+tokenizer
+tokyo	Tokyo
+told
+tolerate
+toll
+tomato
+toml	TOML
+tomorrow
+ton
+tone
+tongue
+tonight
+too
+took
+tool
+toolbar
+toolkit
+tooltip
+tooth
+top
+topic
+torch
+tore
+torn
+tornado
+tortoise
+toss
+total
+totally
+touch
+tough
+tour
+tourist
+tournament
+toward
+towards
+towel
+tower
+town
+toxic
+toy
+toyota	Toyota
+tpu	TPU
+trace
+track
+tract
+trade
+trademark
+tradition
+traditional
+traffic
+tragedy
+trail
+train
+trainer
+training
+trait
+traitor
+tram
+trample
+transfer
+transform
+transit
+translate
+translation
+transmit
+transparent
+transport
+trap
+trash
+trauma
+travel
+tray
+tread
+treasure
+treat
+treatment
+treaty
+tree
+trello	Trello
+tremble
+tremendous
+trend
+trial
+triangle
+tribe
+trick
+trigger
+trim
+trio
+trip
+triple
+triton	Triton
+triumph
+trivial
+troop
+trophy
+tropical
+trouble
+trough
+trouser
+trout
+truck
+true
+truly
+trumpet
+trunk
+trust
+truth
+try
+tsconfig
+tsf	TSF
+tsmc	TSMC
+tsv	TSV
+ttl	TTL
+tts	TTS
+tty	TTY
+tub
+tube
+tuck
+tuesday	Tuesday
+tuft
+tug
+tui	TUI
+tulip
+tumble
+tumor
+tuna
+tune
+tunnel
+turborepo	Turborepo
+turkey
+turn
+turtle
+tutor
+twelve
+twenty
+twice
+twig
+twilight
+twin
+twist
+twitch	Twitch
+twitter	Twitter
+two
+type
+typescript	TypeScript
+typical
+typically
+tyrant
+uac	UAC
+ubuntu	Ubuntu
+udp	UDP
+uefi	UEFI
+ugly
+ultimate
+ultimately
+umbrella
+unable
+unanimous
+uncle
+uncover
+under
+undergo
+undergraduate
+underground
+underline
+underlying
+undermine
+understand
+understanding
+undertake
+undo
+uneasy
+uneven
+unexpected
+unfair
+unfold
+unfortunate
+unfortunately
+unhappy
+unicode	Unicode
+uniform
+unify
+union
+unique
+unit
+unite
+unity	Unity
+universal
+universe
+university
+unix	Unix
+unknown
+unless
+unlike
+unlikely
+unload
+unlock
+unnecessary
+unpack
+unpleasant
+unreal	Unreal
+until
+unusual
+update
+upgrade
+uphold
+upon
+upper
+upright
+upset
+upside
+upstairs
+upward
+urban
+urge
+urgent
+uri	URI
+url	URL
+usage
+usb	USB
+use
+used
+useful
+useless
+user
+usual
+usually
+utc	UTC
+utf	UTF
+utility
+utilize
+utmost
+utter
+uuid	UUID
+uwp	UWP
+vacant
+vacation
+vaccine
+vacuum
+vad	VAD
+vague
+vain
+valid
+validate
+validity
+valley
+valuable
+value
+valve
+van
+vanish
+vapor
+var
+variable
+variant
+variation
+variety
+various
+vary
+vast
+vault
+vector
+vegetable
+vehicle
+veil
+vein
+velocity
+velvet
+vendor
+venture
+venue
+verb
+verbal
+vercel	Vercel
+verdict
+verify
+version
+versus
+vertical
+very
+vessel
+vest
+veteran
+veto
+via
+viable
+vibrant
+vice
+victim
+victory
+video
+view
+viewer
+vigor
+villa
+village
+villain
+vim	Vim
+vine
+vinegar
+vintage
+violate
+violation
+violence
+violent
+violet
+violin
+virtual
+virtue
+virus
+visa
+visible
+vision
+visit
+visitor
+visual
+vital
+vitamin
+vite	Vite
+vitest	Vitest
+vivid
+vllm	vLLM
+vlm	VLM
+vmware	VMware
+vnc	VNC
+vocab
+vocabulary
+vocal
+voice
+void
+voip	VoIP
+volcano
+volley
+volt
+volume
+voluntary
+volunteer
+vote
+voter
+vow
+vowel
+voyage
+vpc	VPC
+vpn	VPN
+vram	VRAM
+vscode	VSCode
+vue	Vue
+vulgar
+vulkan	Vulkan
+vulnerable
+wage
+wagon
+waist
+wait
+waiter
+wake
+walk
+wall
+wallet
+walnut
+wan	WAN
+wander
+want
+war
+ward
+warehouse
+warm
+warmth
+warn
+warning
+warp
+warrant
+warrior
+wash
+wasm	Wasm
+waste
+watch
+water
+waterfall
+wav	WAV
+wave
+wax
+way
+wayland	Wayland
+weak
+weaken
+weakness
+wealth
+wealthy
+weapon
+wear
+weary
+weasel	Weasel
+weather
+weave
+web
+webgl	WebGL
+webgpu	WebGPU
+webhook
+webp	WebP
+webpack	Webpack
+webrtc	WebRTC
+website
+websocket	WebSocket
+wechat	WeChat
+wed
+wedding
+wedge
+wednesday	Wednesday
+weed
+week
+weekend
+weekly
+weep
+weibo	Weibo
+weigh
+weight
+weird
+welcome
+weld
+welfare
+well
+west
+western
+wet
+wget
+whale
+what
+whatever
+whatsapp	WhatsApp
+wheat
+wheel
+when
+whenever
+where
+whereas
+wherever
+whether
+which
+while
+whip
+whirl
+whisper
+whistle
+white
+who
+whoever
+whole
+wholesale
+whom
+whose
+why
+wicked
+wide
+widely
+widen
+widespread
+widow
+width
+wife
+wifi	WiFi
+wiki
+wikipedia	Wikipedia
+wild
+wilderness
+wildlife
+will
+willing
+win	Win
+winapi	WinAPI
+wind
+window
+windows	Windows
+wine
+wing
+winget
+wink
+winner
+winter
+wipe
+wire
+wireless
+wireshark	Wireshark
+wisdom
+wise
+wish
+wit
+witch
+with
+withdraw
+within
+without
+witness
+wizard
+wolf
+woman
+women
+won
+wonder
+wonderful
+wood
+wooden
+wool
+word
+wordpress	WordPress
+work
+worker
+workflow
+workload
+workout
+workshop
+world
+worldwide
+worm
+worn
+worry
+worse
+worship
+worst
+worth
+worthy
+would
+wound
+wpf	WPF
+wrap
+wrath
+wreck
+wrench
+wrist
+write
+writer
+writing
+wrong
+wrote
+wsl	WSL
+xaml	XAML
+xbox	Xbox
+xcode	Xcode
+xiaomi	Xiaomi
+xml	XML
+xss	XSS
+yahoo	Yahoo
+yaml	YAML
+yard
+yarn
+yawn
+yeah
+year
+yearly
+yell
+yellow
+yes
+yesterday
+yet
+yield
+yml	YML
+yoga
+yogurt
+you
+young
+your
+yours
+yourself
+youth
+youtube	YouTube
+zed	Zed
+zero
+zig	Zig
+zip	ZIP
+zone
+zoo
+zoom	Zoom
+zsh

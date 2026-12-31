@@ -1,0 +1,50 @@
+# id	family	domain	kind	context	input	expected
+draw-full	draw	daily	full	我让他给我画一幅画，	yebuzhidaonenghuachengshenmeyangzi	也不知道能画成什么样子
+draw-mixed	draw	daily	mixed-pinyin	我让他给我画一幅画，	yebuzhdaohuihuachengshenmeyangzi	也不知道会画成什么样子
+draw-double	draw	daily	mixed-pinyin	我让他给我画一幅画，	yebuzhdaohuihuachengshenmyangzi	也不知道会画成什么样子
+draw-melt	draw	daily	mixed-pinyin	我把一块冰放在太阳底下，	yebuzhdaohuihuachengshenmeyangzi	也不知道会化成什么样子
+draw-paraphrase	draw	daily	full	她已经拿起了铅笔和素描本，	yebuzhidaonenghuachengshenmeyangzi	也不知道能画成什么样子
+audit-mixed	audit	office	mixed-pinyin	审计人员正在查账，	wmenyaojinxingcaiwuhecha	我们要进行财务核查
+audit-tea	audit	daily	full	这家茶馆快关门了，	womenmingtianquhecha	我们明天去喝茶
+audit-full	audit	office	full	账目上还有几笔对不上，	qingnijinxinghecha	请你进行核查
+audit-distractor	audit	office	full	我在和朋友喝茶，	caiwuhecha	财务核查
+meeting-positive	meeting	daily	full	他本来今晚没空，	tashuomingtiankeyijianmian	他说明天可以见面
+meeting-distractor	meeting	daily	full	外面正在下雨，	tashuomingtiankeyijianmian	他说明天可以见面
+meeting-fees	meeting	office	full	我问他报名费能不能少收一点，	tashuomingtiankeyijianmian	他说明天可以减免
+meeting-empty	meeting	daily	full		tashuomingtiankeyijianmian	他说明天可以见面
+geometry-math	geometry	study	full	这学期要上数学课，	jiexijihe	解析几何
+geometry-crowd	geometry	daily	full	操场上马上要点名，	mashangjihe	马上集合
+call-live	call	daily	full	电话里有重要事情，	qingbaochitonghua	请保持通话
+call-story	call	daily	full	孩子让我讲一个故事，	jiangyigetonghua	讲一个童话
+formula-math	formula	study	full	黑板上写了一个等式，	zhegeshishenmegongshi	这个是什么公式
+formula-notice	formula	office	full	资格审查已经结束，	jieguoxuyaogongshi	结果需要公示
+consensus-meeting	consensus	office	full	大家对此都没有异议，	womenyijingdachenggongshi	我们已经达成共识
+consensus-campaign	consensus	daily	full	比赛打到最后一节，	womenbixufaqigongshi	我们必须发起攻势
+backup-full	backup	tech	full		shujuyijingbeifen	数据已经备份
+backup-internal	backup	tech	mixed-pinyin	硬盘刚刚出现了故障，	shujuyjbeifen	数据已经备份
+restart-full	restart	tech	full		womenxianchongqixitong	我们先重启系统
+call-initial	call	daily	initials		qbcth	请保持通话
+test-initial	experiment	study	initials	化学老师安排了演示，	zsy	做实验
+weather-typo	weather	daily	typo		jintiantainqizhenhao	今天天气真好
+verify-typo	audit	office	typo	审计发现异常，	zhognwenhecha	中文核查
+limit-typo	limit	office	typo		najiazhong	哪几种
+names-qian	names	daily	full		qianxuesen	钱学森
+names-lin	names	daily	full		linhuiyin	林徽因
+names-zhou	names	daily	full		zhouenlai	周恩来
+names-musk	names	daily	full		masike	马斯克
+names-places	names	travel	full		changjiangdaqiao	长江大桥
+names-beijing	names	travel	full		beijingdaxue	北京大学
+tech-api	tech-mixed	tech	mixed-language		APIjiekou	API接口
+tech-usb	tech-mixed	tech	mixed-language		USBjiekou	USB接口
+tech-ai	tech-mixed	tech	mixed-language		AIzhushou	AI助手
+tech-gpu	tech-mixed	tech	mixed-language		GPUqudong	GPU驱动
+tech-cpu	tech-mixed	tech	mixed-language		CPUwendu	CPU温度
+tech-svg	tech-mixed	tech	mixed-language		SVGtubiao	SVG图标
+tech-pdf	tech-mixed	tech	mixed-language		PDFwenjian	PDF文件
+short-home	home	daily	full		huijia	回家
+short-mixed	greeting	daily	mixed-pinyin		zshanghao	早上好
+short-typo	greeting	daily	typo		ninaho	您好
+long-project	project	office	full		youkongdehuabangwoquerenyixiaxiangmujindu	有空的话帮我确认一下项目进度
+long-traffic	traffic	daily	full		wanshanghuijiazhihoujidebagongjiaokafangzaizhuozishang	晚上回家之后记得把公交卡放在桌子上
+brand-company	brand	office	full		xiangxuehaidianqigongsi	香雪海电气公司
+clause-tail	clause	daily	full		jiuyelvyedi	就业率也低

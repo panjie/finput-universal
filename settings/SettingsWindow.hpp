@@ -1,0 +1,195 @@
+#pragma once
+#include "Theme.hpp"
+#include "ThemePlugin.hpp"
+#include "Widgets.hpp"
+#include "settings.hpp"
+#include <QMainWindow>
+#include <filesystem>
+#include <functional>
+#include <vector>
+
+class QComboBox;
+class QFrame;
+class QLabel;
+class QLineEdit;
+class QListWidget;
+class QPlainTextEdit;
+class QProcess;
+class QPushButton;
+class QScrollArea;
+class QStackedWidget;
+class QTimer;
+class QVBoxLayout;
+
+namespace finput {
+
+class SettingsWindow final : public QMainWindow {
+  Q_OBJECT
+
+public:
+  explicit SettingsWindow(std::filesystem::path configPath,
+                          QWidget *parent = nullptr);
+  ~SettingsWindow() override;
+
+  const Settings &currentSettings() const { return settings; }
+  void selectPage(int index);
+  void reloadFromDisk();
+  void resetToDefaults();
+  void importThemeFromFile(const QString &filePath);
+
+protected:
+  void closeEvent(QCloseEvent *event) override;
+  void dragEnterEvent(QDragEnterEvent *event) override;
+  void dropEvent(QDropEvent *event) override;
+
+private:
+  // Layout & UI helpers matching Settings.xaml
+  QLabel *makeGroupHeading(QVBoxLayout *parent, const char *key,
+                           int topMargin = 18);
+  QFrame *makePanelCard(QVBoxLayout *parent, QVBoxLayout *&inner,
+                        int vPad = 2, int hPad = 17);
+  void addDivider(QVBoxLayout *panelLayout);
+  ui::ToggleSwitch *addToggleRow(QVBoxLayout *panelLayout, const char *titleKey,
+                                 const char *hintKey, bool Settings::*member,
+                                 bool indent = false,
+                                 QWidget **rowOut = nullptr);
+  QWidget *addKeycapPairRow(QVBoxLayout *panelLayout, const char *leftTitleKey,
+                            const char *leftCapKey, bool leftCapLiteral,
+                            const char *rightTitleKey,
+                            const char *rightCapKey, bool rightCapLiteral);
+
+  // 8 pages matching Windows Settings.xaml
+  void buildInputPage();
+  void buildAppearancePage();
+  void buildCandidateWindowPage();
+  void buildVoicePage();
+  void buildImmersivePage();
+  void buildCandidatesPage();
+  void buildFuzzyPage();
+  void buildWordsPage();
+
+  void rebuildAppRulesList();
+  void showStatusDialog();
+  void applyTheme();
+  void retranslateUi();
+  void syncUiFromSettings();
+  void saveNow();
+  void updatePreviews();
+
+  std::filesystem::path path;
+  Settings settings;
+  ui::Palette pal;
+  ui::ThemeRuntime themeRuntime;
+  bool japanese = false;
+  bool loading = false;
+  int currentPageIdx = 0;
+
+  // Shell chrome
+  ui::BrandLogoWidget *brandLogo = nullptr;
+  std::vector<ui::NavRailButton *> navButtons;
+  QPushButton *versionBtn = nullptr;
+  QLabel *sectionTitle = nullptr;
+  QLabel *sectionDesc = nullptr;
+  QScrollArea *scroller = nullptr;
+  QStackedWidget *pages = nullptr;
+  QLabel *statusLabel = nullptr;
+
+  // Tracked themed & translatable controls
+  struct ToggleBinding {
+    ui::ToggleSwitch *sw;
+    bool Settings::*member;
+  };
+  std::vector<ToggleBinding> toggles;
+  std::vector<ui::PillSegmentGroup *> pillGroups;
+  std::vector<ui::SegmentGroup *> segGroups;
+  std::vector<std::function<void(bool)>> retranslators;
+
+  // Input page controls
+  ui::PillSegmentGroup *defaultLangPill = nullptr;
+  QComboBox *switchCombo = nullptr;
+  QComboBox *englishCombo = nullptr;
+  QVBoxLayout *appRulesLayout = nullptr;
+  QLineEdit *appNameEdit = nullptr;
+
+  // Appearance page controls
+  ui::PillSegmentGroup *uiLangPill = nullptr;
+  ui::PillSegmentGroup *themePill = nullptr;
+  ui::PillSegmentGroup *colorPill = nullptr;
+  ui::PillSegmentGroup *effectPill = nullptr;
+  QLabel *currentColorLabel = nullptr;
+  QLabel *currentEffectLabel = nullptr;
+  QWidget *themeOptionsSection = nullptr;
+  QVBoxLayout *themeOptionsLayout = nullptr;
+  QLabel *themeOptionsHeading = nullptr;
+  QVBoxLayout *themePluginsLayout = nullptr;
+  QLabel *themePluginStatusLabel = nullptr;
+  std::vector<ui::ToggleSwitch *> dynamicThemeToggles;
+  void rebuildThemeSwatches();
+  void rebuildThemeOptionsPanel();
+  void rebuildThemePluginsList();
+  void importThemeDialog();
+
+  // Candidate window page controls
+  QComboBox *candFontCombo = nullptr;
+  QComboBox *candSizeCombo = nullptr;
+  ui::SegmentGroup *linesSeg = nullptr;
+  ui::SegmentGroup *pageSizeSeg = nullptr;
+  QLabel *linesLabel = nullptr;
+  QLabel *countLabel = nullptr;
+  ui::CandidatePreviewWidget *candPreview = nullptr;
+
+  // Voice page controls
+  QComboBox *voiceHoldCombo = nullptr;
+  QComboBox *voiceToggleCombo = nullptr;
+  QComboBox *voiceLangCombo = nullptr;
+  QComboBox *voiceOutputCombo = nullptr;
+  QComboBox *voicePosCombo = nullptr;
+  QComboBox *voiceIdleCombo = nullptr;
+
+  // Immersive page controls
+  QComboBox *immFontCombo = nullptr;
+  QComboBox *immSizeCombo = nullptr;
+  ui::ImmersivePreviewWidget *immPreview = nullptr;
+
+  // Candidates page controls
+  QWidget *numericRow = nullptr;
+  QWidget *jaStandardKeys = nullptr;
+  QWidget *jaDirectKeys = nullptr;
+  QComboBox *prevPageCombo = nullptr;
+  QComboBox *nextPageCombo = nullptr;
+
+  // Words page controls
+  QPlainTextEdit *wordsEdit = nullptr;
+  QLabel *wordImportStatus = nullptr;
+  QTimer *wordsSaveTimer = nullptr;
+  struct LearnedEntry {
+    QString lang;
+    QString reading;
+    QString word;
+  };
+  std::vector<LearnedEntry> learnedEntries;
+  QString learnedFilterLang = "all";
+  QLineEdit *learnedSearchEdit = nullptr;
+  QListWidget *learnedList = nullptr;
+  QPushButton *learnedRefreshBtn = nullptr;
+  QPushButton *learnedDeleteBtn = nullptr;
+  QLabel *learnedStatusLabel = nullptr;
+  QProcess *learnedProc = nullptr;
+  struct WordTask {
+    QString lang;
+    QByteArray payload; // Empty for listing.
+  };
+  std::vector<WordTask> wordTasks;
+  std::vector<LearnedEntry> pendingEntries;
+  int deletedCount = 0;
+  bool deletingEntries = false;
+  bool learnedLoadedOnce = false;
+  void nextWordTask();
+  void wordTaskFailed();
+  void stopLearnedProc();
+  void refreshLearnedWords();
+  void rebuildLearnedList();
+  void deleteSelectedLearnedWords();
+};
+
+} // namespace finput

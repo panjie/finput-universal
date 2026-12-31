@@ -1,0 +1,17 @@
+common:
+  menu/page_size: 7
+  finput/learning: true
+  finput/rerank: false
+  finput/vv_raw_mode: true
+  finput_page/prev: minus
+  finput_page/next: equal
+  ascii_composer/switch_key/Shift_L: noop
+  ascii_composer/switch_key/Shift_R: noop
+chinese:
+  speller/algebra:
+    __patch:
+      - pinyin:/abbreviation
+      - pinyin:/spelling_correction
+      - pinyin:/key_correction
+japanese:
+  finput/ja_direct_select: false

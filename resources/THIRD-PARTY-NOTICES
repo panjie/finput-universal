@@ -1,0 +1,120 @@
+Finput third-party notices
+
+Rime runtime and Chinese input data
+----------------------------------
+The default installer takes rime.dll and selected data files from
+Weasel 0.17.4. The x64 DLL matches the upstream librime 1.13.1 MSVC build.
+https://github.com/rime/weasel/releases/tag/0.17.4
+https://github.com/rime/librime/releases/tag/1.13.1
+
+The ARM64 package uses the upstream librime 1.18.0 Windows MSVC ARM64 DLL.
+https://github.com/rime/librime/releases/tag/1.18.0
+
+The x64 DLL contains librime (BSD 3-Clause), librime-lua (BSD 3-Clause), Lua
+5.4.7 (MIT), librime-predict (BSD 3-Clause), and librime-octagram (GPL-3.0).
+The combined default DLL is distributed under GPL-3.0.
+See librime-LICENSE, Rime-runtime-LICENSES, and GPL-3.0-LICENSE for the
+plugin and linked library terms. Rime-runtime-LICENSES also includes the Apache-2.0 terms for OpenCC, which
+supplies data/opencc/t2s.json, data/opencc/TSCharacters.ocd2,
+data/opencc/TSPhrases.ocd2, data/opencc/s2t.json, data/opencc/STCharacters.ocd2,
+and data/opencc/STPhrases.ocd2.
+
+Source and build inputs for the default rime.dll:
+
+  librime and its pinned dependency submodules
+  https://github.com/rime/librime/tree/1c23358157934bd6e6d6981f0c0164f05393b497
+  librime-lua
+  https://github.com/hchunhui/librime-lua/tree/e3912a4b3ac2c202d89face3fef3d41eb1d7fcd6
+  Lua sources used by librime-lua
+  https://github.com/hchunhui/librime-lua/tree/115e000c878d1170337f7ca934d7a84f68986e39
+  librime-octagram
+  https://github.com/lotem/librime-octagram/tree/dfcc15115788c828d9dd7b4bff68067d3ce2ffb8
+  librime-predict
+  https://github.com/rime/librime-predict/tree/920bd41ebf6f9bf6855d14fbe80212e54e749791
+  Boost 1.84.0
+  https://github.com/boostorg/boost/releases/tag/boost-1.84.0
+
+The installer distributes the following Rime files in their editable form.
+The upstream license is LGPL-3.0. See LGPL-3.0-LICENSE and GPL-3.0-LICENSE.
+
+  Rime Prelude (Rime Developers): default.yaml, punctuation.yaml,
+  key_bindings.yaml
+  https://github.com/rime/rime-prelude/tree/3c602fdb0dcca7825103e281efc50ef7580f99ec
+  Luna Pinyin (Rime Developers): pinyin.yaml
+  https://github.com/rime/rime-luna-pinyin/tree/9593090080294a7dfc3c864c087e4070459c0168
+
+The OpenCC version used by the default runtime is available at
+https://github.com/BYVoid/OpenCC/tree/e5d6c5f1b78e28a5797e7ad3ede3513314e544b7
+
+Wanxiang Chinese dictionary
+---------------------------
+Finput adapts Simplified Chinese dictionary tables from amzxyz/rime_wanxiang
+(release v18.2.4), licensed under Creative Commons Attribution 4.0 International
+(CC BY 4.0). See CC-BY-4.0-LICENSE and Wanxiang-dictionary-NOTICE for details
+and build-time normalization notes.
+https://github.com/amzxyz/rime-wanxiang/releases/tag/v18.2.4
+
+Dictionary completion categories
+--------------------------------
+Finput imports official country-name translations from mledoze/countries
+(b308798e6a52c231b192eec2fcefeb886a7e16bc) under the Open Database License 1.0.
+See ODbL-1.0-LICENSE for the database license.
+https://github.com/mledoze/countries/tree/b308798e6a52c231b192eec2fcefeb886a7e16bc
+
+The Chinese idiom category comes from CC-CEDICT (MDBG, export 20261007032622).
+CC-CEDICT contributors' data is licensed under CC BY-SA 4.0. Finput extracts
+the simplified headwords marked "(idiom)". See CC-BY-SA-4.0-LICENSE.
+https://www.mdbg.net/chinese/dictionary?page=cc-cedict
+https://github.com/oxalis-ink/cc-cedict/releases/tag/1.0%2B20261007032622
+
+The extracted category metadata is distributed in finput_completion_categories.tsv.
+scripts/Prepare-CompletionCategories.ps1 reproduces the extract from the pinned sources.
+
+Japanese dictionary and conversion data
+---------------------------------------
+Finput adapts Mozc's open dictionary, connection costs, and symbol readings
+into its Japanese conversion model, Rime dictionary, and symbol list.
+See Mozc-LICENSE and Mozc-dictionary-NOTICE for Google, IPAdic, ICOT, and
+Okinawa Dictionary notices.
+https://github.com/google/mozc/tree/5e1d00b088100cc26b9538df061193c7b4bb9859/src/data
+
+The single-kanji supplement uses KANJIDIC2, copyright James William Breen
+and the Electronic Dictionary Research and Development Group (EDRDG), under
+CC BY-SA 4.0. See EDRDG-dictionary-NOTICE, CC-BY-SA-4.0-LICENSE, and the
+upstream format documentation in KANJIDIC2-DTD.html.
+https://www.edrdg.org/edrdg/licence.html
+
+Model weights and inference code
+--------------------------------
+Chinese reranking uses chinese-ime-lm's Apache-2.0 model weights. See
+ChineseLM-LICENSE and ChineseLM-NOTICE for its copyright and corpus credits.
+https://github.com/metasequoiaime/chinese-ime-lm/releases/tag/rerank-v2-safetensors
+
+Japanese reranking uses Shuntelligence S9 weights and adapted inference
+code, copyright shuntilettuce, under the MIT License. See
+Shuntelligence-LICENSE for the source revision and terms.
+https://github.com/shuntilettuce/Japanese-IME-for-HarmonyOS-next/releases/tag/shuntelligence-open-v1
+
+Unicode data
+------------
+The emoji indexes and the candidate renderer's emoji table are generated
+from Unicode CLDR 47 and Emoji 16.0. CLDR copyright (c) 2004-2025 Unicode,
+Inc. Emoji 16.0 test data copyright (c) 2024 Unicode, Inc. The permission
+notice for these data is in Unicode-LICENSE.
+https://github.com/unicode-org/cldr/tree/release-47
+https://www.unicode.org/Public/emoji/16.0/emoji-test.txt
+
+Native compiler runtimes
+------------------------
+The GNU MinGW-w64 builds statically link parts of the GCC runtime,
+libstdc++, and MinGW-w64. Native-runtime-LICENSES includes the GCC Runtime
+Library Exception and MinGW-w64 notices, including winpthreads. It also
+includes the LLVM runtime terms for packages built with LLVM-MinGW for
+ARM64. The GPL text referenced by the GCC exception is in GPL-3.0-LICENSE.
+
+Sandboxed theme plugin Lua core
+-------------------------------
+Finput embeds a minimal sandboxed subset of Lua 5.4.7 (copyright Lua.org,
+PUC-Rio, under the MIT License) for theme overlay Canvas scripts. Standard
+OS, I/O, package, and debug libraries are excluded from compilation.
+https://www.lua.org/

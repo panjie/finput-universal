@@ -1,0 +1,780 @@
+#include "immersive.hpp"
+#include <sys/socket.h>
+#include "CandidateCard.hpp"
+#include "ImmersiveWindow.hpp"
+#include "SeasonalEffect.hpp"
+#include "SettingsWindow.hpp"
+#include "ThemePlugin.hpp"
+#include "engine.hpp"
+#include "settings.hpp"
+#include <QApplication>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QKeyEvent>
+#include <QListWidget>
+#include <QPushButton>
+#include <chrono>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <unistd.h>
+#include <stdexcept>
+#include <thread>
+
+namespace fs = std::filesystem;
+
+namespace {
+
+void check(bool ok, const char *label) {
+  if (!ok)
+    throw std::runtime_error(label);
+}
+
+void testRoundTripAndLegacy(const fs::path &dir) {
+  const auto path = dir / "roundtrip.json";
+  finput::Settings s;
+  s.uiLanguage = "ja";
+  s.theme = "Dark";
+  s.colorScheme = "Sakura";
+  s.colorSeed = 0;
+  s.effectId = "None";
+  s.candidateFont = "Noto Sans CJK SC";
+  s.candidateFontSize = 15;
+  s.horizontal = false;
+  s.candidateLines = 2;
+  s.pageSize = 9;
+  s.defaultInputLanguage = "ja";
+  s.switchShortcut = "Ctrl+J";
+  s.hotkey = "Ctrl+J";
+  s.englishShortcut = "None";
+  s.appInputModes = {{"foot", "en"}, {"code", "zh"}};
+  s.candidateRerank = false;
+  s.personalLearning = false;
+  s.association = false;
+  s.completion = false;
+  s.englishMixed = false;
+  s.uppercaseConversion = false;
+  s.numericAssociation = true;
+  s.emoji = false;
+  s.vvRawMode = false;
+  s.continuousPunctuation = false;
+  s.autoPairSymbols = true;
+  s.simplification = false;
+  s.chineseCorrection = false;
+  s.chineseDirectSymbols = false;
+  s.fullShape = true;
+  s.japaneseDirectSelect = true;
+  s.japaneseCorrection = false;
+  s.japaneseDirectSymbols = true;
+  s.prevPage = ",";
+  s.nextPage = ".";
+  s.retroflex = true;
+  s.initialNL = true;
+  s.nasal = true;
+  s.japaneseFuzzyVoicing = true;
+  s.japaneseFuzzyLongVowel = true;
+  s.japaneseFuzzyGeminate = true;
+  s.japaneseFuzzyYoon = true;
+  s.customWords = "zh xinghe 星河\nja hoshizora 星空";
+  s.voiceEnabled = true;
+  s.voiceLanguage = "ja";
+  s.voiceOutputMode = "live";
+  s.voiceOverlayPosition = "top";
+  s.voiceIdleUnloadMinutes = 30;
+  s.immersiveEnabled = false;
+  s.immersiveFont = "Noto Serif CJK SC";
+  s.immersiveFontSize = 26;
+  s.themeOptions["neon-cyber"] = {{"variant", "1"}, {"glow", "1"}};
+
+  std::string err;
+  check(finput::saveSettings(path, s, &err), "save roundtrip settings");
+  auto loaded = finput::loadSettings(path);
+  check(loaded == s, "roundtrip settings match");
+
+  const auto legacy = dir / "legacy.json";
+  {
+    std::ofstream out(legacy);
+    out << R"({
+      "ThemeOptions": {"green": {"variant": "1"}},
+      "ColorScheme": "Blue",
+      "ChineseRerank": false,
+      "JapaneseContinuousPunctuation": false,
+      "Emoji": null,
+      "SwitchShortcut": "InvalidKey",
+      "EnglishShortcut": "BadKey"
+    })";
+  }
+  auto parsed = finput::loadSettings(legacy);
+  check(parsed.colorScheme == "Indigo", "legacy Blue -> Indigo");
+  check(parsed.themeOptions["green"]["variant"] == "1",
+        "legacy ThemeOptions preserved");
+  check(!parsed.candidateRerank, "legacy ChineseRerank");
+  check(!parsed.continuousPunctuation, "legacy JapaneseContinuousPunctuation");
+  check(parsed.emoji, "null keeps default");
+  check(parsed.switchShortcut == "Ctrl+;", "invalid switchShortcut normalized");
+  check(parsed.englishShortcut == "Ctrl+'", "invalid englishShortcut normalized");
+}
+
+void testLiveEngineReload(const fs::path &dir) {
+  const auto cfg = dir / "live.json";
+  setenv("FINPUT_CONFIG", cfg.c_str(), 1);
+
+  finput::Settings s;
+  s.simplification = true;
+  check(finput::saveSettings(cfg, s), "save initial live settings");
+
+  const char *data = std::getenv("FINPUT_DATA");
+  const char *profile = std::getenv("FINPUT_PROFILE");
+  check(data && profile, "isolated FINPUT_DATA and FINPUT_PROFILE");
+
+  finput::Engine engine(data, profile);
+
+  auto typeAll = [&](finput::Language lang, const std::string &keys) {
+    engine.process({1, lang, finput::Op::Drop});
+    finput::Result r;
+    for (unsigned char c : keys)
+      r = engine.process({1, lang, finput::Op::Key, c});
+    return r;
+  };
+  auto typeAndTop = [&](const std::string &keys) -> std::string {
+    auto r = typeAll(finput::Language::Chinese, keys);
+    return r.candidates.empty() ? std::string{} : r.candidates.front();
+  };
+
+  check(typeAndTop("huanying") == "欢迎", "simplified candidate expected");
+
+  // 1. Live runtime option reload (Simplification: zh-Hans -> zh-Hant -> zh-Hans)
+  std::this_thread::sleep_for(std::chrono::milliseconds(300));
+  s.simplification = false;
+  check(finput::saveSettings(cfg, s), "save traditional setting");
+  check(typeAndTop("huanying") == "歡迎", "traditional candidate after live reload");
+
+  std::this_thread::sleep_for(std::chrono::milliseconds(300));
+  s.simplification = true;
+  check(finput::saveSettings(cfg, s), "restore simplified setting");
+  check(typeAndTop("huanying") == "欢迎", "simplified restored after live reload");
+
+  engine.process({2, finput::Language::Chinese, finput::Op::Key, 'n'});
+  engine.process({2, finput::Language::Chinese, finput::Op::Key, 'i'});
+  // 2. Live incremental schema compile: PageSize=5, CustomWords (zh + ja), Fuzzy (Retroflex), Paging ([/])
+  std::this_thread::sleep_for(std::chrono::milliseconds(300));
+  s.pageSize = 5;
+  s.candidateLines = 1;
+  s.prevPage = "[";
+  s.nextPage = "]";
+  s.retroflex = true;
+  s.customWords = "zh finputcustom 测词星河\nja finputja テスト星空";
+  check(finput::saveSettings(cfg, s), "save schema-level settings");
+
+  // Both contexts must retain their pending input until the last commit.
+  auto complete = engine.process({1, finput::Language::Chinese, finput::Op::Key, 32});
+  check(complete.commit == "欢迎", "reload discarded composition");
+  for (char c : std::string("hao"))
+    engine.process({2, finput::Language::Chinese, finput::Op::Key, uint32_t(c)});
+  check(engine.process({2, finput::Language::Chinese, finput::Op::Key, 32}).commit ==
+        "你好", "second composition discarded during reload");
+  auto customZh = typeAll(finput::Language::Chinese, "finputcustom");
+  check(!customZh.candidates.empty() && customZh.candidates.front() == "测词星河",
+        "custom Chinese word live after schema recompile");
+
+  auto paged = typeAll(finput::Language::Chinese, "ni");
+  check(paged.candidates.size() == 5, "pageSize=5 applied after schema recompile");
+  auto page1First = paged.candidates.front();
+  auto page2 = engine.process({1, finput::Language::Chinese, finput::Op::Key, ']'});
+  check(page2.handled && !page2.candidates.empty() &&
+            page2.candidates.front() != page1First,
+        "custom next-page ']' works after schema recompile");
+  auto backPage1 = engine.process({1, finput::Language::Chinese, finput::Op::Key, '['});
+  check(backPage1.handled && !backPage1.candidates.empty() &&
+            backPage1.candidates.front() == page1First,
+        "custom prev-page '[' works after schema recompile");
+
+  auto fuzzyZh = typeAll(finput::Language::Chinese, "zongguo");
+  bool foundChina = std::find(fuzzyZh.candidates.begin(),
+                              fuzzyZh.candidates.end(),
+                              "中国") != fuzzyZh.candidates.end();
+  if (!foundChina) {
+    std::cerr << "fuzzyZh candidates:";
+    for (const auto &c : fuzzyZh.candidates)
+      std::cerr << ' ' << c;
+    std::cerr << '\n';
+  }
+  check(foundChina, "Chinese retroflex fuzzy pinyin (zongguo -> 中国) works live");
+
+  auto customJa = typeAll(finput::Language::Japanese, "finputja");
+  check(!customJa.candidates.empty() && customJa.candidates.front() == "テスト星空",
+        "custom Japanese word live after schema recompile");
+}
+
+void testQtWindowOffscreen(const fs::path &dir) {
+  setenv("QT_QPA_PLATFORM", "offscreen", 1);
+  int argc = 1;
+  char arg0[] = "settings-test";
+  char *argv[] = {arg0, nullptr};
+  QApplication app(argc, argv);
+
+  const auto cfg = dir / "ui.json";
+  const auto seed = fs::path(getenv("FINPUT_PROFILE")) / "rime.lua";
+  std::ofstream(seed) << R"lua(
+do
+  local db = LevelDb("finput_words")
+  assert(db:open())
+  assert(db:update("finput_zh/worda", "\t自造词甲"))
+  assert(db:update("finput_zh/wordb", "\t自造词乙"))
+end
+collectgarbage("collect")
+)lua";
+  finput::SettingsWindow win(cfg);
+
+  // Verify all 8 Windows-replica pages switch cleanly.
+  for (int i = 0; i < 8; ++i)
+    win.selectPage(i);
+
+  auto *words = win.findChild<QListWidget *>();
+  auto *remove = words ? words->parentWidget()->findChild<QPushButton *>("DangerButton") : nullptr;
+  check(words && remove && !words->isEnabled() && !remove->isEnabled(),
+        "word list locked until both languages load");
+  auto waitForList = [&] {
+    for (int i = 0; i < 400 && !words->isEnabled(); ++i) {
+      app.processEvents();
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    check(words->isEnabled(), "word list did not finish loading");
+  };
+  waitForList();
+  fs::remove(seed);
+  check(words->count() == 2, "loaded both assembled words");
+  words->item(0)->setCheckState(Qt::Checked);
+  check(remove->isEnabled(), "checked word enables deletion");
+  remove->click();
+  check(!words->isEnabled() && !remove->isEnabled(), "prevent stale list edits during delete");
+  waitForList();
+  check(words->count() == 1 && words->item(0)->text().contains("自造词乙"),
+        "only checked word removed after asynchronous reload");
+
+  auto boxes = win.findChildren<QCheckBox *>();
+  check(boxes.size() >= 25, "expected Windows-replica toggle switches");
+
+  QCheckBox *simpBox = nullptr;
+  for (auto *box : boxes) {
+    if (box->accessibleName() == "简体中文输出") {
+      simpBox = box;
+      break;
+    }
+  }
+  check(simpBox != nullptr && simpBox->isChecked(), "Simplification toggle default checked");
+  simpBox->setChecked(false);
+  check(!finput::loadSettings(cfg).simplification, "toggle saved Simplification=false");
+
+  // Switch shortcut combo on Input page.
+  win.selectPage(0);
+  QComboBox *switchBox = nullptr;
+  for (auto *cb : win.findChildren<QComboBox *>()) {
+    if (cb->findData("Ctrl+J") >= 0) {
+      switchBox = cb;
+      break;
+    }
+  }
+  check(switchBox != nullptr, "SwitchShortcut combo present");
+  switchBox->setCurrentIndex(switchBox->findData("Ctrl+J"));
+  check(finput::loadSettings(cfg).switchShortcut == "Ctrl+J",
+        "combo saved SwitchShortcut=Ctrl+J");
+
+  win.resetToDefaults();
+  check(finput::loadSettings(cfg) == finput::Settings{},
+        "resetToDefaults restored all settings");
+
+  // Seasonal effect resolution tests
+  check(finput::ui::resolveSeasonalEffect("Sakura", 0) ==
+            finput::ui::SeasonalEffect::Sakura,
+        "resolve Sakura");
+  check(finput::ui::resolveSeasonalEffect("Firefly", 0) ==
+            finput::ui::SeasonalEffect::Firefly,
+        "resolve Firefly");
+  check(finput::ui::resolveSeasonalEffect("Ginkgo", 0) ==
+            finput::ui::SeasonalEffect::Ginkgo,
+        "resolve Ginkgo");
+  check(finput::ui::resolveSeasonalEffect("Christmas", 0) ==
+            finput::ui::SeasonalEffect::Christmas,
+        "resolve Christmas");
+  check(finput::ui::resolveSeasonalEffect("None", 0) ==
+            finput::ui::SeasonalEffect::None,
+        "resolve None");
+  check(finput::ui::resolveSeasonalEffect("", 12345) !=
+            finput::ui::SeasonalEffect::None,
+        "resolve Random seed yields active seasonal effect");
+
+  // Custom .finput-theme plugin: shader + Lua overlay + variants + options +
+  // double-click gesture + ZIP export/install + sandbox rejection + uninstall
+  {
+    const auto srcDir = dir / "sample-theme-src";
+    const auto themesDir = finput::userThemesDir(cfg);
+    fs::remove_all(srcDir);
+    fs::remove_all(themesDir);
+    fs::create_directories(srcDir);
+
+    {
+      std::ofstream out(srcDir / "theme.json");
+      out << R"({
+        "apiVersion": 1,
+        "id": "cyber-neon",
+        "kind": "theme",
+        "version": "1.2.0",
+        "author": "TestAuthor",
+        "name": { "zh": "赛博霓虹", "ja": "サイバーネオン", "en": "Cyber Neon" },
+        "description": { "zh": "自定义着色器与 Lua 叠层测试主题" },
+        "swatch": { "light": ["#00B4D8", "#90E0EF"], "dark": ["#0B1020", "#00F5D4"] },
+        "chrome": {
+          "cornerRadius": 10,
+          "borderThickness": 2,
+          "prompt": "›",
+          "accentSelection": true
+        },
+        "palettes": {
+          "dark": {
+            "canvas": "#0B1020", "ink": "#E6F4FF", "card": "#111A30",
+            "soft": "#86A4C8", "accent": "#00F5D4", "onAccent": "#08121A",
+            "line": "#1E3054", "tint": "#17324A", "stage": "#0E172A",
+            "gridDot": "#1E3356", "rail": "#090E1B", "railOn": "#E6F4FF",
+            "railSoft": "#7E9EC4", "railActive": "#162A48", "railMark": "#00F5D4",
+            "candidateEdge": "#00F5D4", "mark": "#FF5EA8"
+          },
+          "light": {
+            "canvas": "#EEF5FA", "ink": "#0E2036", "card": "#FFFFFF",
+            "soft": "#536F8C", "accent": "#0077B6", "onAccent": "#FFFFFF",
+            "line": "#C8DCEB", "tint": "#D9EEF9", "stage": "#E4F1FA",
+            "gridDot": "#C2D8E8", "rail": "#0F2740", "railOn": "#F2F8FC",
+            "railSoft": "#9BBAD4", "railActive": "#1C3F63", "railMark": "#48CAE4",
+            "candidateEdge": "#0077B6", "mark": "#E63973"
+          }
+        },
+        "variants": [
+          { "key": "cyan", "label": { "zh": "青电" }, "dark": { "accent": "#00F5D4" } },
+          { "key": "magenta", "label": { "zh": "品红" }, "dark": { "accent": "#FF5EA8" } }
+        ],
+        "surface": { "shader": "bg.fshader", "fps": 30 },
+        "overlay": { "script": "overlay.lua", "layers": ["foreground"], "fps": 30, "enabledBy": "scanline" },
+        "options": [
+          { "key": "palette_mode", "type": "variant", "default": "0", "doubleClick": "left", "label": { "zh": "霓虹色系" } },
+          { "key": "scanline", "type": "bool", "default": true, "doubleClick": "right", "label": { "zh": "扫描线叠加" } }
+        ]
+      })";
+    }
+    {
+      std::ofstream out(srcDir / "bg.fshader");
+      out << R"(
+        vec4 main(vec2 uv) {
+          float wave = 0.5 + 0.5 * sin(uv.x * 6.28318 + u_time);
+          vec3 col = mix(u_card.rgb, u_tint.rgb, wave * 0.45);
+          return vec4(col, 1.0);
+        }
+      )";
+    }
+    {
+      std::ofstream out(srcDir / "overlay.lua");
+      out << R"(
+        function on_draw(ctx)
+          if ctx.layer ~= "foreground" then return end
+          for y = 4, ctx.height - 4, 6 do
+            ctx:drawLine(4, y, ctx.width - 4, y, 0x00F5D4, 0.5, 0.08)
+          end
+          ctx:fillEllipse(ctx.width - 14, 14, 4, 4, 0xFF5EA8, 0.65)
+        end
+      )";
+    }
+
+    auto loadedSrc = finput::ui::loadThemePluginFromDir(srcDir, true);
+    check(loadedSrc.valid && loadedSrc.plugin.has_value(),
+          ("load sample theme: " + loadedSrc.error).c_str());
+
+    const auto zipPkg = dir / "cyber-neon.finput-theme";
+    std::string err, installedId;
+    check(finput::ui::exportThemePackage(*loadedSrc.plugin, zipPkg, &err),
+          ("export .finput-theme: " + err).c_str());
+    check(finput::ui::installThemePackage(zipPkg, themesDir, &installedId, &err),
+          ("install .finput-theme: " + err).c_str());
+    check(installedId == "cyber-neon", "installed theme id matches");
+
+    // Verify sandbox rejects malicious infinite-loop / os access Lua plugin
+    const auto badDir = dir / "bad-theme-src";
+    fs::remove_all(badDir);
+    fs::create_directories(badDir);
+    fs::copy_file(srcDir / "theme.json", badDir / "theme.json");
+    fs::copy_file(srcDir / "bg.fshader", badDir / "bg.fshader");
+    {
+      std::ofstream out(badDir / "overlay.lua");
+      out << "function on_draw(ctx) while true do end end\n";
+    }
+    std::string badErr;
+    check(!finput::ui::installThemePackage(badDir, themesDir, nullptr, &badErr),
+          "sandbox rejects infinite loop overlay.lua");
+
+    // Exercise ThemeRuntime: palette, surface shader, Lua overlay, double-click gesture
+    finput::Settings ts = finput::loadSettings(cfg);
+    ts.theme = "Dark";
+    ts.colorScheme = "cyber-neon";
+    ts.colorSeed = 0;
+    finput::ui::ThemeRuntime rt;
+    rt.sync(ts, themesDir, true);
+    check(rt.themePlugin() != nullptr && rt.hasSurfaceShader() &&
+              rt.hasAnyOverlay() && rt.handlesDoubleClick(false) &&
+              rt.handlesDoubleClick(true),
+          "ThemeRuntime loaded shader, overlay, and double-click bindings");
+    check(rt.palette().accent == QColor("#00F5D4"), "variant 0 accent #00F5D4");
+    check(rt.themePlugin()->swatchColors(true).size() == 2 &&
+              rt.themePlugin()->swatchColors(true)[0] == QColor("#0B1020") &&
+              rt.themePlugin()->swatchColors(true)[1] == QColor("#00F5D4"),
+          "multi-stop swatchColors preserves full gradient stops");
+
+    // Render CandidateCard with custom theme shader + Lua overlay + prompt + accentSelection
+    finput::ui::CardOptions co;
+    co.reading = "nihao";
+    co.words = {"你好", "拟好", "尼好", "你号", "逆浩"};
+    co.marks = {finput::ModelWordMark, finput::NoMark, finput::UserWordMark,
+                finput::NoMark, finput::NoMark};
+    co.available = 800;
+    co.hint = finput::MenuHint::SegmentOnly;
+    finput::ui::CandidateCard card(co);
+    QImage img(card.size * 2, QImage::Format_ARGB32_Premultiplied);
+    img.setDevicePixelRatio(2);
+    img.fill(Qt::transparent);
+    {
+      QPainter painter(&img);
+      card.paint(painter, rt.palette(), -1, finput::ui::SeasonalEffect::None,
+                 1.2, &rt);
+    }
+    check(img.save("candidate-custom-theme.png"), "save custom theme card PNG");
+
+    // Left double-click cycles variant 0 -> 1 (#FF5EA8)
+    check(rt.applyDoubleClick(false, ts), "left double-click cycled variant");
+    rt.sync(ts, themesDir, true);
+    check(rt.palette().accent == QColor("#FF5EA8"), "variant 1 accent #FF5EA8");
+
+    // Right double-click toggles scanline overlay off
+    check(rt.applyDoubleClick(true, ts), "right double-click toggled overlay");
+    rt.sync(ts, themesDir, true);
+    check(!rt.hasAnyOverlay(), "overlay disabled by right double-click option");
+
+    // Verify SettingsWindow shows installed plugin & dynamic options without crash
+    check(finput::saveSettings(cfg, ts), "save custom theme settings");
+    win.reloadFromDisk();
+    win.selectPage(1);
+    app.processEvents();
+    check(win.grab().save("settings-custom-theme.png"),
+          "save settings appearance page with custom theme PNG");
+
+    // Regression: rebuilding non-empty themeOptionsLayout & themePluginsLayout
+    // (via reloadFromDisk, clicking "启用", and clicking "卸载") must not double-free
+    // QLayout items or leave orphaned widgets from nested layouts.
+    win.reloadFromDisk();
+    app.processEvents();
+    auto findBtnByText = [&win](const QString &txt) -> QPushButton * {
+      for (auto *b : win.findChildren<QPushButton *>()) {
+        if (!b->isHidden() && b->text() == txt)
+          return b;
+      }
+      return nullptr;
+    };
+    QPushButton *useBtn = findBtnByText(QStringLiteral("启用"));
+    check(useBtn != nullptr, "theme plugin 启用 button found");
+    useBtn->click();
+    app.processEvents();
+    useBtn->click();
+    app.processEvents();
+
+    QPushButton *delBtn = findBtnByText(QStringLiteral("卸载"));
+    check(delBtn != nullptr, "theme plugin 卸载 button found");
+    delBtn->click();
+    app.processEvents();
+    check(finput::ui::loadUserThemes(themesDir).empty(),
+          "user themes dir empty after clicking 卸载");
+    check(win.currentSettings().colorScheme == "Green",
+          "colorScheme reset to Green after uninstalling active theme");
+    check(findBtnByText(QStringLiteral("启用")) == nullptr,
+          "no orphaned plugin 启用 button after uninstall");
+
+    // Verify direct importThemeFromFile() (used when double-clicking .finput-theme)
+    win.importThemeFromFile(QString::fromStdString(zipPkg.string()));
+    app.processEvents();
+    check(win.currentSettings().colorScheme == "cyber-neon",
+          "importThemeFromFile installed and enabled cyber-neon");
+    check(finput::loadSettings(cfg).colorScheme == "cyber-neon",
+          "importThemeFromFile persisted colorScheme");
+    QPushButton *delBtn2 = findBtnByText(QStringLiteral("卸载"));
+    check(delBtn2 != nullptr, "re-imported plugin 卸载 button found");
+    delBtn2->click();
+    app.processEvents();
+    check(finput::ui::loadUserThemes(themesDir).empty(),
+          "cleanup after importThemeFromFile test");
+
+    // Mechanism test: overhang + ambient + shadow outer canvas & card clipping
+    const auto ovDir = dir / "overhang-theme-src";
+    fs::remove_all(ovDir);
+    fs::create_directories(ovDir);
+    {
+      std::ofstream out(ovDir / "theme.json");
+      out << R"({
+        "apiVersion": 1,
+        "id": "overhang-test",
+        "kind": "theme",
+        "version": "1.0.0",
+        "name": { "zh": "外延测试" },
+        "chrome": {
+          "cornerRadius": 12,
+          "borderThickness": 1,
+          "lightShadow": "offset",
+          "darkShadow": "glow"
+        },
+        "palettes": {
+          "dark": { "card": "#1B1C20", "ink": "#F5F1EA", "accent": "#E9C092", "candidateEdge": "#8A7258" },
+          "light": { "card": "#FFF9E9", "ink": "#132F3A", "accent": "#086369", "candidateEdge": "#447572" }
+        },
+        "overlay": {
+          "script": "overlay.lua",
+          "layers": ["overhang", "ambient", "foreground"],
+          "overhangHeight": 32,
+          "fps": 20
+        }
+      })";
+    }
+    {
+      std::ofstream out(ovDir / "overlay.lua");
+      out << R"(
+        function on_draw(ctx)
+          if ctx.layer == "overhang" then
+            -- Draw a red roof bar sitting above the card top border
+            ctx:fillRect(20, 10, ctx.width - 40, 16, 0xFF3322, 1.0)
+          elseif ctx.layer == "ambient" then
+            -- Draw a blue dot strictly outside the card's left margin
+            ctx:fillRect(2, ctx.cardY + 4, 4, 4, 0x2266FF, 1.0)
+          elseif ctx.layer == "foreground" then
+            -- Deliberately draw far above y=0 to verify foreground stays clipped to card
+            ctx:fillRect(0, -30, ctx.width, 20, 0x00FF00, 1.0)
+          end
+        end
+      )";
+    }
+    std::string ovId;
+    check(finput::ui::installThemePackage(ovDir, themesDir, &ovId, &err),
+          ("install overhang theme: " + err).c_str());
+    finput::Settings ovs = finput::loadSettings(cfg);
+    ovs.theme = "Dark";
+    ovs.colorScheme = "overhang-test";
+    ovs.colorSeed = 0;
+    finput::ui::ThemeRuntime ovRt;
+    ovRt.sync(ovs, themesDir, true);
+    check(ovRt.overhangHeight() == 32.0, "overhangHeight == 32");
+    const QMargins ovOuter = ovRt.outerMargins(true);
+    check(ovOuter.top() >= 40 && ovOuter.left() >= 12 && ovOuter.bottom() >= 16,
+          "outerMargins reserves space for overhang, ambient, and shadow");
+
+    finput::ui::CardOptions ovCo;
+    ovCo.reading = "huoche";
+    ovCo.words = {"火车", "货车", "获撤"};
+    ovCo.available = 800;
+    finput::ui::CandidateCard ovCard(ovCo);
+    const QSize ovTotal = ovCard.totalSize(ovOuter);
+    check(ovTotal.width() == ovCard.size.width() + ovOuter.left() + ovOuter.right() &&
+              ovTotal.height() == ovCard.size.height() + ovOuter.top() + ovOuter.bottom(),
+          "totalSize expands card size by outerMargins");
+
+    QImage ovImg(ovTotal, QImage::Format_ARGB32_Premultiplied);
+    ovImg.fill(Qt::transparent);
+    {
+      QPainter p(&ovImg);
+      ovCard.paint(p, ovRt.palette(), -1, finput::ui::SeasonalEffect::None, 0.5,
+                   &ovRt, ovOuter);
+    }
+    // Overhang red pixel sits ABOVE the card box (y = ovOuter.top() - 32 + 16)
+    const QColor ohPx = ovImg.pixelColor(ovOuter.left() + ovCard.size.width() / 2,
+                                         ovOuter.top() - 16);
+    check(ohPx.alpha() > 200 && ohPx.red() > 200 && ohPx.green() < 80,
+          "overhang artwork rendered outside & above card box");
+    // Ambient blue pixel sits in outer left margin (x = 3, y = ovOuter.top() + 5)
+    const QColor ambPx = ovImg.pixelColor(3, ovOuter.top() + 5);
+    check(ambPx.alpha() > 200 && ambPx.blue() > 200 && ambPx.red() < 80,
+          "ambient overlay rendered in outer margin using ctx.cardY");
+    // Foreground green overflow at y=-20 must NOT bleed above card box (left edge of overhang at x=ovOuter.left()+4)
+    const QColor clipPx = ovImg.pixelColor(ovOuter.left() + 4, ovOuter.top() - 20);
+    check(clipPx.green() < 100,
+          "foreground layer remains clipped inside card interior");
+
+    // Caret anchoring with outer margins: below caret keeps overhang clear of typed line
+    const QRect screen(0, 0, 1920, 1080);
+    const QRect caretBelow(300, 200, 1, 20);
+    const QPoint posBelow =
+        finput::ui::popupPosition(screen, caretBelow, ovCard.size, ovOuter);
+    check(posBelow.y() == caretBelow.bottom() + 5,
+          "popupPosition below caret keeps overhang top below caret.bottom");
+    check(posBelow.x() + ovOuter.left() == caretBelow.left(),
+          "popupPosition aligns card left edge to caret.left");
+    const QRect caretBottom(300, 1040, 1, 20);
+    const QPoint posAbove =
+        finput::ui::popupPosition(screen, caretBottom, ovCard.size, ovOuter);
+    check(posAbove.y() + ovOuter.top() + ovCard.size.height() <= caretBottom.top() - 4,
+          "popupPosition flips above caret keeping card above caret.top");
+
+    check(finput::ui::uninstallThemePlugin("overhang-test", themesDir, &err),
+          "uninstall overhang-test theme");
+  }
+
+  // Immersive A4 editor offscreen render, preview toggle, and acknowledged Esc commit
+  {
+    int pipes[2]{-1, -1};
+    check(socketpair(AF_UNIX, SOCK_STREAM, 0, pipes) == 0, "immersive commit socket");
+    finput::ImmersiveWindow imm(cfg, pipes[1]);
+    imm.resize(1100, 820);
+    imm.show();
+    imm.setEditorText("# 标题\n这是一段沉浸式写作测试。");
+    app.processEvents();
+    check(imm.grab().save("immersive-editor.png"), "save immersive editor PNG");
+
+    QKeyEvent previewKey(QEvent::KeyPress, Qt::Key_P, Qt::ControlModifier);
+    app.sendEvent(&imm, &previewKey);
+    check(imm.isPreviewMode(), "Ctrl+P enters Markdown preview");
+    QKeyEvent editKey(QEvent::KeyPress, Qt::Key_P, Qt::ControlModifier);
+    app.sendEvent(&imm, &editKey);
+    check(!imm.isPreviewMode(), "Ctrl+P returns to editor");
+
+    QKeyEvent esc(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+    app.sendEvent(&imm, &esc);
+    app.processEvents();
+
+    char buf[256]{};
+    ssize_t n = recv(pipes[0], buf, sizeof(buf), MSG_DONTWAIT);
+    const auto draft = fs::path(getenv("XDG_STATE_HOME")) / "finput/immersive-draft.txt";
+    check(n > 1 && buf[n-1] == 0 && std::string(buf, size_t(n-1)) ==
+          "# 标题\n这是一段沉浸式写作测试。" && fs::exists(draft),
+          "preserve draft until dispatch acknowledgement");
+    check(write(pipes[0], &finput::immersiveAck, 1) == 1, "send immersive ACK");
+    app.processEvents();
+    close(pipes[0]);
+    check(!fs::exists(draft), "delete draft after acknowledgement");
+
+    check(socketpair(AF_UNIX, SOCK_STREAM, 0, pipes) == 0, "broken commit socket");
+    finput::ImmersiveWindow broken(cfg, pipes[1]);
+    broken.show();
+    broken.setEditorText(QString(int(finput::immersiveLimit / 3 + 1), QChar(0x4e2d)));
+    app.sendEvent(&broken, &esc);
+    check(broken.isVisible() && fs::file_size(draft) > finput::immersiveLimit &&
+          recv(pipes[0], buf, sizeof(buf), MSG_DONTWAIT) < 0,
+          "oversized text must not be partially sent");
+    close(pipes[0]);
+    broken.setEditorText("留存草稿");
+    app.sendEvent(&broken, &esc);
+    app.processEvents();
+    check(broken.isVisible() && fs::exists(draft), "broken link preserves draft");
+    finput::ImmersiveWindow restored(cfg);
+    check(restored.editorText() == "留存草稿", "restore failed commit");
+  }
+}
+
+void testSchemaRecovery(const fs::path &tmp) {
+  using namespace finput;
+  const auto cfg = tmp / "recovery.json";
+  const auto profile = tmp / "schema-profile";
+  setenv("FINPUT_CONFIG", cfg.c_str(), 1);
+  Settings s;
+  s.pageSize = 3;
+  check(saveSettings(cfg, s), "configure small page");
+  auto page = [](Engine &engine) {
+    engine.process({1, Language::Chinese, Op::Drop});
+    for (char c : std::string("sh"))
+      engine.process({1, Language::Chinese, Op::Key, uint32_t(c)});
+    return engine.process({1, Language::Chinese, Op::Key, 'i'}).candidates.size();
+  };
+  const auto data = getenv("FINPUT_DATA");
+  {
+    Engine engine(data, profile);
+    check(page(engine) == 3, "initial cached page");
+  }
+  const auto backup = profile / ".finput-rollback";
+  fs::create_directories(backup);
+  fs::copy(profile / "build", backup / "build", fs::copy_options::recursive);
+  fs::copy_file(profile / "finput_options.yaml", backup / "finput_options.yaml");
+  std::ofstream(backup / "ready") << "1";
+  std::ofstream(profile / "build/finput_zh.schema.yaml") << "incomplete";
+  {
+    Engine engine(data, profile);
+    check(page(engine) == 3 && !fs::exists(backup / "ready"), "restore interrupted update");
+  }
+  // A non-file at a managed path must abort installation before any swap.
+  const auto sig = profile / "build/.finput_schema.sig";
+  fs::remove(sig);
+  fs::create_directory(sig);
+  s.pageSize = 5;
+  check(saveSettings(cfg, s), "configure new page after failure");
+  {
+    Engine engine(data, profile);
+    check(page(engine) == 3, "failed deployment must retain previous page");
+    fs::remove(sig);
+    std::this_thread::sleep_for(std::chrono::milliseconds(2100));
+    check(page(engine) == 5, "retry deployment without another config edit");
+  }
+  fs::remove(cfg);
+  {
+    Engine engine(data, profile);
+    check(page(engine) == 7 && !fs::exists(profile / "build/.finput_schema.sig"),
+          "reset stale schemas after offline config deletion");
+  }
+}
+
+void testManageWords(const fs::path &tmp) {
+  const auto cfg = tmp / "manage_settings.json";
+  setenv("FINPUT_CONFIG", cfg.c_str(), 1);
+  finput::Settings s;
+  s.personalLearning = true;
+  check(finput::saveSettings(cfg, s), "save manage words config");
+
+  const auto profile = tmp / "manage-profile";
+  fs::create_directories(profile);
+  setenv("FINPUT_PROFILE", profile.c_str(), 1);
+  using namespace finput;
+  const auto data = std::getenv("FINPUT_DATA");
+  const auto zh = Language::Chinese;
+  const std::string row = "maotouyinghecha\t猫头鹰核查";
+  {
+    Engine engine(data, profile);
+    Result r;
+    for (char c : std::string("maotouyinghecha"))
+      r = engine.process({1, zh, Op::Key, uint32_t(c)});
+    auto choose = [&](const std::string &word) {
+      auto it = std::find(r.candidates.begin(), r.candidates.end(), word);
+      check(it != r.candidates.end(), "expected phrase component");
+      r = engine.process({1, zh, Op::Select, uint32_t(it - r.candidates.begin())});
+    };
+    choose("猫头鹰");
+    choose("核查");
+    check(r.commit == "猫头鹰核查", "assembled phrase committed");
+    check(engine.manageWords(zh, "list") == row, "assembled word must be listed");
+  }
+  {
+    Engine engine(data, profile);
+    check(engine.manageWords(zh, "list\t") == "\n" + row, "page after restart");
+    check(engine.manageWords(zh, "delete_batch\n" + row) == "1", "delete one");
+    check(engine.manageWords(zh, "delete_batch\n" + row) == "0", "no duplicate delete");
+    bool failed = false;
+    try { engine.manageWords(zh, "invalid"); }
+    catch (const std::runtime_error &) { failed = true; }
+    check(failed, "invalid management request must fail");
+  }
+  Engine engine(data, profile);
+  check(engine.manageWords(zh, "list").empty(), "deletion survives restart");
+}
+
+} // namespace
+
+int main() try {
+  const auto tmp = fs::path(std::getenv("XDG_CONFIG_HOME")) / "finput-test";
+  fs::create_directories(tmp);
+  testRoundTripAndLegacy(tmp);
+  testLiveEngineReload(tmp);
+  testSchemaRecovery(tmp);
+  testManageWords(tmp);
+  testQtWindowOffscreen(tmp);
+  return 0;
+} catch (const std::exception &e) {
+  std::cerr << "FAIL: " << e.what() << '\n';
+  return 1;
+}

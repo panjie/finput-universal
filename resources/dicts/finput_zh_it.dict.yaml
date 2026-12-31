@@ -1,0 +1,625 @@
+# Finput curated Chinese IT and AI lexicon (Simplified Chinese).
+---
+name: finput_zh_it
+version: "1"
+sort: by_weight
+use_preset_vocabulary: false
+columns:
+  - text
+  - code
+  - weight
+...
+
+# === 大模型与生成式 AI ===
+大模型	da mo xing	12000
+大语言模型	da yu yan mo xing	12000
+语言模型	yu yan mo xing	10000
+基础模型	ji chu mo xing	9000
+基座模型	ji zuo mo xing	9000
+多模态	duo mo tai	11000
+多模态大模型	duo mo tai da mo xing	11000
+多模态模型	duo mo tai mo xing	9500
+智能体	zhi neng ti	11000
+多智能体	duo zhi neng ti	9500
+提示词	ti shi ci	11000
+提示词工程	ti shi ci gong cheng	10000
+提示工程	ti shi gong cheng	9000
+系统提示词	xi tong ti shi ci	9500
+预训练	yu xun lian	11000
+后训练	hou xun lian	10000
+微调	wei tiao	10000
+全量微调	quan liang wei tiao	9500
+监督微调	jian du wei tiao	9500
+指令微调	zhi ling wei tiao	9500
+高效微调	gao xiao wei tiao	9000
+低秩适配	di zhi shi pei	9000
+思维链	si wei lian	11000
+慢思考	man si kao	9000
+推理模型	tui li mo xing	10000
+扩散模型	kuo san mo xing	10000
+世界模型	shi jie mo xing	9500
+具身智能	ju shen zhi neng	10000
+端到端	duan dao duan	9500
+词元	ci yuan	9000
+词向量	ci xiang liang	9500
+嵌入向量	qian ru xiang liang	9500
+文本嵌入	wen ben qian ru	9000
+向量数据库	xiang liang shu ju ku	10000
+向量库	xiang liang ku	9000
+向量检索	xiang liang jian suo	9500
+语义检索	yu yi jian suo	9500
+混合检索	hun he jian suo	9000
+检索增强生成	jian suo zeng qiang sheng cheng	11000
+注意力机制	zhu yi li ji zhi	11000
+自注意力	zi zhu yi li	10000
+多头注意力	duo tou zhu yi li	9500
+交叉注意力	jiao cha zhu yi li	9000
+位置编码	wei zhi bian ma	10000
+旋转位置编码	xuan zhuan wei zhi bian ma	9500
+上下文窗口	shang xia wen chuang kou	10000
+上下文长度	shang xia wen chang du	10000
+长上下文	chang shang xia wen	9500
+长文本	chang wen ben	9000
+键值缓存	jian zhi huan cun	9500
+投机解码	tou ji jie ma	9500
+混合专家	hun he zhuan jia	9500
+混合专家模型	hun he zhuan jia mo xing	10000
+模型蒸馏	mo xing zheng liu	10000
+知识蒸馏	zhi shi zheng liu	10000
+模型量化	mo xing liang hua	10000
+模型剪枝	mo xing jian zhi	9500
+模型压缩	mo xing ya suo	9500
+模型对齐	mo xing dui qi	9500
+安全对齐	an quan dui qi	9000
+价值对齐	jia zhi dui qi	9000
+偏好对齐	pian hao dui qi	9000
+人类反馈强化学习	ren lei fan kui qiang hua xue xi	10000
+直接偏好优化	zhi jie pian hao you hua	9500
+函数调用	han shu diao yong	9500
+工具调用	gong ju diao yong	9500
+结构化输出	jie gou hua shu chu	9500
+模型上下文协议	mo xing shang xia wen xie yi	10000
+智能体工作流	zhi neng ti gong zuo liu	9500
+工作流	gong zuo liu	8500
+护栏	hu lan	7000
+安全护栏	an quan hu lan	9000
+提示词注入	ti shi ci zhu ru	9500
+红队测试	hong dui ce shi	9000
+基准测试	ji zhun ce shi	9500
+评测集	ping ce ji	9000
+开源模型	kai yuan mo xing	10000
+闭源模型	bi yuan mo xing	9500
+权重	quan zhong	7500
+模型权重	mo xing quan zhong	9500
+参数量	can shu liang	9500
+激活参数	ji huo can shu	9000
+推理加速	tui li jia su	9500
+推理引擎	tui li yin qing	9500
+推理延迟	tui li yan chi	9000
+首字延迟	shou zi yan chi	9000
+文生图	wen sheng tu	9500
+文生视频	wen sheng shi pin	9500
+图生视频	tu sheng shi pin	9500
+图生图	tu sheng tu	9000
+语音克隆	yu yin ke long	9000
+数字人	shu zi ren	8500
+算力	suan li	9000
+算力集群	suan li ji qun	9500
+智算中心	zhi suan zhong xin	9000
+显存	xian cun	9000
+张量	zhang liang	8000
+张量核心	zhang liang he xin	9000
+张量并行	zhang liang bing xing	9000
+流水线并行	liu shui xian bing xing	9000
+数据并行	shu ju bing xing	9000
+少样本学习	shao yang ben xue xi	9000
+零样本学习	ling yang ben xue xi	9000
+上下文学习	shang xia wen xue xi	9000
+涌现能力	yong xian neng li	9000
+幻觉率	huan jue lv	9000
+事实性幻觉	shi shi xing huan jue	9000
+可解释性	ke jie shi xing	9000
+生成式	sheng cheng shi	8000
+大模型推理	da mo xing tui li	9500
+大模型训练	da mo xing xun lian	9500
+
+# === 机器学习与深度学习 ===
+人工智能	ren gong zhi neng	10000
+机器学习	ji qi xue xi	10000
+深度学习	shen du xue xi	10000
+强化学习	qiang hua xue xi	10000
+迁移学习	qian yi xue xi	9500
+联邦学习	lian bang xue xi	9500
+对比学习	dui bi xue xi	9500
+自监督学习	zi jian du xue xi	9500
+无监督学习	wu jian du xue xi	9500
+有监督学习	you jian du xue xi	9500
+半监督学习	ban jian du xue xi	9500
+元学习	yuan xue xi	8500
+在线学习	zai xian xue xi	8500
+神经网络	shen jing wang luo	10000
+深度神经网络	shen du shen jing wang luo	9500
+卷积神经网络	juan ji shen jing wang luo	10000
+循环神经网络	xun huan shen jing wang luo	9500
+图神经网络	tu shen jing wang luo	9500
+生成对抗网络	sheng cheng dui kang wang luo	9500
+长短期记忆网络	chang duan qi ji yi wang luo	9000
+变分自编码器	bian fen zi bian ma qi	9000
+自编码器	zi bian ma qi	9000
+多层感知机	duo ceng gan zhi ji	9500
+残差连接	can cha lian jie	9500
+反向传播	fan xiang chuan bo	9500
+前向传播	qian xiang chuan bo	9000
+梯度下降	ti du xia jiang	9500
+随机梯度下降	sui ji ti du xia jiang	9500
+梯度消失	ti du xiao shi	9500
+梯度爆炸	ti du bao zha	9500
+梯度裁剪	ti du cai jian	9000
+梯度累积	ti du lei ji	9000
+过拟合	guo ni he	9500
+欠拟合	qian ni he	9500
+正则化	zheng ze hua	9000
+归一化	gui yi hua	9000
+批归一化	pi gui yi hua	9000
+层归一化	ceng gui yi hua	9000
+激活函数	ji huo han shu	9500
+损失函数	sun shi han shu	9500
+目标函数	mu biao han shu	9000
+交叉熵	jiao cha shang	9000
+均方误差	jun fang wu cha	9000
+余弦相似度	yu xian xiang si du	9500
+学习率	xue xi lv	9000
+批量大小	pi liang da xiao	9000
+收敛速度	shou lian su du	9000
+全局最优	quan ju zui you	9000
+局部最优	ju bu zui you	9000
+自然语言处理	zi ran yu yan chu li	10000
+自然语言理解	zi ran yu yan li jie	9500
+计算机视觉	ji suan ji shi jue	10000
+语音识别	yu yin shi bie	9500
+语音合成	yu yin he cheng	9500
+光学字符识别	guang xue zi fu shi bie	9500
+目标检测	mu biao jian ce	9500
+图像分割	tu xiang fen ge	9500
+语义分割	yu yi fen ge	9000
+实例分割	shi li fen ge	9000
+人脸识别	ren lian shi bie	9000
+情感分析	qing gan fen xi	9000
+命名实体识别	ming ming shi ti shi bie	9500
+知识图谱	zhi shi tu pu	10000
+推荐系统	tui jian xi tong	9500
+协同过滤	xie tong guo lv	9000
+特征工程	te zheng gong cheng	9500
+特征提取	te zheng ti qu	9500
+特征向量	te zheng xiang liang	9000
+降维	jiang wei	7000
+主成分分析	zhu cheng fen fen xi	9000
+聚类算法	ju lei suan fa	9000
+决策树	jue ce shu	8500
+随机森林	sui ji sen lin	9000
+支持向量机	zhi chi xiang liang ji	9500
+朴素贝叶斯	pu su bei ye si	9000
+逻辑回归	luo ji hui gui	9000
+线性回归	xian xing hui gui	9000
+数据集	shu ju ji	9000
+训练集	xun lian ji	9000
+验证集	yan zheng ji	9000
+测试集	ce shi ji	9000
+数据标注	shu ju biao zhu	9500
+数据清洗	shu ju qing xi	9500
+数据增强	shu ju zeng qiang	9500
+合成数据	he cheng shu ju	9000
+数据飞轮	shu ju fei lun	9000
+超参数	chao can shu	9000
+超参调优	chao can tiao you	9000
+准确率	zhun que lv	9500
+召回率	zhao hui lv	9500
+精确率	jing que lv	9500
+混淆矩阵	hun xiao ju zhen	9000
+置信度	zhi xin du	9000
+泛化能力	fan hua neng li	9000
+鲁棒性	lu bang xing	9000
+张量计算	zhang liang ji suan	9000
+计算图	ji suan tu	8500
+自动微分	zi dong wei fen	9000
+混合精度	hun he jing du	9000
+半精度	ban jing du	8500
+
+# === 云计算、容器与分布式架构 ===
+云原生	yun yuan sheng	11000
+云计算	yun ji suan	9500
+微服务	wei fu wu	10000
+单体架构	dan ti jia gou	9000
+容器化	rong qi hua	9500
+容器编排	rong qi bian pai	9500
+无服务器	wu fu wu qi	9500
+无服务器架构	wu fu wu qi jia gou	9500
+边缘计算	bian yuan ji suan	10000
+雾计算	wu ji suan	8500
+分布式	fen bu shi	10000
+分布式系统	fen bu shi xi tong	10000
+分布式锁	fen bu shi suo	9500
+分布式事务	fen bu shi shi wu	9500
+分布式存储	fen bu shi cun chu	9500
+分布式缓存	fen bu shi huan cun	9500
+分布式追踪	fen bu shi zhui zong	9500
+高并发	gao bing fa	11000
+高可用	gao ke yong	10000
+高性能	gao xing neng	9500
+低延迟	di yan chi	9500
+吞吐量	tun tu liang	9000
+并发量	bing fa liang	9000
+负载均衡	fu zai jun heng	10000
+负载均衡器	fu zai jun heng qi	9500
+服务发现	fu wu fa xian	9500
+服务注册	fu wu zhu ce	9500
+服务网格	fu wu wang ge	9500
+服务治理	fu wu zhi li	9000
+服务降级	fu wu jiang ji	9500
+熔断	rong duan	6000
+熔断器	rong duan qi	9000
+熔断降级	rong duan jiang ji	9500
+限流	xian liu	6500
+限流降级	xian liu jiang ji	9500
+雪崩效应	xue beng xiao ying	9500
+缓存穿透	huan cun chuan tou	9500
+缓存击穿	huan cun ji chuan	9500
+缓存雪崩	huan cun xue beng	9500
+缓存预热	huan cun yu re	9000
+缓存淘汰	huan cun tao tai	9000
+消息队列	xiao xi dui lie	10000
+事件驱动	shi jian qu dong	9500
+发布订阅	fa bu ding yue	9500
+异步解耦	yi bu jie ou	9000
+削峰填谷	xue feng tian gu	9000
+死信队列	si xin dui lie	9000
+读写分离	du xie fen li	9500
+分库分表	fen ku fen biao	9500
+主从复制	zhu cong fu zhi	9500
+主从切换	zhu cong qie huan	9000
+双写一致性	shuang xie yi zhi xing	9000
+一致性哈希	yi zhi xing ha xi	9500
+最终一致性	zui zhong yi zhi xing	9500
+强一致性	qiang yi zhi xing	9500
+幂等性	mi deng xing	9500
+持久化	chi jiu hua	9000
+序列化	xu lie hua	9000
+反序列化	fan xu lie hua	9500
+对象存储	dui xiang cun chu	9500
+块存储	kuai cun chu	9000
+文件存储	wen jian cun chu	9000
+虚拟私有云	xu ni si you yun	9500
+内容分发网络	nei rong fen fa wang luo	9500
+反向代理	fan xiang dai li	9500
+正向代理	zheng xiang dai li	9500
+内网穿透	nei wang chuan tou	9500
+域名解析	yu ming jie xi	9000
+镜像仓库	jing xiang cang ku	9000
+容器镜像	rong qi jing xiang	9000
+集群调度	ji qun diao du	9000
+节点	jie dian	5500
+网关	wang guan	6500
+接口网关	jie kou wang guan	9000
+健康检查	jian kang jian cha	9000
+存活探针	cun huo tan zhen	9000
+就绪探针	jiu xu tan zhen	9000
+分片	fen pian	5500
+数据分片	shu ju fen pian	9000
+副本集	fu ben ji	9000
+滚动更新	gun dong geng xin	9500
+自动扩缩容	zi dong kuo suo rong	9500
+弹性伸缩	dan xing shen suo	9000
+故障转移	gu zhang zhuan yi	9500
+容灾备份	rong zai bei fen	9500
+异地多活	yi di duo huo	9500
+两地三中心	liang di san zhong xin	9000
+多租户	duo zu hu	9000
+虚拟化	xu ni hua	8500
+裸金属	luo jin shu	8500
+数据中心	shu ju zhong xin	9000
+私有云	si you yun	8500
+公有云	gong you yun	8500
+混合云	hun he yun	8500
+算力调度	suan li diao du	9000
+
+# === 软件工程、编程与前后端开发 ===
+编译器	bian yi qi	9500
+解释器	jie shi qi	9500
+虚拟机	xu ni ji	9500
+字节码	zi jie ma	9000
+机器码	ji qi ma	9000
+即时编译	ji shi bian yi	9000
+提前编译	ti qian bian yi	9000
+抽象语法树	chou xiang yu fa shu	9500
+词法分析	ci fa fen xi	9000
+语法分析	yu fa fen xi	9000
+语义分析	yu yi fen xi	9000
+静态类型	jing tai lei xing	9500
+动态类型	dong tai lei xing	9500
+强类型	qiang lei xing	9000
+弱类型	ruo lei xing	9000
+类型推断	lei xing tui duan	9500
+类型安全	lei xing an quan	9000
+类型检查	lei xing jian cha	9000
+泛型	fan xing	5500
+闭包	bi bao	5500
+回调函数	hui diao han shu	9500
+匿名函数	ni ming han shu	9000
+高阶函数	gao jie han shu	9000
+纯函数	chun han shu	8500
+异步编程	yi bu bian cheng	9500
+异步任务	yi bu ren wu	9000
+事件循环	shi jian xun huan	9500
+并发编程	bing fa bian cheng	9500
+并行计算	bing xing ji suan	9500
+协程	xie cheng	6500
+线程池	xian cheng chi	9000
+进程池	jin cheng chi	9000
+连接池	lian jie chi	9000
+对象池	dui xiang chi	9000
+互斥锁	hu chi suo	9000
+读写锁	du xie suo	9000
+自旋锁	zi xuan suo	9000
+乐观锁	le guan suo	9000
+悲观锁	bei guan suo	9000
+无锁队列	wu suo dui lie	9000
+原子操作	yuan zi cao zuo	9000
+条件变量	tiao jian bian liang	9000
+信号量	xin hao liang	9000
+死锁	si suo	6500
+活锁	huo suo	5500
+竞态条件	jing tai tiao jian	9500
+内存泄漏	nei cun xie lou	10000
+内存溢出	nei cun yi chu	9500
+栈溢出	zhan yi chu	9000
+堆内存	dui nei cun	9000
+栈内存	zhan nei cun	9000
+缓冲区溢出	huan chong qu yi chu	9500
+垃圾回收	la ji hui shou	9000
+引用计数	yin yong ji shu	9000
+零拷贝	ling kao bei	9000
+内存映射	nei cun ying she	9000
+内存对齐	nei cun dui qi	9000
+智能指针	zhi neng zhi zhen	9000
+野指针	ye zhi zhen	8500
+空指针	kong zhi zhen	8500
+依赖注入	yi lai zhu ru	9500
+控制反转	kong zhi fan zhuan	9500
+设计模式	she ji mo shi	9500
+单例模式	dan li mo shi	9000
+工厂模式	gong chang mo shi	9000
+观察者模式	guan cha zhe mo shi	9500
+装饰器模式	zhuang shi qi mo shi	9000
+面向对象	mian xiang dui xiang	9500
+面向切面	mian xiang qie mian	9000
+函数式编程	han shu shi bian cheng	9500
+响应式编程	xiang ying shi bian cheng	9500
+元编程	yuan bian cheng	8500
+反射机制	fan she ji zhi	9000
+异常处理	yi chang chu li	9000
+断言	duan yan	5000
+单元测试	dan yuan ce shi	9500
+集成测试	ji cheng ce shi	9500
+端到端测试	duan dao duan ce shi	9500
+回归测试	hui gui ce shi	9500
+压力测试	ya li ce shi	9000
+负载测试	fu zai ce shi	9000
+性能测试	xing neng ce shi	9000
+模糊测试	mo hu ce shi	9000
+冒烟测试	mao yan ce shi	9000
+测试驱动开发	ce shi qu dong kai fa	9500
+测试覆盖率	ce shi fu gai lv	9500
+代码覆盖率	dai ma fu gai lv	9500
+持续集成	chi xu ji cheng	9500
+持续交付	chi xu jiao fu	9500
+持续部署	chi xu bu shu	9500
+基础设施即代码	ji chu she shi ji dai ma	9500
+灰度发布	hui du fa bu	9500
+蓝绿部署	lan lv bu shu	9500
+金丝雀发布	jin si que fa bu	9500
+滚动发布	gun dong fa bu	9000
+版本回滚	ban ben hui gun	9000
+可观测性	ke guan ce xing	9500
+链路追踪	lian lu zhui zong	9500
+全链路压测	quan lian lu ya ce	9500
+日志采集	ri zhi cai ji	9000
+监控告警	jian kong gao jing	9500
+指标监控	zhi biao jian kong	9000
+混沌工程	hun dun gong cheng	9000
+容量规划	rong liang gui hua	9000
+故障演练	gu zhang yan lian	9000
+事后复盘	shi hou fu pan	9000
+代码审查	dai ma shen cha	9500
+代码规范	dai ma gui fan	9000
+代码补全	dai ma bu quan	9000
+代码生成	dai ma sheng cheng	9000
+重构	zhong gou	6000
+代码重构	dai ma zhong gou	9000
+技术债	ji shu zhai	9000
+技术债务	ji shu zhai wu	9000
+脚手架	jiao shou jia	8000
+组件化	zu jian hua	9000
+模块化	mo kuai hua	9000
+微前端	wei qian duan	9000
+服务端渲染	fu wu duan xuan ran	9500
+客户端渲染	ke hu duan xuan ran	9500
+静态站点生成	jing tai zhan dian sheng cheng	9500
+增量静态再生	zeng liang jing tai zai sheng	9000
+热更新	re geng xin	9000
+热重载	re chong zai	9000
+摇树优化	yao shu you hua	9000
+代码分割	dai ma fen ge	9000
+懒加载	lan jia zai	9000
+预加载	yu jia zai	9000
+状态管理	zhuang tai guan li	9000
+虚拟列表	xu ni lie biao	9000
+虚拟滚动	xu ni gun dong	9000
+双向绑定	shuang xiang bang ding	9000
+单向数据流	dan xiang shu ju liu	9500
+跨域	kua yu	5500
+跨域请求	kua yu qing qiu	9000
+长轮询	chang lun xun	9000
+长连接	chang lian jie	9000
+短连接	duan lian jie	9000
+增量更新	zeng liang geng xin	9000
+全量更新	quan liang geng xin	9000
+断点续传	duan dian xu chuan	9000
+版本控制	ban ben kong zhi	9500
+合并请求	he bing qing qiu	9500
+拉取请求	la qu qing qiu	9500
+变基	bian ji	5000
+樱桃挑选	ying tao tiao xuan	8500
+冲突解决	chong tu jie jue	9000
+分支管理	fen zhi guan li	9000
+敏捷开发	min jie kai fa	9500
+需求评审	xu qiu ping shen	9000
+技术方案	ji shu fang an	9000
+架构设计	jia gou she ji	9500
+系统架构	xi tong jia gou	9500
+接口文档	jie kou wen dang	9500
+前后端分离	qian hou duan fen li	9500
+联调	lian tiao	5500
+提测	ti ce	5500
+封板	feng ban	5000
+全栈	quan zhan	6000
+全栈开发	quan zhan kai fa	9500
+前端开发	qian duan kai fa	9500
+后端开发	hou duan kai fa	9500
+运维开发	yun wei kai fa	9000
+算法工程师	suan fa gong cheng shi	9500
+架构师	jia gou shi	8500
+埋点	mai dian	5500
+数据埋点	shu ju mai dian	9000
+压测	ya ce	5500
+环境变量	huan jing bian liang	9500
+依赖管理	yi lai guan li	9000
+包管理器	bao guan li qi	9000
+源码编译	yuan ma bian yi	9000
+交叉编译	jiao cha bian yi	9000
+条件编译	tiao jian bian yi	9000
+位运算	wei yun suan	8500
+正则表达式	zheng ze biao da shi	9500
+命令行	ming ling hang	9000
+终端模拟器	zhong duan mo ni qi	9000
+软件开发工具包	ruan jian kai fa gong ju bao	9500
+应用程序接口	ying yong cheng xu jie kou	9500
+集成开发环境	ji cheng kai fa huan jing	9500
+
+# === 数据库、网络安全与操作系统/硬件 ===
+数据库	shu ju ku	10000
+关系型数据库	guan xi xing shu ju ku	10000
+非关系型数据库	fei guan xi xing shu ju ku	9500
+时序数据库	shi xu shu ju ku	9500
+图数据库	tu shu ju ku	9000
+列式存储	lie shi cun chu	9000
+事务隔离级别	shi wu ge li ji bie	9500
+索引优化	suo yin you hua	9500
+慢查询	man cha xun	9000
+执行计划	zhi xing ji hua	9000
+聚簇索引	ju cu suo yin	9000
+联合索引	lian he suo yin	9000
+覆盖索引	fu gai suo yin	9000
+查询优化器	cha xun you hua qi	9000
+单点登录	dan dian deng lu	9500
+多因素认证	duo yin su ren zheng	9500
+双因素认证	shuang yin su ren zheng	9500
+零信任	ling xin ren	9500
+零信任架构	ling xin ren jia gou	9500
+端到端加密	duan dao duan jia mi	9500
+对称加密	dui cheng jia mi	9500
+非对称加密	fei dui cheng jia mi	9500
+公钥基础设施	gong yao ji chu she shi	9500
+数字签名	shu zi qian ming	9500
+数字证书	shu zi zheng shu	9000
+哈希算法	ha xi suan fa	9500
+消息摘要	xiao xi zhai yao	9000
+加盐哈希	jia yan ha xi	8500
+防重放	fang chong fang	8500
+跨站脚本	kua zhan jiao ben	9500
+跨站请求伪造	kua zhan qing qiu wei zao	9500
+注入攻击	zhu ru gong ji	9500
+中间人攻击	zhong jian ren gong ji	9500
+拒绝服务攻击	ju jue fu wu gong ji	9500
+防火墙	fang huo qiang	9000
+入侵检测	ru qin jian ce	9000
+漏洞扫描	lou dong sao miao	9500
+渗透测试	shen tou ce shi	9500
+零日漏洞	ling ri lou dong	9500
+权限控制	quan xian kong zhi	9500
+访问控制	fang wen kong zhi	9500
+最小权限原则	zui xiao quan xian yuan ze	9500
+监权	jian quan	6000
+统一认证	tong yi ren zheng	9000
+数据脱敏	shu ju tuo min	9500
+密钥轮换	mi yao lun huan	9000
+访问令牌	fang wen ling pai	9000
+刷新令牌	shua xin ling pai	9000
+数字信封	shu zi xin feng	8500
+系统调用	xi tong diao yong	9500
+内核态	nei he tai	9000
+用户态	yong hu tai	9000
+上下文切换	shang xia wen qie huan	9500
+文件描述符	wen jian miao shu fu	9500
+套接字	tao jie zi	8500
+共享内存	gong xiang nei cun	9500
+进程间通信	jin cheng jian tong xin	9500
+信号处理	xin hao chu li	8500
+虚拟内存	xu ni nei cun	9500
+页表	ye biao	5500
+缺页中断	que ye zhong duan	9000
+缓存命中率	huan cun ming zhong lv	9500
+局部性原理	ju bu xing yuan li	9000
+指令集	zhi ling ji	8500
+精简指令集	jing jian zhi ling ji	9000
+复杂指令集	fu za zhi ling ji	9000
+超线程	chao xian cheng	8500
+流水线	liu shui xian	7500
+分支预测	fen zhi yu ce	9000
+乱序执行	luan xu zhi xing	9000
+区块链	qu kuai lian	9500
+智能合约	zhi neng he yue	9500
+共识算法	gong shi suan fa	9500
+去中心化	qu zhong xin hua	9500
+联邦查询	lian bang cha xun	8500
+数据湖	shu ju hu	8500
+数据仓库	shu ju cang ku	9500
+湖仓一体	hu cang yi ti	9000
+物联网	wu lian wang	9500
+工业互联网	gong ye hu lian wang	9500
+数字孪生	shu zi luan sheng	9500
+量子计算	liang zi ji suan	9500
+量子比特	liang zi bi te	9000
+量子纠错	liang zi jiu cuo	9000
+芯片架构	xin pian jia gou	9500
+光刻机	guang ke ji	9000
+异构计算	yi gou ji suan	9000
+统一内存	tong yi nei cun	9000
+固态硬盘	gu tai ying pan	9500
+机械硬盘	ji xie ying pan	9000
+显存带宽	xian cun dai kuan	9500
+显卡驱动	xian ka qu dong	9000
+光线追踪	guang xian zhui zong	9500
+光追	guang zhui	6500
+超分辨率	chao fen bian lv	9500
+帧生成	zhen sheng cheng	8500
+硬件加速	ying jian jia su	9500
+网络协议栈	wang luo xie yi zhan	9500
+三层交换机	san ceng jiao huan ji	9000
+传输层安全	chuan shu ceng an quan	9000
+
+# === 常见中英混写 AI 术语（仅用标准拼音 ai，不抢占单音节 ai） ===
+生成式AI	sheng cheng shi ai	11000
+AI大模型	ai da mo xing	11000
+AI智能体	ai zhi neng ti	11000
+AI助手	ai zhu shou	10000
+AI编程	ai bian cheng	10000
+AI绘画	ai hui hua	9500
+AI搜索	ai sou suo	9500
+AI芯片	ai xin pian	9500
+AI代理	ai dai li	9500
+AI应用	ai ying yong	9500
+端侧AI	duan ce ai	9500
+多模态AI	duo mo tai ai	9500
+具身AI	ju shen ai	9500
+物理AI	wu li ai	9000
+本地AI	ben di ai	9000

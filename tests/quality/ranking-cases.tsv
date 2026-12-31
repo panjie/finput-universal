@@ -1,0 +1,61 @@
+# id	language	category	context_keys	context	input	expected (use | for accepted variants)
+zh01	zh	homophone	dai	戴	shoubiao	手表
+zh02	zh	homophone	gongchang	工厂	shizhi	试制
+zh03	zh	homophone	yiyuan	医院	bingfang	病房
+zh04	zh	homophone	qumenkou	去门口	jihe	集合
+zh05	zh	homophone	zuo	做	shiyan	实验
+zh06	zh	homophone	wenjian	文件	fuzhi	复制
+zh07	zh	homophone	huodong	活动	shijian	时间
+zh08	zh	homophone	gongsi	公司	shouquan	授权
+zh09	zh	sentence			kongqizhiliang	空气质量
+zh10	zh	sentence			qingbaochitonghua	请保持通话
+zh11	zh	sentence			mingtianzaodianchufa	明天早点出发
+zh12	zh	sentence			xianbaodianyuanguandiao	先把电源关掉
+zh13	zh	sentence			tawendebuqingchu	他问得不清楚
+zh14	zh	sentence			shujuyijingbeifen	数据已经备份
+zh15	zh	sentence			zhegefangankexing	这个方案可行
+zh16	zh	sentence			wangluolianjiebuwending	网络连接不稳定
+zh17	zh	name			zhouenlai	周恩来
+zh18	zh	name			linhuiyin	林徽因
+zh19	zh	name			qianxuesen	钱学森
+zh20	zh	name			wangxiaobo	王小波
+zh21	zh	mixed			APIjiekou	API接口
+zh22	zh	mixed			USBjiekou	USB接口
+zh23	zh	mixed			AIzhushou	AI助手
+zh24	zh	mixed			iPad	iPad
+zh25	zh	homophone	shuxue	数学	jihe	几何
+zh26	zh	homophone	xinshou	信守	shiyan	誓言
+zh27	zh	modern			telangpu	特朗普
+zh28	zh	modern			masike	马斯克
+zh29	zh	modern			pinduoduo	拼多多
+zh30	zh	modern			zijietiaodong	字节跳动
+zh31	zh	modern			duanshipin	短视频
+zh32	zh	modern			qingxujiazhi	情绪价值
+zh33	zh	modern			damoxing	大模型
+zh34	zh	modern			shenduqiusuo	深度求索
+ja01	ja	homophone	eki	駅	kounai	構内
+ja02	ja	homophone	kaigiwo	会議を	kaishi	開始
+ja03	ja	homophone	nimotsuwo	荷物を	okuru	送る
+ja04	ja	homophone	ekiwo	駅を	deru	出る
+ja05	ja	homophone	hashide	箸で	taberu	食べる
+ja06	ja	homophone	denkiwo	電気を	kesu	消す
+ja07	ja	homophone	tegamiwo	手紙を	kaku	書く
+ja08	ja	homophone	jugyou	授業	jikan	時間
+ja09	ja	segmentation			shuumatsuniyamawonoborimasu	週末に山を登ります
+ja10	ja	segmentation			kaerinihonwokatta	帰りに本を買った
+ja11	ja	segmentation			ashitanoasahayai	明日の朝早い
+ja12	ja	segmentation			chuushajounikurumawotometa	駐車場に車を停めた|駐車場に車を止めた
+ja13	ja	segmentation			atatakaiochawononda	温かいお茶を飲んだ
+ja14	ja	segmentation			pasokonwosaikidoushita	パソコンを再起動した
+ja15	ja	segmentation			madokaraumigamieru	窓から海が見える
+ja16	ja	segmentation			yasuminohiwananiwosuru	休みの日は何をする
+ja17	ja	name			watanabe	渡辺|渡邊|渡邉
+ja18	ja	name			takahashi	高橋|髙橋
+ja19	ja	name			saitou	斉藤|齋藤|齊藤|斎藤
+ja20	ja	name			kitagawa	北川
+ja21	ja	mixed			USB	USB
+ja22	ja	mixed			GitHub	GitHub
+ja23	ja	mixed			USBmemori	USBメモリ
+ja24	ja	mixed			AIkenkyuu	AI研究
+ja25	ja	homophone	gakkou	学校	kounai	校内
+ja26	ja	homophone	ewo	絵を	kaku	描く

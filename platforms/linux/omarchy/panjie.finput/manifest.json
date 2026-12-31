@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "panjie.finput",
+  "name": "Finput",
+  "version": "1.0.0",
+  "author": "panjie",
+  "description": "Choose Chinese, Japanese or English in Finput.",
+  "kinds": ["bar-widget"],
+  "entryPoints": {"barWidget": "BarWidget.qml"},
+  "barWidget": {
+    "displayName": "Finput",
+    "description": "Finput language menu for Fcitx5",
+    "category": "Tools",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

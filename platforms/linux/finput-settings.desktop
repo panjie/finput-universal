@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Finput Settings
+Name[zh_CN]=Finput 设置
+Name[ja]=Finput 設定
+Comment=Configure Finput Chinese and Japanese input method
+Comment[zh_CN]=配置 Finput 中日文输入法
+Comment[ja]=Finput 中国語・日本語入力メソッドを設定
+Exec=finput-settings %U
+Icon=input-keyboard
+Categories=Settings;Utility;
+MimeType=application/x-finput-theme;
+Terminal=false
+StartupWMClass=finput-settings

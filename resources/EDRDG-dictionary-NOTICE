@@ -1,0 +1,21 @@
+The Finput Japanese single-kanji supplement in data/finput_japanese.dict.yaml
+uses KANJIDIC2 data. Copyright James William Breen and the Electronic
+Dictionary Research and Development Group (EDRDG).
+
+Finput uses the KANJIDIC2 data from December 21, 2026, as published in the
+jmdict-simplified 3.6.2+20261221203755 release. Finput extracts on and kun
+readings, normalizes them to hiragana, converts them to Rime romanization
+codes, and appends the resulting single-kanji entries at a low weight after
+skipping unsupported or duplicate entries.
+
+The supplemental entries are distributed under Creative Commons
+Attribution-ShareAlike 4.0 International. See CC-BY-SA-4.0-LICENSE.
+The dictionary marks the start of these entries with a KANJIDIC2 comment.
+The upstream KANJIDIC2 format documentation is in KANJIDIC2-DTD.html.
+
+EDRDG licence and attribution:
+https://www.edrdg.org/edrdg/licence.html
+KANJIDIC2 project and documentation:
+https://www.edrdg.org/wiki/KANJIDIC_Project.html
+Source snapshot:
+https://github.com/scriptin/jmdict-simplified/releases/tag/3.6.2%2B20261221203755

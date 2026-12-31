@@ -1,0 +1,116 @@
+schema:
+  schema_id: finput_zh
+  name: Finput 全拼
+  version: "1.0"
+switches:
+  - {name: ascii_mode, reset: 0, states: [中文, 英文]}
+  - {name: simplification, reset: 1, states: [繁, 简]}
+  - {name: finput_rerank, states: [基础排序, 智能排序]}
+  - {name: finput_zh_correction, states: [拼音纠错关闭, 拼音纠错开启]}
+  - {name: finput_associate, states: [关闭联想, 开启联想]}
+  - {name: finput_completion, states: [关闭词句补全, 开启词句补全]}
+  - {name: finput_english_mixed, states: [关闭英文混输, 开启英文混输]}
+  - {name: finput_uppercase_conversion, states: [大写直出, 大写变换]}
+  - {name: finput_numeric, states: [数字联想关闭, 数字联想开启]}
+  - {name: finput_continuous_punctuation, states: [普通标点输入, 含标点连续转换]}
+  - {name: finput_vv_raw_mode, states: [关闭 vv 非转换, 开启 vv 非转换]}
+engine:
+  processors: ['lua_processor@*finput_segments*processor', ascii_composer, 'lua_processor@*finput_words*fullwidth', 'lua_processor@*finput_user*processor', 'lua_processor@*finput_raw*processor', 'lua_processor@*finput_numeric*processor', 'lua_processor@*finput_symbols*processor', 'lua_processor@*finput_words*paging', key_binder, 'lua_processor@*finput_punctuation*processor', 'lua_processor@*finput_words*uppercase', speller, 'lua_processor@*finput_symbols*direct', punctuator, selector, navigator, express_editor]
+  segmentors: [ascii_segmentor, 'lua_segmentor@*finput_raw*segmentor', 'lua_segmentor@*finput_user*segmentor', 'lua_segmentor@*finput_numeric*segmentor', 'lua_segmentor@*finput_punctuation*segmentor', abc_segmentor, 'lua_segmentor@*finput_symbols*segmentor', punct_segmentor, fallback_segmentor]
+  translators: ['lua_translator@*finput_special*composition', 'lua_translator@*finput_user*translator', 'lua_translator@*finput_special*zh', punct_translator, 'lua_translator@*finput_zh_mixed*translator', 'lua_translator@*finput_words*translator', script_translator]
+  # Lua filters can read ahead before Rime records a candidate in its menu.
+  # Keep the final uniquifier after Lua filters so Rime can merge their duplicates.
+  filters: ['lua_filter@*finput_segments*exact', 'lua_filter@*finput_words*novel', 'lua_filter@*finput_zh_script*filter', uniquifier, 'lua_filter@*finput_zh_lm*filter', 'lua_filter@*finput_associate*filter', 'lua_filter@*finput_emoji*filter', 'lua_filter@*finput_words*promoted', 'lua_filter@*finput_zh_correction*filter', 'lua_filter@*finput_english*filter', 'lua_filter@*finput_completion*filter', 'lua_filter@*finput_user*filter', 'lua_filter@*finput_segments*freeze_learning', uniquifier]
+speller:
+  alphabet: abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ
+  delimiter: " '"
+translator:
+  dictionary: finput_zh
+  user_dict: finput_zh
+  prism: finput_zh
+  max_homophones: 5
+  preedit_format: ['xform/([nl])v/$1ü/']
+punctuator:
+  import_preset: default
+  digit_separators: ""
+  half_shape:
+    # Category 2: fullwidth-first symbols (preview fullwidth, offer halfwidth).
+    "(": ["（", "("]
+    ")": ["）", ")"]
+    "()": ["（）", "()"]
+    "[": ["【", "[", "「", "〔", "［"]
+    "]": ["】", "]", "」", "〕", "］"]
+    "[]": ["【】", "[]", "「」", "〔〕", "［］"]
+    "<": ["《", "<", "〈", "＜", "«", "‹"]
+    ">": ["》", ">", "〉", "＞", "»", "›"]
+    "<>": ["《》", "<>", "〈〉", "＜＞", "«»", "‹›"]
+    "/": ["、", "/", "／", "÷"]
+    "\\": ["、", "\\", "＼"]
+    "^": ["……", "^", "＾"]
+    "_": ["——", "_", "＿"]
+    "~": ["～", "~"]
+    # Category 3: halfwidth-first symbols (preview halfwidth, offer fullwidth).
+    "$": ["$", "￥", "€", "£", "¥", "¢", "¤"]
+    "%": ["%", "％", "°", "℃"]
+    "*": ["*", "＊", "×", "·", "・", "※", "❂"]
+    "@": ["@", "＠"]
+    "#": ["#", "＃"]
+    "&": ["&", "＆"]
+    "+": ["+", "＋"]
+    "-": ["-", "－"]
+    "=": ["=", "＝"]
+    "|": ["|", "｜", "·", "§", "¦"]
+    "`": ["`", "｀", "·"]
+    "{": ["{", "｛", "『", "〖"]
+    "}": ["}", "｝", "』", "〗"]
+    "{}": ["{}", "｛｝", "『』", "〖〗"]
+  full_shape:
+    "(": ["（", "("]
+    ")": ["）", ")"]
+    "()": ["（）", "()"]
+    "[": ["【", "[", "「", "〔", "［"]
+    "]": ["】", "]", "」", "〕", "］"]
+    "[]": ["【】", "[]", "「」", "〔〕", "［］"]
+    "<": ["《", "<", "〈", "＜", "«", "‹"]
+    ">": ["》", ">", "〉", "＞", "»", "›"]
+    "<>": ["《》", "<>", "〈〉", "＜＞", "«»", "‹›"]
+    "/": ["／", "/", "÷"]
+    "\\": ["、", "\\", "＼"]
+    "|": ["｜", "|", "·", "§", "¦"]
+    "`": ["｀", "`", "·"]
+    "~": ["～", "~"]
+    "@": ["＠", "@", "☯"]
+    "#": ["＃", "#", "⌘"]
+    "%": ["％", "%", "°", "℃"]
+    "$": ["￥", "$", "€", "£", "¥", "¢", "¤"]
+    "^": ["……", "^", "＾"]
+    "&": ["＆", "&"]
+    "*": ["＊", "*", "×", "·", "・", "※", "❂"]
+    "-": ["－", "-"]
+    "_": ["——", "_", "＿"]
+    "+": ["＋", "+"]
+    "=": ["＝", "="]
+    "{": ["｛", "{", "『", "〖"]
+    "}": ["｝", "}", "』", "〗"]
+    "{}": ["｛｝", "{}", "『』", "〖〗"]
+key_binder:
+  bindings:
+    __patch:
+      - key_bindings:/emacs_editing
+      - key_bindings:/move_by_word_with_tab
+      - key_bindings:/numbered_mode_switch
+finput_base:
+  dictionary: finput_zh
+  prism: finput_zh
+  enable_user_dict: false
+# Only the N-best probe is strict; the normal translator still accepts initials.
+finput_nbest:
+  __include: finput_base
+  strict_spelling: true
+  enable_completion: false
+finput_abbrev:
+  __include: finput_base
+  enable_completion: false
+__patch:
+  - finput_options:/common
+  - finput_options:/chinese

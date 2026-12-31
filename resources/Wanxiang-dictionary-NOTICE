@@ -1,0 +1,21 @@
+Wanxiang Chinese dictionary (finput_zh_zi.dict.yaml, finput_zh_wanxiang.dict.yaml)
+Upstream project: amzxyz/rime_wanxiang (release v18.2.4)
+https://github.com/amzxyz/rime-wanxiang/releases/tag/v18.2.4
+Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0).
+See CC-BY-4.0-LICENSE for the full license text.
+
+Finput adapts the following Simplified Chinese dictionary tables from
+rime-wanxiang-base.zip:
+  - dicts/zi.dict.yaml
+  - dicts/jichu.dict.yaml
+  - dicts/duoyin.dict.yaml
+  - dicts/cuoyin.dict.yaml
+  - dicts/mingren.dict.yaml
+  - dicts/yiren.dict.yaml
+  - dicts/diming.dict.yaml
+
+Modifications made at build time by tools/BuildChineseDictionary.cs:
+  - Stripped tone diacritics to plain ASCII Quanpin (mapping ü to v).
+  - Merged duplicate (word, plain-pinyin) entries by summing weights.
+  - Separated single characters (finput_zh_zi.dict.yaml) from multi-character
+    phrases (finput_zh_wanxiang.dict.yaml).

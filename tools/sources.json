@@ -1,0 +1,38 @@
+{
+  "rime-wanxiang-base.zip": {
+    "url": "https://github.com/amzxyz/rime-wanxiang/releases/download/v18.2.4/rime-wanxiang-base.zip",
+    "sha256": "a62c2c580d343c679a0871c841fe7febae2caa612cdebe8efb553afe0dd0058d"
+  },
+  "mozc.tar.gz": {
+    "url": "https://codeload.github.com/google/mozc/tar.gz/5e1d00b088100cc26b9538df061193c7b4bb9859",
+    "sha256": "0c43ccba8e2ee4cc328f3625af7196634c099b11ced85105a3993211188e12d7"
+  },
+  "kanjidic2.json.zip": {
+    "url": "https://github.com/scriptin/jmdict-simplified/releases/download/3.6.2%2B20261221203755/kanjidic2-en-3.6.2%2B20261221203755.json.zip",
+    "sha256": "5017ea93c0f911ad5b7b4b143d3415973aad5b87eb3af09700a78d43197e2c9c"
+  },
+  "mozc-symbol.tsv": {
+    "url": "https://raw.githubusercontent.com/google/mozc/5e1d00b088100cc26b9538df061193c7b4bb9859/src/data/symbol/symbol.tsv",
+    "sha256": "bc68b032a195f203dccba6f95667424199ba9b185fee2be64eeaa959253c097a"
+  },
+  "countries.json": {
+    "url": "https://raw.githubusercontent.com/mledoze/countries/b308798e6a52c231b192eec2fcefeb886a7e16bc/countries.json",
+    "sha256": "58b5c76bfe021f534144a50b6df800f153182d83e0db053d846208afc8b0ff62"
+  },
+  "cedict.gz": {
+    "url": "https://github.com/oxalis-ink/cc-cedict/releases/download/1.0%2B20261007032622/cedict_1_0_ts_utf-8_mdbg.txt.gz",
+    "sha256": "00e6c188df0056c42c0448386d0b4f532aa805d9fdd87aef139f72b421ace2f4"
+  },
+  "finput-zh-v1.safetensors": {
+    "url": "https://github.com/metasequoiaime/chinese-ime-lm/releases/download/rerank-v2-safetensors/rerank-6x256.safetensors",
+    "sha256": "6582643f0aa6f28d07717d752b20adf09f92ae240c6813bc48e35c016df64dfe"
+  },
+  "finput-zh-rerank-v1.safetensors": {
+    "url": "https://github.com/metasequoiaime/chinese-ime-lm/releases/download/rerank-v2-safetensors/rerank-8x448.safetensors",
+    "sha256": "94f76e88f8a3fca46c8b1e704f189ce32fedd24d1ea281508733ee3cab986b84"
+  },
+  "finput-ja-s9.bin": {
+    "url": "https://github.com/shuntilettuce/Japanese-IME-for-HarmonyOS-next/releases/download/shuntelligence-open-v1/shuntelligence-open-S9.bin",
+    "sha256": "38bb28a57010e73b3f45db02c40fe0527c091139f89f083d01c78f19d5999dca"
+  }
+}

@@ -1,0 +1,334 @@
+#include "CandidateWindow.hpp"
+#include <algorithm>
+#include <iostream>
+#include <stdexcept>
+#include <unistd.h>
+using namespace finput;
+void check(bool ok, const char *why) {
+  if (!ok)
+    throw std::runtime_error(why);
+}
+int main(int argc, char **argv) try {
+  setenv("QT_QPA_PLATFORM", "offscreen", 1);
+  QApplication app(argc, argv);
+  Settings prefs;
+  prefs.pageSize = 7;
+  prefs.candidateLines = 2;
+  prefs.theme = "Light";
+  prefs.emoji = false;
+  auto config = defaultSettingsPath();
+  check(saveSettings(config, prefs), "save config");
+  Engine engine(getenv("FINPUT_DATA"), getenv("FINPUT_PROFILE"));
+  auto key = [&](uint32_t k, uint32_t mods = 0,
+                 Language lang = Language::Chinese) {
+    return engine.process({1, lang, Op::Key, k, mods});
+  };
+  key('s');
+  key('h');
+  auto r = key('i');
+  check(r.candidates.size() == 14, "two rows of seven");
+  check(r.hint == MenuHint::SegmentOnly, "Tab segment hint");
+  check(r.pinyinCaret == 3, "Chinese pinyin caret at end");
+  check(key(0xff56).candidates.front() != r.candidates.front(), "next page");
+  check(key(0xff55).candidates == r.candidates, "previous page");
+
+  int pair[2];
+  check(socketpair(AF_UNIX, SOCK_SEQPACKET, 0, pair) == 0, "socketpair");
+  Popup popup(pair[1]);
+  auto response = [&] {
+    Feedback f{};
+    check(transfer(pair[0], &f, sizeof f, false, MSG_DONTWAIT) == sizeof f,
+          "popup response");
+    return f;
+  };
+  check(response().action == Action::Ready, "startup");
+  auto bounds = popup.screen()->geometry();
+  auto frame = [&](const Result &res, uint64_t serial = 42,
+                   Placement placement = Placement::Global) {
+    auto packet = popupPacket(
+        {serial, bounds.right() - 4, bounds.bottom() - 9, 16, placement, 1},
+        res);
+    check(transfer(pair[0], packet.data(), packet.size(), true) ==
+              ssize_t(packet.size()),
+          "frame");
+    for (int i = 0; i < 4; ++i)
+      app.processEvents();
+  };
+  auto buildCard = [&](const Result &res, const Settings &st) {
+    ui::CardOptions opts;
+    opts.reading = QString::fromStdString(res.preedit);
+    for (const auto &w : res.candidates)
+      opts.words.append(QString::fromStdString(w));
+    for (uint8_t m : res.marks)
+      opts.marks.append(m);
+    opts.layout = QString::fromStdString(res.layout);
+    opts.family = QString::fromStdString(st.candidateFont);
+    opts.points = st.candidateFontSize;
+    opts.horizontal = st.horizontal;
+    opts.perLine = st.pageSize;
+    opts.available = std::min(1200, bounds.width() - 16);
+    opts.selected = res.selected;
+    opts.grid = res.grid;
+    opts.gridPages = res.gridPages;
+    opts.pinyinCaret = res.pinyinCaret;
+    opts.hint = res.hint;
+    opts.japaneseUi = ui::isJapaneseUi(st.uiLanguage);
+    return ui::CandidateCard(opts);
+  };
+  auto clickAt = [&](QPoint pt) {
+    QMouseEvent mouse(QEvent::MouseButtonPress, pt, popup.mapToGlobal(pt),
+                      Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    app.sendEvent(&popup, &mouse);
+  };
+
+  // Compact 2x7 popup
+  frame(r, 42);
+  auto layout = buildCard(r, prefs);
+  check(popup.isVisible() && popup.size() == layout.size, "actual popup size");
+  check(popup.geometry().right() < bounds.right() &&
+            popup.geometry().bottom() < bounds.bottom() - 9,
+        "edge avoidance");
+  check(layout.cells[7].top() > layout.cells[6].bottom(), "line break");
+  auto shot = popup.screen()->grabWindow(popup.winId());
+  check(!shot.isNull() && shot.save("candidate-2x7.png"),
+        "offscreen popup capture");
+
+  // Click candidate 14
+  clickAt(layout.cells[13].center());
+  auto click = response();
+  check(click.action == Action::Select && click.index == 13 &&
+            click.serial == 42,
+        "click 14");
+
+  // Mouse wheel
+  QWheelEvent wheel(layout.cells[0].center(), layout.cells[0].center(), {},
+                    QPoint(0, -120), Qt::NoButton, Qt::NoModifier,
+                    Qt::NoScrollPhase, false);
+  app.sendEvent(&popup, &wheel);
+  check(response().action == Action::Next, "wheel");
+
+  // Click Tab segment hint in header
+  check(!layout.hints.isEmpty() && layout.hints.last().unit == 0,
+        "Tab segment hint present");
+  clickAt(layout.hints.last().rect.center());
+  auto tabClick = response();
+  check(tabClick.action == Action::SegmentHit && tabClick.index == 0,
+        "click Tab hint sends SegmentHit(0)");
+
+  // Click reading text to move caret
+  clickAt(QPoint(layout.readingRect.left() + 2, layout.readingRect.center().y()));
+  auto caretClick = response();
+  check(caretClick.action == Action::MoveCaret && caretClick.index == 0,
+        "click reading sends MoveCaret");
+
+  // --- Expanded Grid (7x5 = 35 candidates) ---
+  auto g = engine.process(
+      {1, Language::Chinese, Op::Grid, uint32_t(int32_t(-1)), 0});
+  check(g.grid && g.candidates.size() == 35 && g.selected == 0 &&
+            g.gridPages >= 2,
+        "expand 7x5 grid");
+  frame(g, 43);
+  auto gridCard = buildCard(g, prefs);
+  check(popup.isVisible() && popup.size() == gridCard.size, "grid popup size");
+  check(gridCard.cells.size() == 35 &&
+            gridCard.cells[34].top() > gridCard.cells[27].bottom() &&
+            gridCard.totalPages >= 2,
+        "grid 5-row layout and page dots");
+  auto gridShot = popup.screen()->grabWindow(popup.winId());
+  check(!gridShot.isNull() && gridShot.save("candidate-grid-7x5.png"),
+        "grid offscreen capture");
+
+  // Navigate to second page of grid
+  auto g2 = engine.process({1, Language::Chinese, Op::Grid, 35, 0});
+  check(g2.grid && g2.selected == 35 && !g2.candidates.empty() &&
+            g2.candidates.front() != g.candidates.front(),
+        "grid page 2");
+  frame(g2, 44);
+  auto gridCard2 = buildCard(g2, prefs);
+  check(gridCard2.currentPage == 1 && gridCard2.localSelected == 0,
+        "grid page 2 state");
+
+  // Click candidate in grid & commit via SelectAbsolute
+  clickAt(gridCard2.cells[0].center());
+  auto gridClick = response();
+  check(gridClick.action == Action::Select && gridClick.index == 0 &&
+            gridClick.serial == 44,
+        "click grid candidate");
+  auto pickedGrid = engine.process(
+      {1, Language::Chinese, Op::SelectAbsolute, uint32_t(35 + gridClick.index)});
+  check(pickedGrid.commit == g2.candidates[0], "commit absolute grid candidate");
+
+  // --- Clause Studio (Tab segmentation) ---
+  for (char c : std::string("jintiantianqi"))
+    key(uint32_t(c));
+  auto st = engine.process({1, Language::Chinese, Op::SegmentHit, 0});
+  check(st.segmented && !st.layout.empty() && !st.candidates.empty(),
+        "enter Clause Studio via SegmentHit");
+  frame(st, 45);
+  auto studioCard = buildCard(st, prefs);
+  check(studioCard.studio.active && studioCard.studioChips.size() >= 2,
+        "Studio 4-zone card layout");
+  check(popup.isVisible() && popup.size() == studioCard.size,
+        "Studio popup size");
+  auto studioShot = popup.screen()->grabWindow(popup.winId());
+  check(!studioShot.isNull() && studioShot.save("candidate-studio.png"),
+        "Studio offscreen capture");
+
+  // Click shrink/expand handles and inactive clause chip
+  bool testedHandles = false, testedInactive = false;
+  for (int i = 0; i < studioCard.studioChips.size(); ++i) {
+    const auto &chip = studioCard.studioChips[i];
+    if (!chip.shrinkBox.isEmpty() && !chip.expandBox.isEmpty()) {
+      clickAt(chip.shrinkBox.center());
+      auto sh = response();
+      check(sh.action == Action::SegmentHit && sh.index == StudioAction::Shrink,
+            "click Studio shrink handle");
+      clickAt(chip.expandBox.center());
+      auto ex = response();
+      check(ex.action == Action::SegmentHit && ex.index == StudioAction::Expand,
+            "click Studio expand handle");
+      testedHandles = true;
+    } else if (i < studioCard.studio.clauses.size() &&
+               !studioCard.studio.clauses[i].punct &&
+               !studioCard.studio.clauses[i].active && !testedInactive) {
+      clickAt(chip.box.center());
+      auto fc = response();
+      check(fc.action == Action::SegmentHit &&
+                fc.index == StudioAction::focusClause(chip.clauseIndex),
+            "click inactive Studio clause focuses it");
+      testedInactive = true;
+    }
+  }
+  check(testedHandles && testedInactive, "tested Studio handles and clause focus");
+
+  // Native popup in Studio mode carries handles, clauses, and candidates
+  frame(st, 56, Placement::Native);
+  {
+    Paint paint{};
+    int file = -1;
+    check(paintMessage(pair[0], paint, file, false) == sizeof paint &&
+              file >= 0 && paint.feedback.serial == 56 && paint.count > 0 &&
+              lseek(file, 0, SEEK_END) ==
+                  paint.width * paint.height * 4 * pixelScale * pixelScale &&
+              !popup.isVisible(),
+          "native Studio pixel buffer");
+    bool hasShrink = false, hasCand = false;
+    for (int i = 0; i < paint.count; ++i) {
+      if (paint.targets[i].action == Action::SegmentHit &&
+          paint.targets[i].index == StudioAction::Shrink)
+        hasShrink = true;
+      if (paint.targets[i].action == Action::Select &&
+          paint.targets[i].index == 0)
+        hasCand = true;
+    }
+    check(hasShrink && hasCand, "native Studio targets include handle and candidate");
+    close(file);
+  }
+  engine.process({1, Language::Chinese, Op::Reset});
+
+  // --- vv raw mode placeholder keeps popup visible with 0 candidates ---
+  key('v');
+  auto raw = key('v');
+  check(raw.rawPlaceholder && raw.hint == MenuHint::RawMode &&
+            raw.candidates.empty(),
+        "vv raw placeholder state");
+  frame(raw, 46);
+  check(popup.isVisible(), "vv raw placeholder shows popup");
+  engine.process({1, Language::Chinese, Op::Reset});
+
+  // --- Vertical Dark mode + Native 45-candidate grid ---
+  prefs.horizontal = false;
+  prefs.theme = "Dark";
+  prefs.pageSize = 9;
+  check(saveSettings(config, prefs), "vertical dark config");
+  usleep(260000); // Past Engine's 250 ms settings stat throttle.
+  key('s');
+  key('h');
+  auto rDark = key('i');
+  auto g45 = engine.process(
+      {1, Language::Chinese, Op::Grid, uint32_t(int32_t(-1)), 0});
+  check(g45.grid && g45.candidates.size() == 45, "45 candidates in 5x9 grid");
+  frame(g45, 57, Placement::Native);
+  {
+    Paint paint{};
+    int file = -1;
+    check(paintMessage(pair[0], paint, file, false) == sizeof paint &&
+              file >= 0 && paint.feedback.serial == 57 &&
+              lseek(file, 0, SEEK_END) ==
+                  paint.width * paint.height * 4 * pixelScale * pixelScale &&
+              !popup.isVisible(),
+          "native 45-candidate grid buffer");
+    int selectCount = 0;
+    for (int i = 0; i < paint.count; ++i)
+      if (paint.targets[i].action == Action::Select)
+        ++selectCount;
+    check(selectCount == 45, "all 45 grid cells present in native targets");
+    close(file);
+  }
+  frame({});
+  check(!popup.isVisible(), "dismiss");
+
+  // Stress test 45 long words in both horizontal and vertical grid
+  for (bool horizontal : {false, true}) {
+    ui::CardOptions opts;
+    opts.reading = "ceshi";
+    for (int i = 0; i < 45; ++i)
+      opts.words.append("这是一条非常长的测试候选词");
+    opts.family = "Noto Sans CJK SC";
+    opts.points = 16;
+    opts.horizontal = horizontal;
+    opts.perLine = 9;
+    opts.available = 900;
+    opts.grid = true;
+    opts.gridPages = 2;
+    ui::CandidateCard bigGrid(opts);
+    check(bigGrid.cells.size() == 45 && bigGrid.size.width() <= 900, "45 fit");
+    for (int i = 0; i < 45; ++i)
+      check(bigGrid.hit(bigGrid.cells[i].center()) == i &&
+                QRect(QPoint(), bigGrid.size).contains(bigGrid.cells[i]),
+            "45-grid hit mapping");
+  }
+  // Seasonal effects rendering check (Sakura, Firefly, Ginkgo dark, Christmas)
+  {
+    ui::CardOptions fxOpts;
+    fxOpts.reading = "nihao";
+    fxOpts.words = {"你好", "拟好", "尼好", "你号", "逆浩", "泥嚎", "你豪"};
+    fxOpts.marks = {ModelWordMark, NoMark, UserWordMark, LearnedWordMark,
+                    CompletionMark, NoMark, NoMark};
+    fxOpts.family = "Noto Sans CJK SC";
+    fxOpts.points = 12;
+    fxOpts.horizontal = true;
+    fxOpts.perLine = 7;
+    fxOpts.available = 800;
+    fxOpts.hint = MenuHint::SegmentOnly;
+    ui::CandidateCard fxCard(fxOpts);
+    struct FxCase {
+      ui::SeasonalEffect fx;
+      bool dark;
+      const char *scheme;
+      const char *file;
+    };
+    const FxCase cases[] = {
+        {ui::SeasonalEffect::Sakura, false, "Sakura", "candidate-fx-sakura.png"},
+        {ui::SeasonalEffect::Firefly, true, "Green", "candidate-fx-firefly.png"},
+        {ui::SeasonalEffect::Ginkgo, true, "Amber", "candidate-fx-ginkgo.png"},
+        {ui::SeasonalEffect::Christmas, true, "Indigo",
+         "candidate-fx-christmas.png"},
+    };
+    for (const auto &c : cases) {
+      QImage img(fxCard.size * 2, QImage::Format_ARGB32_Premultiplied);
+      img.setDevicePixelRatio(2);
+      img.fill(Qt::transparent);
+      QPainter painter(&img);
+      fxCard.paint(painter, ui::buildPalette(c.scheme, c.dark), -1, c.fx, 2.5);
+      check(img.save(c.file), c.file);
+    }
+  }
+
+  close(pair[0]);
+  close(pair[1]);
+  return 0;
+} catch (const std::exception &e) {
+  std::cerr << e.what() << '\n';
+  return 1;
+}
