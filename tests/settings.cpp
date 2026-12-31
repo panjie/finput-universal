@@ -466,7 +466,7 @@ collectgarbage("collect")
           "save settings appearance page with custom theme PNG");
 
     // Regression: rebuilding non-empty themeOptionsLayout & themePluginsLayout
-    // (via reloadFromDisk, clicking "启用", and clicking "卸载") must not double-free
+    // (via reloadFromDisk and clicking "卸载") must not double-free
     // QLayout items or leave orphaned widgets from nested layouts.
     win.reloadFromDisk();
     app.processEvents();
@@ -477,12 +477,11 @@ collectgarbage("collect")
       }
       return nullptr;
     };
-    QPushButton *useBtn = findBtnByText(QStringLiteral("启用"));
-    check(useBtn != nullptr, "theme plugin 启用 button found");
-    useBtn->click();
+    win.reloadFromDisk();
     app.processEvents();
-    useBtn->click();
-    app.processEvents();
+    check(!findBtnByText(QStringLiteral("启用")) &&
+              !findBtnByText(QStringLiteral("导出")),
+          "plugin rows omit enable and export actions");
 
     QPushButton *delBtn = findBtnByText(QStringLiteral("卸载"));
     check(delBtn != nullptr, "theme plugin 卸载 button found");
@@ -492,8 +491,8 @@ collectgarbage("collect")
           "user themes dir empty after clicking 卸载");
     check(win.currentSettings().colorScheme == "Green",
           "colorScheme reset to Green after uninstalling active theme");
-    check(findBtnByText(QStringLiteral("启用")) == nullptr,
-          "no orphaned plugin 启用 button after uninstall");
+    check(findBtnByText(QStringLiteral("卸载")) == nullptr,
+          "no orphaned plugin 卸载 button after uninstall");
 
     // Verify direct importThemeFromFile() (used when double-clicking .finput-theme)
     win.importThemeFromFile(QString::fromStdString(zipPkg.string()));

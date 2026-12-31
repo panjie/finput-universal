@@ -1212,52 +1212,6 @@ void SettingsWindow::rebuildThemePluginsList() {
       infoCol->addWidget(desc);
     }
 
-    auto *useBtn = new QPushButton(japanese ? QStringLiteral("使用")
-                                            : QStringLiteral("启用"));
-    useBtn->setObjectName("HeaderActionButton");
-    useBtn->setCursor(Qt::PointingHandCursor);
-    connect(useBtn, &QPushButton::clicked, this, [this, plugin]() {
-      if (plugin.isTheme()) {
-        settings.colorSeed = 0;
-        settings.colorScheme = plugin.id;
-      }
-      if (plugin.isEffect() && !plugin.isTheme()) {
-        settings.effectSeed = 0;
-        settings.effectId = plugin.id;
-      }
-      applyTheme();
-      rebuildThemeSwatches();
-      rebuildThemeOptionsPanel();
-      retranslateUi();
-      updatePreviews();
-      saveNow();
-    });
-
-    auto *expBtn = new QPushButton(japanese ? QStringLiteral("出力")
-                                            : QStringLiteral("导出"));
-    expBtn->setObjectName("HeaderActionButton");
-    expBtn->setCursor(Qt::PointingHandCursor);
-    connect(expBtn, &QPushButton::clicked, this, [this, plugin]() {
-      QString out = QFileDialog::getSaveFileName(
-          this, japanese ? QStringLiteral("テーマをエクスポート") : QStringLiteral("导出主题插件"),
-          QDir::homePath() + "/" + QString::fromStdString(plugin.id) +
-              ".finput-theme",
-          "Finput Theme (*.finput-theme)");
-      if (out.isEmpty())
-        return;
-      std::string err;
-      if (ui::exportThemePackage(plugin, out.toStdString(), &err)) {
-        themePluginStatusLabel->setText(
-            (japanese ? QStringLiteral("エクスポート完了: ")
-                      : QStringLiteral("已导出：")) +
-            QFileInfo(out).fileName());
-        themePluginStatusLabel->show();
-      } else {
-        themePluginStatusLabel->setText(QString::fromStdString(err));
-        themePluginStatusLabel->show();
-      }
-    });
-
     auto *delBtn = new QPushButton(japanese ? QStringLiteral("削除")
                                             : QStringLiteral("卸载"));
     delBtn->setObjectName("DangerButton");
@@ -1285,8 +1239,6 @@ void SettingsWindow::rebuildThemePluginsList() {
 
     row->addWidget(dot, 0, Qt::AlignVCenter);
     row->addLayout(infoCol, 1);
-    row->addWidget(useBtn, 0);
-    row->addWidget(expBtn, 0);
     row->addWidget(delBtn, 0);
     themePluginsLayout->addLayout(row);
   }
