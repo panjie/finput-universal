@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-cmake --install build
+build=${1:-build}
+[[ -z ${DESTDIR:-} || "$DESTDIR" == /* ]]
+cmake --install "$build"

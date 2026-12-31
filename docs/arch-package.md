@@ -1,0 +1,27 @@
+# Arch Linux 本地安装包
+
+当前提供 x86_64 本地构建。包名为 `fcitx5-finput`，安装前缀为 `/usr`。它包含 Fcitx5 插件、中日英注册文件、命令行引擎、Qt 设置与候选窗以及完整资源。桌面输入法组和 Omarchy 顶栏由用户单独配置。
+
+## 构建
+
+在安装有 Arch 构建工具、Git 和 [项目依赖](../packaging/arch/PKGBUILD) 的机器上准备[完整资源](full-data.md)，以普通用户在仓库根目录运行以下命令。
+
+```bash
+./scripts/package-arch.sh build/full-input
+```
+
+脚本读取当前 Git 提交和指定目录的 11 个资源文件，写入独立的 `build/arch.*` 目录。未提交的源码不会进入包。脚本将本地归档的 SHA-256 填入 PKGBUILD，并使用提交计数作为本地 pkgrel。makepkg 在隔离的构建目录中编译、运行 CTest，最后打印包路径。此版本编号适用于同一条连续的本地分支。不要直接发布包含第三方模型和词典的本地包，分发前需复核各资源许可。
+
+## 验证安装和升级
+
+将构建输出的绝对路径传给验证脚本。第二个参数可指定旧包，省略时检查同版本重装。
+
+```bash
+./packaging/arch/verify.sh "$new_package" "$old_package"
+```
+
+脚本在临时根目录和独立 pacman 数据库中运行。它使用 fakeroot，跳过签名、依赖解析和安装脚本，仅用于本机自行生成的包。它调用包内程序，使用宿主共享库，检查四项模型和中日文学习记录，卸载后逐文件比较配置与学习目录。此过程不覆盖系统钩子或真实桌面会话。
+
+## 系统安装
+
+在没有同名用户级插件的环境中使用 `sudo pacman -U "$new_package"` 安装或升级。重启 Fcitx5 后，将 Finput 中文、日文和英文加入输入法组。需要回退时安装保留的旧包。使用 `sudo pacman -R fcitx5-finput` 卸载，个人数据位于 XDG 用户目录。已有 `~/.local/opt/finput` 安装的桌面可继续使用[用户级更新与回退](linux-desktop.md#finput-独立候选窗)，避免两份插件抢占同一个输入法名称。

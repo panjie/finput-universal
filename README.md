@@ -5,6 +5,8 @@
 
 Linux 原型，基于 C++20、librime、Lua 和 Fcitx5。参见[分步实施方案](docs/implementation-plan.md)。目前已实现终端输入、独立引擎进程与 Fcitx5 插件。已通过 Qt 和 GTK 文本框的桌面试用，见[用户级安装与验证记录](docs/linux-desktop.md)。
 
+[Arch Linux 本地打包、升级与卸载](docs/arch-package.md)
+
 ## 本地构建与试用
 
 本机验证环境为 Arch Linux、Fcitx5 5.1.24、librime 1.18.0 和 librime-lua（Lua 5.5）。需要支持 C++20 的编译器、CMake 3.20+、pkg-config、Python 3.10+、Fcitx5 开发文件、librime 开发文件、rime_deployer 和与 librime-lua 匹配的 Lua 开发库（本机为 Lua 5.5，可通过 -DFINPUT_LUA=lua5.5 选择）。默认使用 /usr/share/rime-data 下的 Rime prelude、雾凇拼音 cn_dicts/8105 与 base，以及 /usr/share/opencc 数据。仅构建和测试无需管理员权限。
@@ -45,9 +47,9 @@ DESTDIR="$PWD/build/staged" ./scripts/install.sh
 DESTDIR="$PWD/build/staged" ./scripts/uninstall.sh
 ```
 
-需要系统安装时，在完成构建后运行 `sudo ./scripts/install.sh`，重新启动 Fcitx5，在配置工具中取消仅显示当前语言的限制并添加 Finput。系统卸载使用同一构建目录运行 `sudo ./scripts/uninstall.sh`，保留个人数据。安装脚本不会自动修改输入法列表。卸载脚本依赖最近一次安装生成的清单，暂存安装和卸载应使用相同的 DESTDIR。
+需要系统安装时，在完成构建后运行 `sudo ./scripts/install.sh`，重新启动 Fcitx5，在配置工具中取消仅显示当前语言的限制并添加 Finput。系统卸载使用同一构建目录运行 `sudo ./scripts/uninstall.sh`，保留个人数据。安装脚本不会自动修改输入法列表。卸载脚本依赖最近一次安装生成的清单，暂存安装和卸载应使用相同的绝对路径 DESTDIR。两个脚本均可将构建目录作为第一个参数，默认使用 build。
 
-- 可在设置中指定默认语言和按应用切换规则，详见[桌面使用说明](docs/linux-desktop.md#应用规则和候选预测)。无组合文字时，Ctrl + 分号切换中日文，Ctrl + 单引号进入英文或返回上次语言。每个输入上下文独立。
+- 可在设置中指定默认语言和按应用切换规则，详见[桌面使用说明](docs/linux-desktop.md#应用规则和候选预测)。无组合文字时，默认轻按 CapsLock 切换中日文，轻按 Shift 进入英文或返回上次语言。已保存的快捷键优先。每个输入上下文独立。
 - 中文空格上屏，日文空格预览、回车确认。可点击当前页候选。密码及敏感输入框按框架标记透传。
 - 插件用户数据位于 `$XDG_DATA_HOME/finput/profile`，终端使用独立的 cli-profile。XDG_DATA_HOME 默认是 ~/.local/share。开发时可用 FINPUT_DATA、FINPUT_PROFILE、FINPUT_ENGINE 指定资源目录、用户目录及引擎可执行文件。一个用户目录只允许一个引擎持有写锁。
 

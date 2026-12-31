@@ -1,0 +1,29 @@
+# Local build from the source and resource snapshot made by scripts/package-arch.sh
+pkgname=fcitx5-finput
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Finput Chinese and Japanese input method for Fcitx5"
+arch=('x86_64')
+license=('Apache-2.0' 'LicenseRef-Finput-Resources')
+depends=('fcitx5' 'librime' 'lua' 'opencc' 'qt6-base' 'layer-shell-qt' 'libzip' 'wayland' 'glibc' 'gcc-libs')
+makedepends=('cmake' 'python' 'pkgconf' 'rime-prelude' 'rime-luna-pinyin')
+options=('!debug' '!lto')
+source=('finput.tar')
+sha256sums=('SKIP')
+
+build() {
+  cmake -S finput -B out -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_LIBDIR=lib -DFINPUT_FULL_DATA="$srcdir/full-input" -DBUILD_TESTING=ON
+  cmake --build out --parallel 5
+}
+
+check() {
+  ctest --test-dir out --parallel 3 --output-on-failure
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install out
+  for file in bin/finput-{engine,settings,candidates} lib/fcitx5/libfinput.so; do
+    test -x "$pkgdir/usr/$file" || return 1
+  done
+}
