@@ -150,6 +150,12 @@ int main(int argc, char **argv) try {
   check(send(b, Key(FcitxKey_semicolon, KeyState::Ctrl)), "switch Japanese");
   type(b, "nihongo");
   check(b.inputPanel().preedit().toString() == "にほんご", "kana preedit");
+  check(send(b, Key(FcitxKey_Left, KeyState::Ctrl)) &&
+            b.inputPanel().preedit().cursor() == 9,
+        "kana caret before last character");
+  check(send(b, Key(FcitxKey_Right, KeyState::Ctrl)) &&
+            b.inputPanel().preedit().cursor() == 12,
+        "kana caret at end");
   list->candidate(0).select(&a);
   check(a.commit == "你好", "click candidate");
   b.focusIn();
@@ -416,6 +422,7 @@ int main(int argc, char **argv) try {
             send(a, Key(FcitxKey_Left, KeyState::Ctrl)) &&
             send(a, Key(FcitxKey_Left, KeyState::Ctrl)),
         "Ctrl+Left moves pinyin caret");
+  check(a.inputPanel().preedit().cursor() == 1, "visible caret before hao");
   check(send(a, Key(FcitxKey_i)), "insert 'i' at pinyin caret");
   check(a.inputPanel().candidateList() &&
             a.inputPanel().candidateList()->candidate(0).text().toString() ==

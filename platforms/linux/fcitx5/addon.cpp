@@ -1,3 +1,4 @@
+#include "unicode.hpp"
 #include "immersive.hpp"
 #include <sys/socket.h>
 #include "channel.hpp"
@@ -107,42 +108,7 @@ std::string windowsApplicationHash(std::string_view name) {
     hash = (hash ^ unit) * 1099511628211ULL;
   };
   for (size_t i = 0; i < name.size();) {
-    const auto first = static_cast<uint8_t>(name[i]);
-    uint32_t cp = first;
-    size_t length = 1;
-    if (first >= 0xc2 && first <= 0xdf) {
-      cp = first & 0x1f;
-      length = 2;
-    } else if (first >= 0xe0 && first <= 0xef) {
-      cp = first & 0x0f;
-      length = 3;
-    } else if (first >= 0xf0 && first <= 0xf4) {
-      cp = first & 0x07;
-      length = 4;
-    } else if (first >= 0x80) {
-      cp = 0xfffd;
-    }
-    if (length > name.size() - i) {
-      cp = 0xfffd;
-      length = 1;
-    } else if (length > 1) {
-      bool valid = true;
-      for (size_t j = 1; j < length; ++j) {
-        const auto next = static_cast<uint8_t>(name[i + j]);
-        if ((next & 0xc0) != 0x80) {
-          valid = false;
-          break;
-        }
-        cp = (cp << 6) | (next & 0x3f);
-      }
-      const uint32_t minimum =
-          length == 2 ? 0x80 : length == 3 ? 0x800 : 0x10000;
-      if (!valid || cp < minimum || cp > 0x10ffff ||
-          (cp >= 0xd800 && cp <= 0xdfff)) {
-        cp = 0xfffd;
-        length = 1;
-      }
-    }
+    auto cp = nextCodePoint(name, i);
     if (cp <= 0xffff) {
       add(static_cast<uint16_t>(cp));
     } else {
@@ -150,7 +116,6 @@ std::string windowsApplicationHash(std::string_view name) {
       add(static_cast<uint16_t>(0xd800 + (cp >> 10)));
       add(static_cast<uint16_t>(0xdc00 + (cp & 0x3ff)));
     }
-    i += length;
   }
   std::string key(16, '0');
   for (size_t i = key.size(); i; --i, hash >>= 4)

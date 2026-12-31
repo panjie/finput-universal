@@ -1,3 +1,4 @@
+#include "unicode.hpp"
 #include "engine.hpp"
 #include <algorithm>
 #include <iostream>
@@ -315,26 +316,28 @@ size_t utf8CodePoints(std::string_view s) {
 
 size_t utf16Length(std::string_view s) {
   size_t units = 0;
-  for (size_t i = 0; i < s.size();) {
-    unsigned char c = static_cast<unsigned char>(s[i]);
-    if (c < 0x80) {
-      ++units;
-      ++i;
-    } else if ((c & 0xe0) == 0xc0) {
-      ++units;
-      i += 2;
-    } else if ((c & 0xf0) == 0xe0) {
-      ++units;
-      i += 3;
-    } else if ((c & 0xf8) == 0xf0) {
-      units += 2;
-      i += 4;
-    } else {
-      ++units;
-      ++i;
-    }
-  }
+  for (size_t i = 0; i < s.size();)
+    units += nextCodePoint(s, i) > 0xffff ? 2 : 1;
   return units;
+}
+
+// The popup uses UTF-16 units while Fcitx expects a UTF-8 byte offset.
+// Rime's byte position can refer to a marker replaced in the display text.
+int displayCursor(std::string_view text, int caret, int rimeBytes) {
+  size_t i = 0;
+  while (i < text.size()) {
+    size_t end = i;
+    int units = nextCodePoint(text, end) > 0xffff ? 2 : 1;
+    if (caret >= 0) {
+      if (caret < units)
+        break;
+      caret -= units;
+    } else if (static_cast<int>(i) >= rimeBytes) {
+      break;
+    }
+    i = end;
+  }
+  return static_cast<int>(i);
 }
 
 bool setPinyinCompletionEditing(RimeSessionId session, bool editing) {
@@ -725,7 +728,6 @@ Result Engine::process(Request req) {
   }
 
   result.preedit = preedit;
-  result.cursor = hasContext ? ctx.composition.cursor_pos : 0;
 
   bool numericMenu = false;
   auto appendCandidate = [&](const RimeCandidate &candidate) {
@@ -805,6 +807,9 @@ Result Engine::process(Request req) {
       (pinyinCaret >= 0 && static_cast<size_t>(pinyinCaret) <= preeditUtf16Len)
           ? pinyinCaret
           : -1;
+
+  result.cursor = displayCursor(result.preedit, result.pinyinCaret,
+                                hasContext ? ctx.composition.cursor_pos : 0);
 
   if (hasCommit || (!composing && (req.op == Op::Key || req.op == Op::GridKey)))
     api->set_property(id, "finput_right_context", "");

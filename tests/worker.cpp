@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
+#include <random>
 #include <stdexcept>
 #include <sys/wait.h>
 #include <thread>
@@ -87,12 +88,77 @@ void coldSentence(Language lang, std::string_view keys) {
   check(r && r->handled && r->commit == first,
         "long sentence selected incorrectly");
 }
+
+// Leave a page open in one window while composing in another.
+void pagedSelection() {
+  Channel channel;
+  for (auto c : std::string_view("shi"))
+    channel.request({1, Language::Chinese, Op::Key, uint32_t(c)});
+  auto page = channel.request({1, Language::Chinese, Op::Key, 0xff56});
+  check(page && page->handled && page->candidates.size() >= 2,
+        "missing second page");
+  for (auto c : std::string_view("kikai"))
+    channel.request({2, Language::Japanese, Op::Key, uint32_t(c)});
+  auto other = channel.request({2, Language::Japanese, Op::State});
+  check(other && !other->candidates.empty(), "missing Japanese candidates");
+  auto selected = channel.request({1, Language::Chinese, Op::Select, 1});
+  check(selected && selected->commit == page->candidates[1],
+        "selection changed after switching windows");
+  auto current = channel.request({2, Language::Japanese, Op::State});
+  check(current && current->preedit == other->preedit &&
+            current->candidates == other->candidates && current->commit.empty(),
+        "selection affected the other window");
+}
+
+// Check every public worker reply, including
+// transient states between edits, without relying on a specific dictionary.
+void editSequences() {
+  Channel channel;
+  std::mt19937 rng(722);
+  constexpr std::string_view starts[] = {"nhao",    "nihao", "vvabc",
+                                         "nihongo", "shi",   "toukyou",
+                                         "shurufa", "kikai", "vvabcvvnihao"};
+  struct Stroke {
+    uint32_t key, modifiers;
+  };
+  constexpr Stroke edits[] = {{0xff51, 4}, {0xff53, 4}, // Ctrl+Left, Ctrl+Right
+                              {0xff08, 0}, {0xff09, 0}, {0xff1b, 0},
+                              {0xff56, 0}, {0xff55, 0}, {' ', 0},
+                              {'a', 0},    {'i', 0},    {0xffff, 0}};
+  for (uint32_t n = 0; n < 180; ++n) {
+    auto lang = n % 2 ? Language::Japanese : Language::Chinese;
+    uint32_t id = 1 + n % 2;
+    auto start = starts[rng() % std::size(starts)];
+    auto reset = channel.request({id, lang, Op::Reset});
+    check(reset && reset->preedit.empty() && reset->commit.empty() &&
+              reset->candidates.empty(),
+          "reset left a composition");
+    auto send = [&](Stroke stroke) {
+      auto r =
+          channel.request({id, lang, Op::Key, stroke.key, stroke.modifiers});
+      if (!r || r->cursor < 0 || size_t(r->cursor) > r->preedit.size() ||
+          (size_t(r->cursor) < r->preedit.size() &&
+           (r->preedit[r->cursor] & 0xc0) == 0x80) ||
+          (!r->candidates.empty() &&
+           size_t(r->selected) >= r->candidates.size()))
+        throw std::runtime_error("invalid worker state in sequence " +
+                                 std::to_string(n) + " starting with " +
+                                 std::string(start));
+    };
+    for (unsigned char c : start)
+      send({c, 0});
+    for (int i = 0; i < 12; ++i)
+      send(edits[rng() % std::size(edits)]);
+  }
+}
 } // namespace
 int main(int argc, char **argv) try {
   if (argc == 2 && std::string_view(argv[1]) == "--worker")
     return brokenWorker();
   check(std::getenv("FINPUT_ENGINE") && std::getenv("FINPUT_PROFILE"),
         "run via isolated.py");
+  pagedSelection();
+  editSequences();
   faults(argv[0], std::getenv("FINPUT_ENGINE"));
   coldSentence(Language::Chinese, "yebuzhidaonenghuachengshenmeyangzi");
   coldSentence(Language::Japanese,

@@ -1,3 +1,4 @@
+#include "unicode.hpp"
 #include "channel.hpp"
 #include "engine.hpp"
 #include "model/model.hpp"
@@ -118,6 +119,8 @@ int main(int argc, char **argv) try {
     lang = Language::Japanese;
   std::string line;
   while (std::getline(std::cin, line)) {
+    if (!line.empty() && line.back() == '\r')
+      line.pop_back();
     if (line == ":ja" || line == ":zh" || line == ":en") {
       lang = line == ":ja"   ? Language::Japanese
              : line == ":zh" ? Language::Chinese
@@ -142,7 +145,19 @@ int main(int argc, char **argv) try {
       else
         throw std::runtime_error("Unknown command: " + line);
     } else {
-      for (unsigned char c : line) {
+      if (line.empty())
+        r = engine.process({1, lang, Op::State});
+      for (size_t i = 0; i < line.size();) {
+        const size_t start = i;
+        const auto cp = nextCodePoint(line, i);
+        if (cp >= 0x80) {
+          const auto glyph = std::string_view(line).substr(start, i - start);
+          std::cout << "pass " << (cp == 0xfffd ? "�" : glyph) << '\n';
+          if (i == line.size())
+            r = engine.process({1, lang, Op::State});
+          continue;
+        }
+        const auto c = static_cast<unsigned char>(cp);
         r = engine.process({1, lang, Op::Key, c});
         if (!r.commit.empty())
           std::cout << "commit " << r.commit << '\n';
