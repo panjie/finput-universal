@@ -44,9 +44,9 @@ int main(int argc, char **argv) try {
   check(response().action == Action::Ready, "startup");
   auto bounds = popup.screen()->geometry();
   auto frame = [&](const Result &res, uint64_t serial = 42,
-                   Placement placement = Placement::Global) {
+                   Placement placement = Placement::Global, ModeIcon icon = ModeIcon::None) {
     auto packet = popupPacket(
-        {serial, bounds.right() - 4, bounds.bottom() - 9, 16, placement, 1},
+        {serial, bounds.right() - 4, bounds.bottom() - 9, 16, placement, 1, icon},
         res);
     check(transfer(pair[0], packet.data(), packet.size(), true) ==
               ssize_t(packet.size()),
@@ -267,6 +267,45 @@ int main(int argc, char **argv) try {
   }
   frame({});
   check(!popup.isVisible(), "dismiss");
+
+  std::vector<std::vector<char>> icons;
+  uint64_t serial = 60;
+  for (auto icon : {ModeIcon::Chinese, ModeIcon::Japanese, ModeIcon::English}) {
+    frame({}, ++serial, Placement::Native, icon);
+    Paint paint{};
+    int file = -1;
+    check(paintMessage(pair[0], paint, file, false) == sizeof paint &&
+              file >= 0 && paint.count == 0 && paint.width == 22 &&
+              paint.height == 22,
+          "native mode icon");
+    std::vector<char> pixels(paint.width * paint.height * 4 * pixelScale *
+                             pixelScale);
+    check(read(file, pixels.data(), pixels.size()) == ssize_t(pixels.size()) &&
+              std::any_of(pixels.begin(), pixels.end(),
+                          [](char x) { return x; }) &&
+              std::find(icons.begin(), icons.end(), pixels) == icons.end(),
+          "distinct visible mode icons");
+    close(file);
+    icons.push_back(std::move(pixels));
+  }
+  frame({}, ++serial, Placement::Global, ModeIcon::Chinese);
+  check(popup.isVisible() && popup.size() == QSize(16, 16) &&
+            bounds.contains(popup.geometry()) &&
+            popup.flags().testFlag(Qt::WindowTransparentForInput),
+        "click-through mode icon inside screen");
+  QEventLoop loop;
+  QTimer::singleShot(1300, &loop, &QEventLoop::quit);
+  loop.exec();
+  auto dismissed = response();
+  check(!popup.isVisible() && dismissed.action == Action::DismissIcon &&
+            dismissed.serial == serial,
+        "mode icon fade out");
+  frame({}, ++serial, Placement::Global, ModeIcon::English);
+  frame(r, ++serial);
+  check(popup.isVisible() && popup.width() > 16 &&
+            !popup.flags().testFlag(Qt::WindowTransparentForInput),
+        "typing replaces mode icon with interactive candidates");
+  frame({}, ++serial);
 
   // Stress test 45 long words in both horizontal and vertical grid
   for (bool horizontal : {false, true}) {

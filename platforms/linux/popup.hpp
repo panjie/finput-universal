@@ -2,11 +2,13 @@
 #include "wire.hpp"
 namespace finput {
 enum class Placement : int32_t { Global, Relative, Unknown, Native };
+enum class ModeIcon : uint32_t { None, Chinese, Japanese, English };
 struct Anchor {
   uint64_t serial;
   int32_t x, y, height;
   Placement placement;
   double scale;
+  ModeIcon icon = ModeIcon::None;
 };
 enum class Action : int32_t {
   Ready,
@@ -15,7 +17,8 @@ enum class Action : int32_t {
   Next,
   Paint,
   SegmentHit,
-  MoveCaret
+  MoveCaret,
+  DismissIcon
 };
 struct Feedback {
   uint64_t serial;

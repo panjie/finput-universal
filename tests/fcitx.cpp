@@ -44,6 +44,16 @@ int mockPopup() {
   Feedback f{0, Action::Ready, 0};
   transfer(0, &f, sizeof f, true);
   char buf[packetLimit + sizeof(Anchor)];
+  if (std::string_view(getenv("FINPUT_TEST_PEER")) == "modes") {
+    std::ofstream log(std::string(getenv("HOME")) + "/icons");
+    while (transfer(0, buf, sizeof buf, false) >= ssize_t(sizeof(Anchor))) {
+      Anchor frame;
+      memcpy(&frame, buf, sizeof frame);
+      if (frame.icon != ModeIcon::None)
+        log << int(frame.icon) << std::flush;
+    }
+    return 0;
+  }
   auto n = transfer(0, buf, sizeof buf, false);
   check(n > ssize_t(sizeof(Anchor)) && n <= ssize_t(sizeof buf), "frame");
   Anchor a;
@@ -76,7 +86,7 @@ int main(int argc, char **argv) try {
   if (argc == 2 && !immersive) {
     std::ofstream(getenv("FINPUT_CONFIG"))
         << R"({"CandidateLines":2,"PageSize":7})";
-    setenv("FINPUT_TEST_PEER", "1", 1);
+    setenv("FINPUT_TEST_PEER", argv[1], 1);
     setenv("FINPUT_POPUP", argv[0], 1);
   } else {
     std::ofstream(getenv("FINPUT_CONFIG"))
@@ -118,6 +128,54 @@ int main(int argc, char **argv) try {
     for (char c : text)
       check(send(ctx, Key(KeySym(c))), "consume key");
   };
+  if (argc == 2 && std::string_view(argv[1]) == "modes") {
+    auto group = instance.inputMethodManager().currentGroup();
+    group.inputMethodList().clear();
+    for (auto name : {"finput", "finput-ja", "finput-en"})
+      group.inputMethodList().emplace_back(name);
+    group.setDefaultInputMethod("finput-ja");
+    instance.inputMethodManager().setGroup(group);
+    a.focusIn();
+    instance.setCurrentInputMethod(&a, "finput-ja", false);
+    auto &loop = instance.eventLoop();
+    auto log = std::string(getenv("HOME")) + "/icons";
+    size_t handled = 0;
+    auto step = loop.addTimeEvent(
+        CLOCK_MONOTONIC, now(CLOCK_MONOTONIC) + 10000, 1000,
+        [&](auto *timer, auto) {
+          std::string icons;
+          std::ifstream(log) >> icons;
+          if (icons.size() > handled) {
+            handled = icons.size();
+            if (icons == "2" || icons == "23" || icons == "232") {
+              Key key(icons == "232" ? FcitxKey_Multi_key : FcitxKey_Shift_L);
+              KeyEvent down(&a, key);
+              KeyEvent up(&a, key, true);
+              a.keyEvent(down);
+              a.keyEvent(up);
+            } else if (icons == "2321") {
+              loop.exit();
+              return false;
+            }
+          }
+          timer->setNextInterval(20000);
+          timer->setOneShot();
+          return true;
+        });
+    auto timeout =
+        loop.addTimeEvent(CLOCK_MONOTONIC, now(CLOCK_MONOTONIC) + 1500000, 1000,
+                          [&](auto *, auto) {
+                            loop.exit();
+                            return false;
+                          });
+    loop.exec();
+    std::string icons;
+    std::ifstream(log) >> icons;
+    std::cerr << "observed mode icons: " << icons << '\n';
+    check(icons == "2321",
+          "expected Japanese, English, Japanese, Chinese icons");
+    return 0;
+  }
   a.focusIn();
   if (argc == 2 && !immersive) {
     type(a, "shi");

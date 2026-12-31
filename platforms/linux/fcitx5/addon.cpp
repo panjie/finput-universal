@@ -551,19 +551,18 @@ class Addon final : public InputMethodEngine {
       // Keep the desktop indicator in sync when separate modes are
       // installed. A single-entry installation still supports the original
       // local shortcuts.
-      bool switched = false;
+      dispatch(ic, s, Op::Drop);
       if (available(s.language) &&
           instance.inputMethod(ic) != method(s.language)) {
         instance.setCurrentInputMethod(ic, method(s.language), false);
-        switched = true;
-      }
-      dispatch(ic, s, Op::Drop);
-      if (!switched)
+      } else if (!popup.showMode(ic, s.language))
         instance.showInputMethodInformation(ic);
     }
   }
   void gesture(KeyEvent &event) {
     auto ic = event.inputContext();
+    if (!event.isRelease())
+      popup.dismissMode(ic);
     if (sensitive(ic) || !active(ic))
       return;
     refreshSettings();
@@ -676,6 +675,20 @@ public:
   explicit Addon(Instance &owner) : instance(owner) {
     refreshSettings(true);
     instance.inputContextManager().registerProperty("finputState", &states);
+    watchers.emplace_back(instance.watchEvent(
+        EventType::InputContextSwitchInputMethod,
+        EventWatcherPhase::PostInputMethod, [this](Event &e) {
+          auto &change = static_cast<InputContextSwitchInputMethodEvent &>(e);
+          auto *ic = change.inputContext();
+          if (!active(ic) || sensitive(ic) ||
+              change.reason() == InputMethodSwitchedReason::CapabilityChanged) {
+            popup.dismissMode(ic);
+            return;
+          }
+          auto &s = *ic->propertyFor(&states);
+          if (!s.composing)
+            popup.showMode(ic, s.language);
+        }));
     watchers.emplace_back(instance.watchEvent(
         EventType::InputContextFocusIn, EventWatcherPhase::PostInputMethod,
         [this](Event &e) {

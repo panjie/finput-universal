@@ -22,6 +22,10 @@ class PopupClient {
   uint64_t serial = 0;
   fcitx::ICUUID owner{};
   Result current;
+  ModeIcon icon = ModeIcon::None;
+  bool visible() const {
+    return icon != ModeIcon::None || hasPopupContent(current);
+  }
   std::chrono::steady_clock::time_point retry{};
   std::unique_ptr<fcitx::EventSourceIO> io;
   std::vector<std::unique_ptr<fcitx::HandlerTableEntry<fcitx::EventHandler>>>
@@ -42,6 +46,7 @@ class PopupClient {
     io.reset();
     fd = -1;
     ready = false;
+    icon = ModeIcon::None;
     retry = std::chrono::steady_clock::now() + std::chrono::seconds(5);
     process.closePopup();
   }
@@ -53,7 +58,7 @@ class PopupClient {
             : Placement::Global;
     if (rect.height() <= 0 && !rect.left() && !rect.top())
       placement = Placement::Unknown;
-    if (ic->frontendName() == "wayland_v2" && hasPopupContent(current)) {
+    if (ic->frontendName() == "wayland_v2" && visible()) {
 #ifdef FINPUT_NATIVE_POPUP
       if (!native.attach(instance, ic, [this](Feedback f) {
             auto *target = instance.inputContextManager().findByUUID(owner);
@@ -73,7 +78,7 @@ class PopupClient {
       native.hide();
 #endif
     auto packet = popupPacket({serial, rect.left(), rect.top(), rect.height(),
-                               placement, ic->scaleFactor()},
+                               placement, ic->scaleFactor(), icon},
                               current);
     if (transfer(fd, packet.data(), packet.size(), true, MSG_DONTWAIT) ==
         ssize_t(packet.size()))
@@ -91,7 +96,7 @@ class PopupClient {
 #ifdef FINPUT_NATIVE_POPUP
       if (n == sizeof frame && f.action == Action::Paint &&
           f.serial == serial && ic && ic->hasFocus() &&
-          hasPopupContent(current) &&
+          visible() &&
           !ic->capabilityFlags().testAny(
               fcitx::CapabilityFlag::PasswordOrSensitive)) {
         native.present(frame, file);
@@ -112,14 +117,19 @@ class PopupClient {
     }
     if (f.action == Action::Ready)
       ready = true;
-    if (!ic || !hasPopupContent(current) || !ic->hasFocus() ||
+    if (!ic || !visible() || !ic->hasFocus() ||
         ic->capabilityFlags().testAny(
             fcitx::CapabilityFlag::PasswordOrSensitive))
       return;
     if (f.action == Action::Ready) {
-      if (sendFrame(ic))
+      if (sendFrame(ic) && icon == ModeIcon::None)
         render(ic, current, true);
     } else if (f.serial == serial) {
+      if (icon != ModeIcon::None) {
+        if (f.action == Action::DismissIcon)
+          hide(ic);
+        return;
+      }
       bool valid = false;
       if (f.action == Action::Select)
         valid = f.index >= 0 && size_t(f.index) < current.candidates.size();
@@ -165,10 +175,10 @@ public:
       watchers.emplace_back(instance.watchEvent(
           type, EventWatcherPhase::PreInputMethod, [this, type](Event &event) {
             auto *ic = static_cast<InputContextEvent &>(event).inputContext();
-            if (!hasPopupContent(current) || ic->uuid() != owner)
+            if (!visible() || ic->uuid() != owner)
               return;
             if (type == EventType::InputContextCursorRectChanged) {
-              if (ready && !sendFrame(ic))
+              if (ready && !sendFrame(ic) && icon == ModeIcon::None)
                 render(ic, current, false);
             } else if (type != EventType::InputContextCapabilityChanged ||
                        ic->capabilityFlags().testAny(
@@ -178,12 +188,32 @@ public:
     }
   }
   void hide(fcitx::InputContext *ic) {
-    if (owner != ic->uuid() || !hasPopupContent(current))
+    if (owner != ic->uuid() || !visible())
       return;
     ++serial;
     current = {};
+    icon = ModeIcon::None;
     if (ready)
       sendFrame(ic);
+  }
+  bool showMode(fcitx::InputContext *ic, Language lang) {
+    if (!ic->hasFocus() || ic->capabilityFlags().testAny(
+                               fcitx::CapabilityFlag::PasswordOrSensitive))
+      return false;
+    start();
+    if (fd < 0)
+      return false;
+    ++serial;
+    owner = ic->uuid();
+    current = {};
+    icon = lang == Language::Chinese    ? ModeIcon::Chinese
+           : lang == Language::Japanese ? ModeIcon::Japanese
+                                        : ModeIcon::English;
+    return !ready || sendFrame(ic);
+  }
+  void dismissMode(fcitx::InputContext *ic) {
+    if (icon != ModeIcon::None)
+      hide(ic);
   }
   bool show(fcitx::InputContext *ic, const Result &r) {
     if (!ic->hasFocus() || !hasPopupContent(r) ||
@@ -195,6 +225,7 @@ public:
     start();
     ++serial;
     owner = ic->uuid();
+    icon = ModeIcon::None;
     current = r;
     current.commit.clear();
     return ready && sendFrame(ic);

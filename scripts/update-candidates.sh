@@ -19,7 +19,7 @@ esac
 if [[ $mode != --rollback ]]; then
   grep -Fxq "CMAKE_INSTALL_PREFIX:PATH=$prefix" "$build/CMakeCache.txt"
   cmake --build "$build" --parallel 4
-  ctest --test-dir "$build" -R '^(fcitx|settings|management|immersive-addon|popup|popup-addon|sentences|ranking|learning)$' --output-on-failure
+  ctest --test-dir "$build" -R '^(fcitx|settings|management|immersive-addon|mode-icons|popup|popup-addon|sentences|ranking|learning)$' --output-on-failure
   source_dir=$(mktemp -d "$build/candidate-update.XXXXXXXX")
   cmake --install "$build" --prefix "$source_dir" --component candidate-update
   for file in "${files[@]}"; do test -x "$source_dir/$file"; done

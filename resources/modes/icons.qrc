@@ -1,0 +1,7 @@
+<RCC>
+  <qresource prefix="/modes">
+    <file>zh.ico</file>
+    <file>finput_ja.ico</file>
+    <file>en.ico</file>
+  </qresource>
+</RCC>

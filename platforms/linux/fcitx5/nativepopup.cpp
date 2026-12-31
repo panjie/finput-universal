@@ -155,6 +155,12 @@ struct NativePopup::Impl {
     auto *buffer =
         wl_shm_pool_create_buffer(pool, 0, w, h, w * 4, WL_SHM_FORMAT_ARGB8888);
     wl_shm_pool_destroy(pool);
+    // A mode indicator has no targets and must let pointer events through.
+    auto *empty =
+        frame.count ? nullptr : wl_compositor_create_region(compositor);
+    wl_surface_set_input_region(surface, empty);
+    if (empty)
+      wl_region_destroy(empty);
     wl_surface_attach(surface, buffer, 0, 0);
     wl_surface_damage(surface, 0, 0, INT32_MAX, INT32_MAX);
     wl_surface_commit(surface);
