@@ -67,12 +67,14 @@ local function app_score(item, now, app)
   if item and app and app ~= "" then
     local cfg = memory_cfg()
     local app_hl = cfg and clamp(cfg.app_half_life_days, 0.5, 365, 14) or 14
-    -- Linux passes the Windows ID first, followed by the old Linux ID.
-    for id in app:gmatch("[a-f%d]+") do
-      for _, a in ipairs(item.apps or {}) do
-        if a.id == id then return fade(a.score, math.max(0, now - a.time), app_hl) end
+    -- Decay each history independently before merging under the normal cap.
+    local total = 0
+    for _, a in ipairs(item.apps or {}) do
+      if a.id == app:sub(1, 16) or a.id == app:sub(18) then
+        total = total + fade(a.score, math.max(0, now - a.time), app_hl)
       end
     end
+    return math.min(6, total)
   end
   return 0
 end
@@ -100,12 +102,16 @@ function M.observe(item, weight, now, app)
     stable = math.min(12, stable + 1)
   end
   local apps = {}
-  local primary = app and app:match("^([a-f%d]+)")
+  local primary, legacy
+  if app then
+    primary, legacy = app:match("^([a-f%d]+)~([a-f%d]+)$")
+    if not primary then primary = app:match("^[a-f%d]+$") end
+  end
   if primary and #primary == 16 then
     apps[1] = {id=primary, score=math.min(6, app_score(item, now, app) + weight), time=now}
   end
   for _, a in ipairs(item and item.apps or {}) do
-    if a.id ~= primary and a.id ~= (app and app:match("~([a-f%d]+)")) and #apps < 4 then
+    if a.id ~= primary and a.id ~= legacy and #apps < 4 then
       apps[#apps+1] = a
     end
   end

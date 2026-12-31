@@ -54,7 +54,10 @@ local function app_hash(exe_name)
   if type(exe_name) ~= "string" or exe_name == "" then return "" end
   local cached = hash_cache[exe_name]
   if cached then return cached end
-  local lower = exe_name:lower()
+  -- Match the Linux frontend's canonical Windows-style process name.
+  local lower = exe_name:lower():gsub("^.*[/\\]", ""):gsub("%.desktop$", "")
+  if lower == "" then return "" end
+  if not lower:match("%.exe$") then lower = lower .. ".exe" end
   local h = 0xcbf29ce484222325
   if utf8 and utf8.codes then
     local ok = pcall(function()

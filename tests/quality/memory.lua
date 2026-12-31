@@ -38,6 +38,17 @@ for _, word in ipairs({"核查", "見直す"}) do
 end
 
 local a, b = "0123456789abcdef", "fedcba9876543210"
+local api = require("finput_user").api
+assert(api.app_hash("Code.exe") == api.app_hash("/usr/bin/code"))
+assert(api.app_hash("编辑器😀.desktop") == api.app_hash("编辑器😀.exe"))
+local ids = {finput_application=a, finput_application_legacy=b}
+local app = memory.application({get_property=function(_, k) return ids[k] end})
+local old = memory.observe(nil, 2, now, b)
+assert(memory.priority(old, now, app) == memory.priority(old, now, b))
+local both = memory.observe(old, 1, now, a)
+local migrated = memory.decode(memory.encode(memory.observe(both, 1, now, app)))
+assert(#migrated.apps == 1 and migrated.apps[1].id == a and migrated.apps[1].score == 4)
+assert(memory.observe(migrated, 1, now, app).apps[1].score == 5)
 local x, y = memory.observe(nil, 2, now, a), memory.observe(nil, 2, now, b)
 assert(memory.priority(x, now) == memory.priority(y, now))
 assert(memory.priority(x, now, a) > memory.priority(y, now, a))

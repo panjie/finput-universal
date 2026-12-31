@@ -82,6 +82,20 @@ int main(int argc, char **argv) try {
     std::ofstream(getenv("FINPUT_CONFIG"))
         << R"({"SwitchShortcut":"Ctrl+;","EnglishShortcut":"Ctrl+'"})";
   }
+  if (argc == 1) {
+    auto dir = std::filesystem::path(getenv("FINPUT_PROFILE")) / "lua";
+    std::filesystem::create_directories(dir);
+    std::ofstream(dir / "finput_user_custom.lua") << R"lua(
+      return function(api)
+        return {snippets={["/app"]=function(ctx, env)
+          local c = env.engine.context
+          if api.app_is(c, "FINPUT-TEST.exe") and api.app_is(c, "finput-test")
+              and not api.app_is(c, "other.exe") then return "APP_OK" end
+          return "APP_BAD"
+        end}}
+      end
+    )lua";
+  }
   char name[] = "finput-test", disable[] = "--disable=all",
        enable[] = "--enable=finput";
   char *args[] = {name, disable, enable, nullptr};
@@ -120,6 +134,13 @@ int main(int argc, char **argv) try {
     loop.exec();
     check(a.commit == target, "ignore stale reply and commit candidate 14");
     return 0;
+  }
+  if (argc == 1) {
+    type(a, "/app");
+    auto apps = a.inputPanel().candidateList();
+    check(apps && apps->size() && apps->candidate(0).text().toString() == "APP_OK",
+          "application identity across Fcitx, worker and Lua");
+    send(a, Key(FcitxKey_Escape));
   }
   type(a, "nihao");
   auto list = a.inputPanel().candidateList();

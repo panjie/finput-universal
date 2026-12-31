@@ -60,7 +60,7 @@ add_dependencies(finput finput-cli)
 install(TARGETS finput LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}/fcitx5 COMPONENT candidate-update)
 install(TARGETS finput-cli RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT candidate-update)
 install(FILES
-  resources/lua/finput_context.lua resources/lua/finput_memory.lua
+  resources/lua/finput_context.lua resources/lua/finput_memory.lua resources/lua/finput_user.lua
   resources/lua/finput_words.lua
   resources/lua/finput_ja_mixed.lua resources/lua/finput_zh_mixed.lua
   resources/lua/finput_japanese.lua resources/lua/finput_raw.lua

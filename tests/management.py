@@ -26,7 +26,7 @@ parent.settimeout(3)
 
 
 def key(letter):
-    parent.send(struct.pack("=5I304x", 1, 0, 0, ord(letter), 0))
+    parent.send(struct.pack("=6I17s17s257s26s3x", 1, 0, 0, ord(letter), 0, 0, b"", b"", b"", b""))
     result = parent.recv(65536)
     assert result and result[0] & 1, result[:32]
 
