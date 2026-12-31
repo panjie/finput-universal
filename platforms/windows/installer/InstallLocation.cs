@@ -737,6 +737,9 @@ internal static class InstallLocation
         if (IsDirectory(Attributes(source))) {
             foreach (var sub in new[] { "profile", "data", "voice" })
                 RemoveTreeBestEffort(Path.Combine(source, sub));
+            var qtUi = Path.Combine(source, "qt-ui");
+            if (IsDirectory(Attributes(qtUi)) && File.Exists(Path.Combine(qtUi, "finput-settings.exe")))
+                RemoveTreeBestEffort(qtUi);
             // Legacy settings were never copied. Preserve unknown files here.
             var settings = Path.Combine(source, "settings");
             if (IsDirectory(Attributes(settings))) {

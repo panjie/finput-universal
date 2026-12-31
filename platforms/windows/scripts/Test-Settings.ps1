@@ -1,7 +1,8 @@
 # Exercise the packaged WPF bridge and Qt program without registering the TIP
 # or touching the installed profile.
 param([Parameter(Mandatory=$true)][string]$NativeDir,
-      [Parameter(Mandatory=$true)][string]$QtPrefix)
+      [Parameter(Mandatory=$true)][string]$QtPrefix,
+      [switch]$Arm64)
 $ErrorActionPreference = 'Stop'
 $work = Join-Path $env:TEMP ('finput-smoke-' + [guid]::NewGuid())
 $null = [IO.Directory]::CreateDirectory($work)
@@ -15,7 +16,7 @@ function Run-Checked($program, $arguments) {
 }
 try {
     Copy-Item "$NativeDir\FinputTheme.dll" $work
-    & "$PSScriptRoot\Build-Settings.ps1" -Destination $work
+    & "$PSScriptRoot\Build-Settings.ps1" -Destination $work -Arm64:$Arm64
     & "$PSScriptRoot\Stage-Qt.ps1" -Program "$NativeDir\finput-settings.exe" -Destination "$work\qt-ui" -Prefix $QtPrefix
     $helper = "$work\Finput.Settings.exe"
     Run-Checked $helper '--prepare-profile'

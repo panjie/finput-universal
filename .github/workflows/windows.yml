@@ -16,6 +16,7 @@ jobs:
           path-type: inherit
           install: >-
             mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-i686-gcc
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-pkgconf
@@ -28,7 +29,7 @@ jobs:
           set -eu
           export PATH="$PATH:/c/Program Files/7-Zip"
           command -v 7z
-          cmake -S . -B build/windows -G Ninja -DCMAKE_BUILD_TYPE=Release -DFINPUT_WINDOWS_QT=ON
+          cmake -S . -B build/windows -G Ninja -DCMAKE_BUILD_TYPE=Release -DFINPUT_WINDOWS_QT=ON -DFINPUT_WINDOWS_TIP32=ON
           cmake --build build/windows --parallel 2
           ctest --test-dir build/windows --output-on-failure
           cmake --build build/windows --target windows-installer

@@ -421,17 +421,21 @@ try {
     if ($removeAllData) { Assert-FinputDataDirectory $destination }
     $session = (Get-Process -Id $PID).SessionId
     $legacy = [IO.Path]::GetFullPath((Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'FinputNative')).TrimEnd('\')
-    function Test-InInstall([string]$processPath) {
+    function Test-InInstall([string]$processPath, [string]$subDir = '') {
         if (!$processPath) { return $false }
         $dir = [IO.Path]::GetDirectoryName($processPath)
         if (!$dir) { return $false }
         $dir = [IO.Path]::GetFullPath($dir).TrimEnd('\')
-        return [string]::Equals($dir, $destination, [StringComparison]::OrdinalIgnoreCase) -or
-            [string]::Equals($dir, $legacy, [StringComparison]::OrdinalIgnoreCase)
+        $destTarget = if ($subDir) { Join-Path $destination $subDir } else { $destination }
+        $legacyTarget = if ($subDir) { Join-Path $legacy $subDir } else { $legacy }
+        return [string]::Equals($dir, $destTarget, [StringComparison]::OrdinalIgnoreCase) -or
+            [string]::Equals($dir, $legacyTarget, [StringComparison]::OrdinalIgnoreCase)
     }
-    if (Get-Process -Name 'Finput.Settings' -ErrorAction SilentlyContinue | Where-Object {
-        $_.SessionId -eq $session -and (Test-InInstall $_.Path)
-    }) {
+    if ((Get-Process -Name 'Finput.Settings' -ErrorAction SilentlyContinue | Where-Object {
+            $_.SessionId -eq $session -and (Test-InInstall $_.Path)
+        }) -or (Get-Process -Name 'finput-settings' -ErrorAction SilentlyContinue | Where-Object {
+            $_.SessionId -eq $session -and (Test-InInstall $_.Path 'qt-ui')
+        })) {
         throw (Pick '请先关闭 Finput 设置窗口，再重试卸载。' 'Finput の設定画面を閉じてから、アンインストールを再試行してください。')
     }
     $registrar = Join-Path $destination 'Finput.Unregister.exe'

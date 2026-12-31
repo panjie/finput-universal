@@ -1,4 +1,4 @@
-param([string]$Destination = (Join-Path $env:LOCALAPPDATA 'Finput'), [string]$RuntimeSource, [switch]$PayloadOnly)
+param([string]$Destination = (Join-Path $env:LOCALAPPDATA 'Finput'), [string]$RuntimeSource, [switch]$PayloadOnly, [switch]$Arm64)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot\Profile.ps1"
 . "$PSScriptRoot\Download.ps1"
@@ -18,12 +18,20 @@ try {
         $null=[IO.Directory]::CreateDirectory($r)
         & 7z x $package "-o$r" -aou 'rime.dll' 'data\*' | Out-Null
         if ($LASTEXITCODE) {throw 'Could not extract runtime assets'}
+        if ($Arm64) {
+            $archive='rime-1.18.0-Windows-msvc-arm64.7z'
+            $package=Join-Path $cache $archive
+            Save-FinputDownload "https://github.com/rime/librime/releases/download/1.18.0/$archive" $package '6A34255FF65493C246D3C92E0C7CA188C63F89F35D54AD11CDD5DC7FD756EF49'
+            & 7z e $package "-o$r" -aoa 'dist\lib\rime.dll' | Out-Null
+            if ($LASTEXITCODE) { throw 'Could not extract ARM64 librime' }
+        }
     }
-    $machine=0x8664
+    $machine=if ($Arm64) { 0xAA64 } else { 0x8664 }
     $dll = Get-ChildItem $r -Filter 'rime*.dll' | Where-Object {
         $bytes=[IO.File]::ReadAllBytes($_.FullName)
         [BitConverter]::ToUInt16($bytes,[BitConverter]::ToInt32($bytes,60)+4) -eq $machine
     } | Select-Object -First 1
+    if (!$dll -and $Arm64) {throw 'The engine requires an ARM64 librime build with librime-lua.'}
     if (!$dll) {throw 'The engine requires an x64 librime build with librime-lua.'}
     $shared=Join-Path $Destination 'data'
     $user=Join-Path $Destination 'profile'
@@ -72,7 +80,7 @@ try {
     } else {
         foreach ($name in $openccFiles) { Copy-Item "$r\data\opencc\$name" "$shared\opencc" -Force }
     }
-    & "$PSScriptRoot\Build-Settings.ps1" -Destination $Destination
+    & "$PSScriptRoot\Build-Settings.ps1" -Destination $Destination -Arm64:$Arm64
     Install-FinputData $shared
     & "$PSScriptRoot\Prepare-JapaneseModel.ps1" -Destination $shared -RuntimeSource $r
     & "$PSScriptRoot\Prepare-JapaneseDictionary.ps1" -Destination $shared

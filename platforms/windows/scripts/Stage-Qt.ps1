@@ -6,6 +6,8 @@ param([Parameter(Mandatory=$true)][string]$Program,
 $ErrorActionPreference = 'Stop'
 $bin = Join-Path $Prefix 'bin'
 $objdump = Join-Path $bin 'objdump.exe'
+if (!(Test-Path -LiteralPath $objdump)) { $objdump = Join-Path $bin 'llvm-objdump.exe' }
+if (!(Test-Path -LiteralPath $objdump)) { throw "Missing objdump in $bin" }
 $plugins = Join-Path $Prefix 'share\qt6\plugins'
 $null = [IO.Directory]::CreateDirectory("$Destination\platforms")
 Copy-Item -LiteralPath $Program -Destination $Destination

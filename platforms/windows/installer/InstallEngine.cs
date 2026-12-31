@@ -693,10 +693,16 @@ internal static class InstallEngine
     static bool IsSettingsProcess(Process process, string directory)
     {
         if (process == null || String.IsNullOrWhiteSpace(directory)) return false;
-        string settingsPath = Path.Combine(directory, "Finput.Settings.exe");
-        if (!File.Exists(settingsPath)) return false;
-        return process.SessionId == Process.GetCurrentProcess().SessionId &&
-            InstallLocation.SamePath(process.MainModule.FileName, settingsPath);
+        if (process.SessionId != Process.GetCurrentProcess().SessionId) return false;
+        string module = process.MainModule.FileName;
+        foreach (var candidate in new[] {
+            Path.Combine(directory, "Finput.Settings.exe"),
+            Path.Combine(directory, @"qt-ui\finput-settings.exe")
+        }) {
+            if (File.Exists(candidate) && InstallLocation.SamePath(module, candidate))
+                return true;
+        }
+        return false;
     }
 
     // Only ask for a busy bit. Older TIPs ignore the message. Bound both
@@ -748,17 +754,16 @@ internal static class InstallEngine
 
     static void EnsureSettingsClosed(string directory, SetupText text)
     {
-        string settingsPath = Path.Combine(directory, "Finput.Settings.exe");
-        if (!File.Exists(settingsPath)) return;
-        foreach (var process in Process.GetProcessesByName("Finput.Settings"))
-            using (process) {
-                try {
-                    if (process.SessionId == Process.GetCurrentProcess().SessionId &&
-                        InstallLocation.SamePath(process.MainModule.FileName, settingsPath))
-                        throw new IOException(text.Pick("请先关闭 Finput 设置窗口，再重试安装或更新。", "Finput の設定画面を閉じてから、もう一度お試しください。"));
-                } catch (InvalidOperationException) { if (!process.HasExited) throw; }
-                  catch (Win32Exception) { }
-            }
+        foreach (var processName in new[] { "Finput.Settings", "finput-settings" }) {
+            foreach (var process in Process.GetProcessesByName(processName))
+                using (process) {
+                    try {
+                        if (IsSettingsProcess(process, directory))
+                            throw new IOException(text.Pick("请先关闭 Finput 设置窗口，再重试安装或更新。", "Finput の設定画面を閉じてから、もう一度お試しください。"));
+                    } catch (InvalidOperationException) { if (!process.HasExited) throw; }
+                      catch (Win32Exception) { }
+                }
+        }
     }
 
     internal sealed class ParkedEngineFile
@@ -1168,6 +1173,34 @@ internal static class InstallEngine
             if (journal == null) Copy(source, target);
             else journal.Replace(source, target);
             if (rel.StartsWith(@"data\", StringComparison.OrdinalIgnoreCase)) files[rel] = Hash(source);
+        }
+        var installedQt = Path.Combine(destination, "qt-ui");
+        var stagedQt = Path.Combine(stage, "qt-ui");
+        bool hasInstalledQt = Directory.Exists(installedQt) &&
+            (File.GetAttributes(installedQt) & FileAttributes.ReparsePoint) == 0 &&
+            File.Exists(Path.Combine(installedQt, "finput-settings.exe"));
+        bool hasStagedQt = Directory.Exists(stagedQt) &&
+            (File.GetAttributes(stagedQt) & FileAttributes.ReparsePoint) == 0;
+        if (hasInstalledQt && (hasStagedQt || journal == null)) {
+            if (!hasStagedQt) {
+                Directory.Delete(installedQt, true);
+            } else {
+                foreach (var existingFile in Directory.GetFiles(installedQt, "*", SearchOption.AllDirectories)) {
+                    if ((File.GetAttributes(existingFile) & FileAttributes.ReparsePoint) != 0) continue;
+                    var relQt = existingFile.Substring(installedQt.Length + 1);
+                    if (File.Exists(Path.Combine(stagedQt, relQt))) continue;
+                    if (journal != null) journal.Remember(existingFile);
+                    File.Delete(existingFile);
+                }
+                if (journal == null) {
+                    foreach (var dir in Directory.GetDirectories(installedQt, "*", SearchOption.AllDirectories)
+                        .OrderByDescending(p => p.Length)) {
+                        if ((File.GetAttributes(dir) & FileAttributes.ReparsePoint) != 0) continue;
+                        if (!Directory.EnumerateFileSystemEntries(dir).Any())
+                            Directory.Delete(dir, false);
+                    }
+                }
+            }
         }
         foreach (var item in retired ?? new string[0]) {
             if (!IsSafeRelativePath(item)) continue;

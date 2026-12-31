@@ -2,7 +2,11 @@
 
 更新于 2026-12-31，上海时区。面向下一位接手开发的 AI。用户使用中文交流。
 
-## 最新进展（2026-12-31 Linux 本地交付）
+## 最新进展（2026-12-31 Windows x64/32位/ARM64 接入与 Linux 端验证）
+
+已接入 Windows TSF、COM 引擎、注册器、单文件安装器与共享 Qt 6 设置界面（详见[Windows 构建说明](windows.md)），并补齐 32 位 `tip32.dll` 构建/校验、ARM64/ARM64X 构建与打包脚本、`finput-settings.exe` 资源图标，以及 `qt-ui` 在安装/升级/迁移/卸载时的进程检测与旧文件清理。已在 Linux 上完成 x64 + Qt + 32 位 `tip32.dll` 交叉编译、`windows-components` PE 与导出校验，以及 x64/ARM64 两套 C# 程序编译检查。尚未在真实 Windows 机器或 GitHub Actions 上执行实际打包、安装与桌面实机输入验收。
+
+## 历史进展（2026-12-31 Linux 本地交付）
 
 已提交快捷键、设置窗口及主题修改。中日文学习按 Windows 文件名与 Linux 旧标识兼容，合并时分别计算时间衰减，总分上限为 6。Lua 应用规则可使用程序名、路径、.desktop 或 .exe。插件和工作进程请求同步改为 344 字节，必须一起更新。完整资源 16/16，精简资源 12/12，更新包 9/9。暂存目录 `build/desktop/candidate-update.hMwoIuGH`，未部署。
 
