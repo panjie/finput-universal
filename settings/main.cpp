@@ -1,4 +1,9 @@
+#ifndef _WIN32
 #include "ImmersiveWindow.hpp"
+#else
+#include <QProcess>
+#include <QDir>
+#endif
 #include "SettingsWindow.hpp"
 #include "ThemePlugin.hpp"
 #include <QApplication>
@@ -47,15 +52,18 @@ int main(int argc, char **argv) {
       "[file...]");
   parser.process(app);
 
-  auto path = parser.isSet(configOpt)
-                  ? std::filesystem::path(
-                        parser.value(configOpt).toStdString())
-                  : finput::defaultSettingsPath();
+  auto path = finput::defaultSettingsPath();
+#ifdef _WIN32
+  path = QFileInfo(app.applicationDirPath()).filesystemFilePath().parent_path()
+         / "profile" / "finput_settings.json";
+#endif
+  if (parser.isSet(configOpt))
+    path = QFileInfo(parser.value(configOpt)).filesystemFilePath();
 
   if (parser.isSet(installThemeOpt)) {
     std::string id, err;
     if (!finput::ui::installThemePackage(
-            parser.value(installThemeOpt).toStdString(),
+            QFileInfo(parser.value(installThemeOpt)).filesystemFilePath(),
             finput::userThemesDir(path), &id, &err)) {
       std::cerr << err << '\n';
       return 1;
@@ -75,6 +83,11 @@ int main(int argc, char **argv) {
   }
 
   if (parser.isSet(immersiveOpt)) {
+#ifdef _WIN32
+    return QProcess::startDetached(
+        QDir(app.applicationDirPath()).absoluteFilePath("../Finput.Settings.exe"),
+        {"--immersive"}) ? 0 : 1;
+#else
     int fd = parser.isSet(commitFdOpt) ? parser.value(commitFdOpt).toInt() : -1;
     finput::ImmersiveWindow imm(std::move(path), fd);
     QObject::connect(&imm, &finput::ImmersiveWindow::dispatched, &app, &QApplication::quit);
@@ -91,6 +104,7 @@ int main(int argc, char **argv) {
       imm.showFullScreen();
     }
     return app.exec();
+#endif
   }
 
   finput::SettingsWindow win(std::move(path));

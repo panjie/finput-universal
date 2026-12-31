@@ -1,0 +1,27 @@
+{
+  "apiVersion": 1,
+  "id": "Indigo",
+  "kind": "theme",
+  "version": "1.0.0",
+  "author": "Finput",
+  "order": 20,
+  "name": { "en": "Indigo", "zh": "靛蓝", "ja": "藍色" },
+  "description": { "en": "Deep indigo palette", "zh": "沉静靛蓝色板", "ja": "落ち着いた藍色カラー" },
+  "chrome": { "cornerRadius": 14, "borderThickness": 2, "panelBorderThickness": 1 },
+  "palettes": {
+    "dark": {
+      "canvas": "#151B24", "ink": "#EAEFF7", "card": "#1D2634", "soft": "#A5B4C9",
+      "accent": "#9DC2F5", "onAccent": "#13233A", "line": "#314054", "tint": "#2A3C54",
+      "stage": "#1F2C3D", "gridDot": "#344963", "rail": "#0F1622", "railOn": "#EEF3FA",
+      "railSoft": "#9EB0C8", "railActive": "#24354C", "railMark": "#BBD6FA",
+      "candidateEdge": "#7A93B5", "mark": "#8FB2E0"
+    },
+    "light": {
+      "canvas": "#F6F8FB", "ink": "#182436", "card": "#FFFFFF", "soft": "#59687D",
+      "accent": "#274E8E", "onAccent": "#FFFFFF", "line": "#DCE3EE", "tint": "#E4EDF9",
+      "stage": "#EBF1F9", "gridDot": "#CBD8EA", "rail": "#182842", "railOn": "#EFF4FB",
+      "railSoft": "#AEBFD7", "railActive": "#2B4166", "railMark": "#BBD6FA",
+      "candidateEdge": "#7B91AE", "mark": "#4C70A8"
+    }
+  }
+}

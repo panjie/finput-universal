@@ -45,8 +45,8 @@ bool safeRelativePath(const fs::path &base, const std::string &rel,
                       fs::path &out) {
   if (rel.empty() || rel.find('\0') != std::string::npos)
     return false;
-  fs::path p(rel);
-  if (p.is_absolute())
+  fs::path p = QString::fromStdString(rel).toStdU16String();
+  if (p.has_root_path())
     return false;
   for (const auto &part : p) {
     if (part == "..")
@@ -57,8 +57,8 @@ bool safeRelativePath(const fs::path &base, const std::string &rel,
   fs::path canonBase = fs::weakly_canonical(base, ec);
   if (ec)
     return false;
-  auto baseStr = canonBase.string();
-  auto combStr = combined.string();
+  auto baseStr = canonBase.generic_u8string();
+  auto combStr = combined.generic_u8string();
   if (combStr.size() <= baseStr.size() ||
       combStr.compare(0, baseStr.size(), baseStr) != 0 ||
       combStr[baseStr.size()] != '/')
@@ -218,10 +218,15 @@ loadPluginAssets(const ThemePlugin &plugin) {
   return out;
 }
 
+std::string zipFileName(const fs::path &path) {
+  auto bytes = path.generic_u8string();
+  return {reinterpret_cast<const char *>(bytes.data()), bytes.size()};
+}
+
 bool extractZipSafely(const fs::path &zipPath, const fs::path &destDir,
                       std::string &error) {
   int zerr = 0;
-  zip_t *za = zip_open(zipPath.c_str(), ZIP_RDONLY, &zerr);
+  zip_t *za = zip_open(zipFileName(zipPath).c_str(), ZIP_RDONLY, &zerr);
   if (!za) {
     error = "Cannot open theme archive as ZIP.";
     return false;
@@ -352,7 +357,7 @@ bool copyDirSafely(const fs::path &src, const fs::path &dst,
     totalBytes += sz;
     auto rel = fs::relative(it.path(), src, ec);
     fs::path target;
-    if (!safeRelativePath(dst, rel.string(), target)) {
+    if (!safeRelativePath(dst, zipFileName(rel), target)) {
       error = "Invalid relative path in theme directory.";
       return false;
     }
@@ -907,7 +912,7 @@ bool installThemePackage(const fs::path &packageOrDir, const fs::path &themesDir
 bool exportThemePackage(const ThemePlugin &plugin, const fs::path &outZipPath,
                         std::string *error) {
   int zerr = 0;
-  zip_t *za = zip_open(outZipPath.c_str(), ZIP_CREATE | ZIP_TRUNCATE, &zerr);
+  zip_t *za = zip_open(zipFileName(outZipPath).c_str(), ZIP_CREATE | ZIP_TRUNCATE, &zerr);
   if (!za) {
     if (error)
       *error = "Cannot create output .finput-theme archive.";
@@ -918,8 +923,8 @@ bool exportThemePackage(const ThemePlugin &plugin, const fs::path &outZipPath,
   for (const auto &it : fs::recursive_directory_iterator(plugin.directory, ec)) {
     if (!it.is_regular_file())
       continue;
-    auto rel = fs::relative(it.path(), plugin.directory, ec).generic_string();
-    zip_source_t *src = zip_source_file(za, it.path().c_str(), 0, 0);
+    auto rel = zipFileName(fs::relative(it.path(), plugin.directory, ec));
+    zip_source_t *src = zip_source_file(za, zipFileName(it.path()).c_str(), 0, 0);
     if (!src || zip_file_add(za, rel.c_str(), src, ZIP_FL_OVERWRITE | ZIP_FL_ENC_UTF_8) < 0) {
       if (src)
         zip_source_free(src);

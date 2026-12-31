@@ -1,0 +1,27 @@
+{
+  "apiVersion": 1,
+  "id": "Amber",
+  "kind": "theme",
+  "version": "1.0.0",
+  "author": "Finput",
+  "order": 50,
+  "name": { "en": "Amber", "zh": "琥珀", "ja": "琥珀" },
+  "description": { "en": "Warm amber palette", "zh": "暖调琥珀色板", "ja": "温かな琥珀カラー" },
+  "chrome": { "cornerRadius": 14, "borderThickness": 2, "panelBorderThickness": 1 },
+  "palettes": {
+    "dark": {
+      "canvas": "#1B1815", "ink": "#F3EFE8", "card": "#25211C", "soft": "#B8ACA0",
+      "accent": "#EFC07D", "onAccent": "#30210E", "line": "#3E372F", "tint": "#3F3122",
+      "stage": "#29241E", "gridDot": "#473E34", "rail": "#13110F", "railOn": "#F6F1EA",
+      "railSoft": "#B5A89A", "railActive": "#342B21", "railMark": "#F7D8A3",
+      "candidateEdge": "#A18C73", "mark": "#D6A86B"
+    },
+    "light": {
+      "canvas": "#FAF8F4", "ink": "#2B2219", "card": "#FFFFFF", "soft": "#736558",
+      "accent": "#A14F16", "onAccent": "#FFFFFF", "line": "#EAE2D7", "tint": "#F5EAE0",
+      "stage": "#F5EFE6", "gridDot": "#DFD2C2", "rail": "#2F2217", "railOn": "#FAF3EB",
+      "railSoft": "#CCB9A6", "railActive": "#4A3625", "railMark": "#F7D8A3",
+      "candidateEdge": "#AB9177", "mark": "#B26D38"
+    }
+  }
+}

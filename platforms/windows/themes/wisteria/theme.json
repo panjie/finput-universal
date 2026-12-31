@@ -1,0 +1,27 @@
+{
+  "apiVersion": 1,
+  "id": "Wisteria",
+  "kind": "theme",
+  "version": "1.0.0",
+  "author": "Finput",
+  "order": 30,
+  "name": { "en": "Wisteria", "zh": "藤紫", "ja": "藤色" },
+  "description": { "en": "Soft wisteria purple palette", "zh": "柔和藤紫色板", "ja": "柔らかな藤色カラー" },
+  "chrome": { "cornerRadius": 14, "borderThickness": 2, "panelBorderThickness": 1 },
+  "palettes": {
+    "dark": {
+      "canvas": "#181722", "ink": "#EFEDF8", "card": "#222030", "soft": "#B0ABC7",
+      "accent": "#C5B5F5", "onAccent": "#221A3D", "line": "#3A364F", "tint": "#35304F",
+      "stage": "#252336", "gridDot": "#3F3B59", "rail": "#12111B", "railOn": "#F3F1FA",
+      "railSoft": "#ABA5C4", "railActive": "#2E2A44", "railMark": "#D9CEFA",
+      "candidateEdge": "#8F87B2", "mark": "#A99CE0"
+    },
+    "light": {
+      "canvas": "#F8F7FB", "ink": "#231E36", "card": "#FFFFFF", "soft": "#665F7D",
+      "accent": "#5B4899", "onAccent": "#FFFFFF", "line": "#E2DFEE", "tint": "#ECE8F8",
+      "stage": "#F0EDF9", "gridDot": "#D5CEEA", "rail": "#27203F", "railOn": "#F4F2FA",
+      "railSoft": "#BDB5D6", "railActive": "#3D345E", "railMark": "#D9CEFA",
+      "candidateEdge": "#8D84AE", "mark": "#7765B3"
+    }
+  }
+}

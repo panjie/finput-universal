@@ -1893,8 +1893,14 @@ bool diagnose(const std::string &reading, const std::string &context,
 
 } // namespace jaLm
 
-extern "C" int luaopen_finput_ja_lm(lua_State *L) {
+extern "C"
+#ifdef _WIN32
+__declspec(dllexport)
+#endif
+int luaopen_finput_ja_lm(lua_State *L) {
   auto &lua = zhLm::detail::luaApi();
+  if (!lua.ensure())
+    return 0;
   lua.createtable(L, 0, 8);
   lua.pushcclosure(L, jaLm::luaLatticePending, 0);
   lua.setfield(L, -2, "lattice_pending");

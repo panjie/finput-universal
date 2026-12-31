@@ -8,7 +8,11 @@
 #include <set>
 #include <unordered_set>
 #include <string_view>
+#ifdef _WIN32
+struct lua_State;
+#else
 #include <lua.hpp>
+#endif
 #include <atomic>
 #include <bitset>
 #include <cmath>
@@ -1282,7 +1286,11 @@ public:
 
   void reset() {
     if (base) {
+#ifdef _WIN32
+      VirtualFree(base, 0, MEM_RELEASE);
+#else
       munmap(base, reservedBytes);
+#endif
       base = nullptr;
     }
     reservedBytes = committedBytes = chunkBytes = 0;
@@ -1292,11 +1300,19 @@ public:
     reset();
     if (totalFloats == 0)
       return true;
+#ifdef _WIN32
+    constexpr size_t kPage = 4096;
+#else
     const size_t kPage = sysconf(_SC_PAGESIZE);
+#endif
     reservedBytes = alignUp(totalFloats * sizeof(float), kPage);
     chunkBytes = alignUp(std::max<size_t>(chunkFloats, 1) * sizeof(float), kPage);
+#ifdef _WIN32
+    base = static_cast<float *>(VirtualAlloc(nullptr, reservedBytes, MEM_RESERVE, PAGE_READWRITE));
+#else
     void *p = mmap(nullptr, reservedBytes, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     base = p == MAP_FAILED ? nullptr : static_cast<float *>(p);
+#endif
     return base != nullptr;
   }
 
@@ -1310,7 +1326,11 @@ public:
     if (target > reservedBytes)
       target = reservedBytes;
     const size_t delta = target - committedBytes;
+#ifdef _WIN32
+    if (!VirtualAlloc(reinterpret_cast<uint8_t *>(base) + committedBytes, delta, MEM_COMMIT, PAGE_READWRITE))
+#else
     if (mprotect(reinterpret_cast<uint8_t *>(base) + committedBytes, delta, PROT_READ | PROT_WRITE) != 0)
+#endif
       return false;
     committedBytes = target;
     return true;
@@ -3394,8 +3414,12 @@ private:
     if (attempted)
       return data != nullptr;
     attempted = true;
+#ifdef _WIN32
+    if (!mapResource(fs::path(L"data") / "finput_zh_prediction.tsv", 1, INT32_MAX, data, size))
+#else
     const char *dir = std::getenv("FINPUT_DATA");
     if (!dir || !mapResource(fs::path(dir) / "finput_zh_prediction.tsv", 1, INT32_MAX, data, size))
+#endif
       return false;
 
     size_t pos = 0, offset = 0;
@@ -3611,7 +3635,61 @@ inline Manager &manager() {
   return m;
 }
 
+#ifdef _WIN32
+// Bind to the Lua runtime that owns Rime's state, not the embedded theme VM.
 struct LuaApi {
+  using CFunc = int (*)(lua_State *);
+  int (*gettop)(lua_State *) = nullptr;
+  void (*settop)(lua_State *, int) = nullptr;
+  int (*type)(lua_State *, int) = nullptr;
+  int (*toboolean)(lua_State *, int) = nullptr;
+  long long (*tointegerx)(lua_State *, int, int *) = nullptr;
+  double (*tonumberx)(lua_State *, int, int *) = nullptr;
+  const char *(*tolstring)(lua_State *, int, size_t *) = nullptr;
+  size_t (*rawlen)(lua_State *, int) = nullptr;
+  int (*rawgeti)(lua_State *, int, long long) = nullptr;
+  int (*getfield)(lua_State *, int, const char *) = nullptr;
+  void (*createtable)(lua_State *, int, int) = nullptr;
+  void (*pushnil)(lua_State *) = nullptr;
+  void (*pushboolean)(lua_State *, int) = nullptr;
+  void (*pushinteger)(lua_State *, long long) = nullptr;
+  void (*pushnumber)(lua_State *, double) = nullptr;
+  const char *(*pushlstring)(lua_State *, const char *, size_t) = nullptr;
+  void (*pushcclosure)(lua_State *, CFunc, int) = nullptr;
+  void (*rawset)(lua_State *, int) = nullptr;
+  void (*rawseti)(lua_State *, int, long long) = nullptr;
+  void (*setfield)(lua_State *, int, const char *) = nullptr;
+  bool loaded = false;
+
+  bool ensure() {
+    if (loaded)
+      return true;
+    HMODULE rime = GetModuleHandleW(L"rime.dll");
+    if (!rime)
+      return false;
+    auto bind = [&](auto &fn, const char *name) -> bool {
+      fn = reinterpret_cast<std::remove_reference_t<decltype(fn)>>(GetProcAddress(rime, name));
+      return fn != nullptr;
+    };
+    loaded = bind(gettop, "lua_gettop") && bind(settop, "lua_settop") &&
+             bind(type, "lua_type") && bind(toboolean, "lua_toboolean") &&
+             bind(tointegerx, "lua_tointegerx") && bind(tonumberx, "lua_tonumberx") &&
+             bind(tolstring, "lua_tolstring") &&
+             bind(rawlen, "lua_rawlen") && bind(rawgeti, "lua_rawgeti") &&
+             bind(getfield, "lua_getfield") &&
+             bind(createtable, "lua_createtable") && bind(pushnil, "lua_pushnil") &&
+             bind(pushboolean, "lua_pushboolean") && bind(pushinteger, "lua_pushinteger") &&
+             bind(pushnumber, "lua_pushnumber") && bind(pushlstring, "lua_pushlstring") &&
+             bind(pushcclosure, "lua_pushcclosure") &&
+             bind(rawset, "lua_rawset") && bind(rawseti, "lua_rawseti") &&
+             bind(setfield, "lua_setfield");
+    return loaded;
+  }
+};
+
+#else
+struct LuaApi {
+  bool ensure() const { return true; }
   static constexpr auto gettop = &lua_gettop;
   static constexpr auto settop = &lua_settop;
   static constexpr auto type = &lua_type;
@@ -3634,6 +3712,7 @@ struct LuaApi {
   static constexpr auto setfield = &lua_setfield;
 };
 
+#endif
 inline LuaApi &luaApi() {
   static LuaApi api;
   return api;
@@ -4039,7 +4118,12 @@ inline void startLoad(const fs::path &path) {
       }
     }
   };
+#ifdef _WIN32
+  wchar_t syncEnv[4]{};
+  if (GetEnvironmentVariableW(L"FINPUT_ZH_LM_SYNC", syncEnv, 4) > 0 && syncEnv[0] == L'1') {
+#else
   if (auto sync = std::getenv("FINPUT_ZH_LM_SYNC"); sync && *sync == '1') {
+#endif
     load();
     return;
   }
@@ -4119,8 +4203,14 @@ inline const Model *loadedModel() {
 
 } // namespace zhLm
 
-extern "C" int luaopen_finput_zh_lm(lua_State *L) {
+extern "C"
+#ifdef _WIN32
+__declspec(dllexport) inline
+#endif
+int luaopen_finput_zh_lm(lua_State *L) {
   auto &lua = zhLm::detail::luaApi();
+  if (!lua.ensure())
+    return 0;
   lua.createtable(L, 0, 9);
   lua.pushcclosure(L, zhLm::detail::luaReady, 0);
   lua.setfield(L, -2, "ready");

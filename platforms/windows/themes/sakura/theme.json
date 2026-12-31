@@ -1,0 +1,27 @@
+{
+  "apiVersion": 1,
+  "id": "Sakura",
+  "kind": "theme",
+  "version": "1.0.0",
+  "author": "Finput",
+  "order": 40,
+  "name": { "en": "Sakura", "zh": "樱粉", "ja": "桜色" },
+  "description": { "en": "Warm cherry blossom pink palette", "zh": "温润樱粉色板", "ja": "温かみのある桜色カラー" },
+  "chrome": { "cornerRadius": 14, "borderThickness": 2, "panelBorderThickness": 1 },
+  "palettes": {
+    "dark": {
+      "canvas": "#231820", "ink": "#F9EDF5", "card": "#30212B", "soft": "#CDB1C2",
+      "accent": "#FF9DCE", "onAccent": "#431330", "line": "#533749", "tint": "#542A44",
+      "stage": "#352333", "gridDot": "#604057", "rail": "#1B1219", "railOn": "#FBF0F7",
+      "railSoft": "#C2A6B7", "railActive": "#48263E", "railMark": "#FFC6E3",
+      "candidateEdge": "#A97898", "mark": "#F392C5"
+    },
+    "light": {
+      "canvas": "#FFF7FB", "ink": "#341B2C", "card": "#FFFFFF", "soft": "#775668",
+      "accent": "#B8327B", "onAccent": "#FFFFFF", "line": "#F1DCE8", "tint": "#FBE1EF",
+      "stage": "#FBEAF3", "gridDot": "#EBC6DA", "rail": "#402039", "railOn": "#FFF2F9",
+      "railSoft": "#E1B7D1", "railActive": "#603553", "railMark": "#FFC6E3",
+      "candidateEdge": "#AC7897", "mark": "#AF467F"
+    }
+  }
+}

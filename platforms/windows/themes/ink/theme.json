@@ -1,0 +1,27 @@
+{
+  "apiVersion": 1,
+  "id": "Ink",
+  "kind": "theme",
+  "version": "1.0.0",
+  "author": "Finput",
+  "order": 60,
+  "name": { "en": "Ink", "zh": "墨色", "ja": "墨色" },
+  "description": { "en": "Minimalist ink monochrome palette", "zh": "极简墨韵色板", "ja": "落ち着いた墨色カラー" },
+  "chrome": { "cornerRadius": 14, "borderThickness": 2, "panelBorderThickness": 1 },
+  "palettes": {
+    "dark": {
+      "canvas": "#1A1A18", "ink": "#EDEAE4", "card": "#232321", "soft": "#A8A49C",
+      "accent": "#D6C9B4", "onAccent": "#2A251F", "line": "#3A3833", "tint": "#312D27",
+      "stage": "#292724", "gridDot": "#46423B", "rail": "#121211", "railOn": "#F4F1EB",
+      "railSoft": "#A9A49B", "railActive": "#302D28", "railMark": "#D6EDAE",
+      "candidateEdge": "#8B867C", "mark": "#C4B8A5"
+    },
+    "light": {
+      "canvas": "#FAF9F6", "ink": "#25231F", "card": "#FFFFFF", "soft": "#6F6A62",
+      "accent": "#595046", "onAccent": "#FFFFFF", "line": "#E5E1DA", "tint": "#EFECE6",
+      "stage": "#F4F1EB", "gridDot": "#D9D4CA", "rail": "#2C2926", "railOn": "#F7F4EE",
+      "railSoft": "#BCB6AC", "railActive": "#403C37", "railMark": "#D6EDAE",
+      "candidateEdge": "#9C968B", "mark": "#6E655A"
+    }
+  }
+}

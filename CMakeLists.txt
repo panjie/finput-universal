@@ -4,8 +4,38 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 include(GNUInstallDirs)
 include(CTest)
+set(FINPUT_SETTINGS_SOURCES
+    ${PROJECT_SOURCE_DIR}/settings/CandidateCard.cpp
+    ${PROJECT_SOURCE_DIR}/settings/SeasonalEffect.cpp
+    ${PROJECT_SOURCE_DIR}/settings/Theme.cpp
+    ${PROJECT_SOURCE_DIR}/settings/Theme.hpp
+    ${PROJECT_SOURCE_DIR}/settings/ThemeLua.cpp
+    ${PROJECT_SOURCE_DIR}/settings/ThemePlugin.cpp
+    ${PROJECT_SOURCE_DIR}/settings/Widgets.cpp
+    ${PROJECT_SOURCE_DIR}/settings/Widgets.hpp
+    ${PROJECT_SOURCE_DIR}/settings/SettingsWindow.cpp
+    ${PROJECT_SOURCE_DIR}/settings/SettingsWindow.hpp)
+if(BUILD_TESTING)
+  add_executable(composition-test tests/composition.cpp)
+  target_include_directories(composition-test PRIVATE core)
+  if(WIN32)
+    target_include_directories(composition-test PRIVATE platforms/windows/third_party)
+    target_link_options(composition-test PRIVATE -static)
+  endif()
+  if(NOT CMAKE_CROSSCOMPILING OR CMAKE_CROSSCOMPILING_EMULATOR)
+    add_test(NAME composition COMMAND composition-test)
+  endif()
+endif()
+if(WIN32)
+  enable_language(C RC)
+  add_subdirectory(platforms/windows)
+  return()
+endif()
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(RIME REQUIRED IMPORTED_TARGET rime>=1.11)
+if(BUILD_TESTING)
+  target_link_libraries(composition-test PRIVATE PkgConfig::RIME)
+endif()
 find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
 add_library(finput-config STATIC core/settings.cpp)
 set_target_properties(finput-config PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -115,19 +145,7 @@ endif()
 find_package(Qt6 COMPONENTS Widgets QUIET)
 pkg_check_modules(LIBZIP REQUIRED IMPORTED_TARGET libzip)
 if(Qt6Widgets_FOUND)
-  set(FINPUT_SETTINGS_SOURCES
-    settings/CandidateCard.cpp
-    settings/ImmersiveWindow.cpp
-    settings/ImmersiveWindow.hpp
-    settings/SeasonalEffect.cpp
-    settings/Theme.cpp
-    settings/Theme.hpp
-    settings/ThemeLua.cpp
-    settings/ThemePlugin.cpp
-    settings/Widgets.cpp
-    settings/Widgets.hpp
-    settings/SettingsWindow.cpp
-    settings/SettingsWindow.hpp)
+  list(APPEND FINPUT_SETTINGS_SOURCES settings/ImmersiveWindow.cpp settings/ImmersiveWindow.hpp)
   add_executable(finput-settings
     settings/main.cpp
     ${FINPUT_SETTINGS_SOURCES})

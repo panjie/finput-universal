@@ -3,11 +3,14 @@
 [开发交接文档（当前状态、复现与待办）](docs/HANDOFF.md)
 [中日文输入质量回归与盲测基线](docs/quality.md)
 
-Linux 原型，基于 C++20、librime、Lua 和 Fcitx5。参见[分步实施方案](docs/implementation-plan.md)。目前已实现终端输入、独立引擎进程与 Fcitx5 插件。已通过 Qt 和 GTK 文本框的桌面试用，见[用户级安装与验证记录](docs/linux-desktop.md)。
+Finput Universal 是中日英输入法。Linux 使用 Fcitx5，Windows x64 使用 TSF。两端共用拼音编辑、Lua、方案、中日文模型和 Qt 设置界面。
+
+- [Windows x64 构建、打包与验证](docs/windows.md)
+- [Linux 安装与桌面验证](docs/linux-desktop.md)
 
 [Arch Linux 本地打包、升级与卸载](docs/arch-package.md)
 
-## 本地构建与试用
+## Linux 本地构建与试用
 
 本机验证环境为 Arch Linux、Fcitx5 5.1.24、librime 1.18.0 和 librime-lua（Lua 5.5）。需要支持 C++20 的编译器、CMake 3.20+、pkg-config、Python 3.10+、Fcitx5 开发文件、librime 开发文件、rime_deployer 和与 librime-lua 匹配的 Lua 开发库（本机为 Lua 5.5，可通过 -DFINPUT_LUA=lua5.5 选择）。默认使用 /usr/share/rime-data 下的 Rime prelude、雾凇拼音 cn_dicts/8105 与 base，以及 /usr/share/opencc 数据。仅构建和测试无需管理员权限。
 
@@ -68,4 +71,4 @@ ctest --test-dir build -R latency -V
 
 Lua、方案、辅助词典、日文表达与第三方声明源自 Finput Windows 仓库 2cf0e2c。保留原项目 LICENSE 与 resources/ 下的来源说明。已适配 Linux 路径、可选模型加载和 Lua 5.5 循环变量。默认中文使用本机雾凇拼音和 Finput IT 词条，日文用原项目维护词表与 basic_ja.tsv 生成 946 条测试数据。当前资源用于本机验证，分发前还需核对系统词库来源和许可。
 
-[完整资源构建与离线导入](docs/full-data.md) 覆盖原版词库、预测索引、日文整句词典及中日文模型。Linux 原生库已编译并通过小型词典和损坏文件回退测试。完整资源已通过四项加载检查和中日文整句输入测试，已完成[Windows 与 Linux 两套 Lua 的同环境对照](docs/windows-parity.md)。原版配置迁移、Windows 特殊手势、Qt 设置、主题和语音仍在计划中。
+[完整资源构建与离线导入](docs/full-data.md) 覆盖原版词库、预测索引、日文整句词典及中日文模型。Linux 原生库已编译并通过小型词典和损坏文件回退测试。完整资源已通过四项加载检查和中日文整句输入测试，已完成[Windows 与 Linux 两套 Lua 的同环境对照](docs/windows-parity.md)。Windows 原生组件的验证范围见 [Windows 构建说明](docs/windows.md)。

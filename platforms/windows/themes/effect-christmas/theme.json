@@ -1,0 +1,25 @@
+{
+  "apiVersion": 1,
+  "id": "effect-christmas",
+  "kind": "effect",
+  "version": "1.1.0",
+  "author": "Finput",
+  "order": 40,
+  "name": { "en": "Winter Snow", "zh": "圣诞特效", "ja": "クリスマスエフェクト" },
+  "description": {
+    "en": "Gentle winter snowfall, corner frost crystals, and a snow cap resting atop the card.",
+    "zh": "为当前主题叠加飘雪、顶部积雪与边角冰霜效果，任意主题均可开关。",
+    "ja": "現在のテーマに降雪・上部の積雪・四隅の霜エフェクトを重ねます。どのテーマでも切り替えられます。"
+  },
+  "swatch": { "light": ["#56B6E9"], "dark": ["#9AD8F8"] },
+  "icon": [
+    { "path": "M9,1 V17 M2,5 L16,13 M2,13 L16,5 M6.5,2.5 L9,5 11.5,2.5 M6.5,15.5 L9,13 11.5,15.5 M2,8 L5.5,7 5,3.5 M16,10 L12.5,11 13,14.5 M2,10 L5.5,11 5,14.5 M16,8 L12.5,7 13,3.5", "stroke": "#56B6E9", "strokeWidth": 1.4 }
+  ],
+  "schedule": { "from": "12-24", "to": "12-26" },
+  "overlay": {
+    "script": "overlay.lua",
+    "layers": ["foreground", "overhang", "ambient", "window"],
+    "overhangHeight": 10,
+    "fps": 30
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "apiVersion": 1,
+  "id": "effect-ginkgo",
+  "kind": "effect",
+  "version": "1.1.0",
+  "author": "Finput",
+  "order": 30,
+  "name": { "en": "Ginkgo Rain", "zh": "银杏雨", "ja": "銀杏しぐれ" },
+  "description": {
+    "en": "Golden ginkgo leaves drifting down, with a misty autumn moon in dark mode.",
+    "zh": "金黄的银杏叶随风飘落，深色主题下还有薄云掠过秋月。",
+    "ja": "黄金色のイチョウの葉が舞い落ちます。ダークテーマでは秋の月に薄雲が流れます。"
+  },
+  "swatch": { "light": ["#ECA51C"], "dark": ["#FFDB58"] },
+  "icon": [
+    { "path": "M9,12 Q5,9 1,8 Q2,2 8,2 L9,6 10,2 Q16,2 17,8 Q12,9 9,12", "fill": "#ECA51C" },
+    { "path": "M9,12 Q9,15 12,16", "stroke": "#D68C14", "strokeWidth": 1.4 },
+    { "path": "M4,6 L9,12 14,6", "stroke": "#FFF2AE", "strokeWidth": 1 }
+  ],
+  "overlay": {
+    "script": "overlay.lua",
+    "layers": ["ambient", "window"],
+    "fps": 30
+  }
+}

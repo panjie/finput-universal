@@ -34,12 +34,19 @@
 #include <QStandardPaths>
 #include <QStyleOption>
 #include <QTime>
+#include <QTemporaryDir>
 #include <QTimer>
 #include <QUrl>
 #include <QVBoxLayout>
 #include <algorithm>
 
 namespace finput {
+#ifdef _WIN32
+static QString windowsHelper() {
+  return QDir(QCoreApplication::applicationDirPath()).absoluteFilePath("../Finput.Settings.exe");
+}
+#endif
+
 namespace {
 
 void clearLayout(QLayout *layout) {
@@ -240,8 +247,14 @@ SettingsWindow::SettingsWindow(std::filesystem::path configPath,
   versionBtn = new QPushButton("v0.1.0", rail);
   versionBtn->setObjectName("VersionButton");
   versionBtn->setCursor(Qt::PointingHandCursor);
+#ifdef _WIN32
+  connect(versionBtn, &QPushButton::clicked, this, [] {
+    QProcess::startDetached(windowsHelper(), {"--native"});
+  });
+#else
   connect(versionBtn, &QPushButton::clicked, this,
           &SettingsWindow::showStatusDialog);
+#endif
   railLayout->addWidget(versionBtn);
 
   rootLayout->addWidget(rail);
@@ -524,12 +537,17 @@ void SettingsWindow::buildInputPage() {
     switchCombo->addItem("Ctrl+;", "Ctrl+;");
     switchCombo->addItem("Ctrl+J", "Ctrl+J");
     switchCombo->addItem("Alt+Shift", "Alt+Shift");
+#ifndef _WIN32
     switchCombo->addItem("None", "None");
+#endif
     connect(switchCombo, &QComboBox::currentIndexChanged, this, [this](int i) {
       if (loading || i < 0)
         return;
       settings.switchShortcut = switchCombo->itemData(i).toString().toStdString();
       settings.hotkey = settings.switchShortcut;
+#ifdef _WIN32
+      settings.customHotkey = settings.switchShortcut == "Ctrl+;" ? "Ctrl+;" : "";
+#endif
       saveNow();
     });
     retranslators.push_back([this, lbl](bool ja) {
@@ -552,8 +570,12 @@ void SettingsWindow::buildInputPage() {
     englishCombo = new QComboBox();
     englishCombo->setMinimumWidth(140);
     englishCombo->addItem("Shift", "Shift");
+#ifdef _WIN32
+    englishCombo->setEnabled(false);
+#else
     englishCombo->addItem("Ctrl+'", "Ctrl+'");
     englishCombo->addItem("None", "None");
+#endif
     connect(englishCombo, &QComboBox::currentIndexChanged, this,
             [this](int i) {
               if (loading || i < 0)
@@ -931,7 +953,7 @@ void SettingsWindow::buildAppearancePage() {
     std::error_code ec;
     std::filesystem::create_directories(dir, ec);
     QDesktopServices::openUrl(
-        QUrl::fromLocalFile(QString::fromStdString(dir.string())));
+        QUrl::fromLocalFile(QString::fromStdU16String(dir.u16string())));
   };
   connect(openDirBtn, &QPushButton::clicked, this, openThemesFolder);
   hdrRow->addWidget(plugHeading, 1);
@@ -1246,7 +1268,7 @@ void SettingsWindow::rebuildThemePluginsList() {
 
 void SettingsWindow::importThemeFromFile(const QString &filePath) {
   std::string installedId, err;
-  if (ui::installThemePackage(filePath.toStdString(), userThemesDir(path),
+  if (ui::installThemePackage(QFileInfo(filePath).filesystemFilePath(), userThemesDir(path),
                               &installedId, &err)) {
     applyTheme();
     if (const auto *tp =
@@ -1454,6 +1476,17 @@ void SettingsWindow::buildVoicePage() {
   QVBoxLayout *modelCard = nullptr;
   makePanelCard(vl, modelCard, 8, 17);
 
+#ifdef _WIN32
+  auto *models = new QPushButton();
+  models->setObjectName("HeaderActionButton");
+  retranslators.push_back([models](bool ja) {
+    models->setText(ja ? QStringLiteral("音声モデルの管理") : QStringLiteral("管理语音模型"));
+  });
+  connect(models, &QPushButton::clicked, this, [] {
+    QProcess::startDetached(windowsHelper(), {"--native", "Voice"});
+  });
+  modelCard->addWidget(models);
+#else
   auto addModelRow = [&](const QString &name, const QString &spec,
                          const QString &summary) {
     auto *row = new QHBoxLayout();
@@ -1489,6 +1522,7 @@ void SettingsWindow::buildVoicePage() {
   addModelRow("Qwen3-ASR", "高精度多语",
               "中 / 日 / 英 / 多方言 · 支持热词");
 
+#endif
   makeGroupHeading(vl, "VoiceTrigger", 18);
   QVBoxLayout *trigCard = nullptr;
   makePanelCard(vl, trigCard);
@@ -1693,7 +1727,7 @@ void SettingsWindow::buildImmersivePage() {
     connect(launchBtn, &QPushButton::clicked, this, [this]() {
       QProcess::startDetached(
           QCoreApplication::applicationFilePath(),
-          {"--immersive", "--config", QString::fromStdString(path.string())});
+          {"--immersive", "--config", QString::fromStdU16String(path.u16string())});
     });
     retranslators.push_back([launchBtn](bool ja) {
       launchBtn->setText(ja ? QStringLiteral("没入編集を開く")
@@ -1984,6 +2018,17 @@ void SettingsWindow::buildWordsPage() {
   wordImportStatus->setWordWrap(true);
   card->addWidget(wordImportStatus);
 
+#ifdef _WIN32
+  auto *manage = new QPushButton();
+  manage->setObjectName("HeaderActionButton");
+  retranslators.push_back([manage](bool ja) {
+    manage->setText(ja ? QStringLiteral("学習済みユーザー辞書") : QStringLiteral("管理已学习自造词"));
+  });
+  connect(manage, &QPushButton::clicked, this, [] {
+    QProcess::startDetached(windowsHelper(), {"--native", "Words"});
+  });
+  vl->addWidget(manage);
+#else
   // Learned / Assembled User Words Management Card
   auto *learnedHeading = new QLabel();
   learnedHeading->setObjectName("GroupHeading");
@@ -2074,6 +2119,7 @@ void SettingsWindow::buildWordsPage() {
         });
   }
 
+#endif
   retranslators.push_back([hint, importBtn, importHint](bool ja) {
     hint->setText(ui::trUi("WordHint", ja));
     importBtn->setText(ui::trUi("ImportWords", ja));
@@ -2450,9 +2496,35 @@ void SettingsWindow::closeEvent(QCloseEvent *event) {
   QMainWindow::closeEvent(event);
 }
 
+#ifdef _WIN32
+static bool saveWindowsProfile(const std::filesystem::path &path,
+                               const Settings &settings, std::string *error) {
+  const auto installed = std::filesystem::path(windowsHelper().toStdWString())
+                             .lexically_normal().parent_path() / "profile" / "finput_settings.json";
+  if (path.lexically_normal() != installed)
+    return saveSettings(path, settings, error);
+  QTemporaryDir temp;
+  if (!temp.isValid()) {
+    *error = temp.errorString().toStdString();
+    return false;
+  }
+  auto patch = temp.filePath("preferences.json");
+  if (!saveSettings(std::filesystem::path(patch.toStdWString()), settings, error))
+    return false;
+  if (QProcess::execute(windowsHelper(), {"--apply-qt", patch}) == 0)
+    return true;
+  *error = "Finput.Settings.exe could not apply the Windows profile";
+  return false;
+}
+#endif
+
 void SettingsWindow::saveNow() {
   std::string err;
+#ifdef _WIN32
+  if (saveWindowsProfile(path, settings, &err)) {
+#else
   if (saveSettings(path, settings, &err)) {
+#endif
     statusLabel->setText(
         QString("%1 · %2")
             .arg(ui::trUi("SavedLive", japanese),
@@ -2478,7 +2550,7 @@ void SettingsWindow::showStatusDialog() {
 
   auto *info = new QLabel(
       QString("配置文件：%1\n用户数据：%2")
-          .arg(QString::fromStdString(path.string()),
+          .arg(QString::fromStdU16String(path.u16string()),
                QDir::home().filePath(".local/share/finput/profile")),
       &dlg);
   info->setObjectName("RowHint");

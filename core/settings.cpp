@@ -6,7 +6,6 @@
 #include <fstream>
 #include <sstream>
 #include <string_view>
-#include <sys/stat.h>
 
 namespace finput {
 namespace fs = std::filesystem;
@@ -517,6 +516,10 @@ public:
                        s.hotkey == "CapsLock" || s.hotkey == "Alt+Shift" ||
                        s.hotkey == "None"))
       s.switchShortcut = s.hotkey;
+#ifdef _WIN32
+    if (s.customHotkey == "Ctrl+;")
+      s.switchShortcut = s.customHotkey;
+#endif
   }
 };
 
@@ -525,10 +528,16 @@ public:
 fs::path defaultSettingsPath() {
   if (auto overridePath = envStr("FINPUT_CONFIG"); !overridePath.empty())
     return fs::path(overridePath);
+#ifdef _WIN32
+  if (const auto *local = _wgetenv(L"LOCALAPPDATA"))
+    return fs::path(local) / "Finput/profile/finput_settings.json";
+  return fs::path("profile/finput_settings.json");
+#else
   auto xdg = envStr("XDG_CONFIG_HOME");
   if (xdg.empty())
     xdg = envStr("HOME") + "/.config";
   return fs::path(xdg) / "finput" / "finput_settings.json";
+#endif
 }
 
 fs::path userThemesDir(const fs::path &settingsPath) {
@@ -549,12 +558,15 @@ bool isValidThemeId(const std::string &id) {
 }
 
 uint64_t settingsFileStamp(const fs::path &path) {
-  struct stat st {};
-  if (stat(path.c_str(), &st) != 0)
+  std::error_code ec;
+  const auto time = fs::last_write_time(path, ec);
+  if (ec)
     return 0;
-  uint64_t ns = static_cast<uint64_t>(st.st_mtim.tv_sec) * 1000000000ULL +
-                static_cast<uint64_t>(st.st_mtim.tv_nsec);
-  uint64_t mix = ns ^ (static_cast<uint64_t>(st.st_size) * 0x9e3779b97f4a7c15ULL);
+  const auto size = fs::file_size(path, ec);
+  if (ec)
+    return 0;
+  uint64_t mix = static_cast<uint64_t>(time.time_since_epoch().count()) ^
+                 (size * 0x9e3779b97f4a7c15ULL);
   return mix == 0 ? 1 : mix;
 }
 

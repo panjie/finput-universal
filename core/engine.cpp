@@ -1,4 +1,4 @@
-#include "unicode.hpp"
+#include "composition.hpp"
 #include "engine.hpp"
 #include <algorithm>
 #include <iostream>
@@ -285,26 +285,9 @@ Engine::~Engine() {
   api->cleanup_all_sessions();
   api->finalize();
 }
-static std::string display(const char *value) {
-  std::string s = value ? value : "";
-  std::erase(s, '\x1e');
-  std::erase(s, '\x1f');
-  return s;
-}
-
 namespace {
 constexpr size_t kMaxStudioInputBytes = 240;
 constexpr std::string_view kModelWordPrefix = "finput_model_word/";
-
-bool rawModeActive(const char *raw) {
-  if (!raw)
-    return false;
-  const char *open = std::strrchr(raw, '\x1e');
-  if (!open)
-    return false;
-  const char *close = std::strrchr(raw, '\x1f');
-  return !close || open > close;
-}
 
 size_t utf8CodePoints(std::string_view s) {
   size_t count = 0;
@@ -340,105 +323,6 @@ int displayCursor(std::string_view text, int caret, int rimeBytes) {
   return static_cast<int>(i);
 }
 
-bool setPinyinCompletionEditing(RimeSessionId session, bool editing) {
-  char current[8]{};
-  const bool active =
-      api->get_property(session, "finput_zh_completion_editing", current,
-                        sizeof(current)) &&
-      std::strcmp(current, "1") == 0;
-  if (active == editing)
-    return false;
-  api->set_property(session, "finput_zh_completion_editing",
-                    editing ? "1" : "");
-  return true;
-}
-
-int updatePinyinStops(RimeSessionId session, std::vector<int> &pinyinStops,
-                      size_t &pinyinCursor, const char *raw,
-                      const std::string &preedit, bool editable) {
-  pinyinStops.clear();
-  if (!editable || !raw || !*raw || preedit.empty() ||
-      !RIME_API_AVAILABLE(api, set_caret_pos) ||
-      !RIME_API_AVAILABLE(api, get_caret_pos))
-    return -1;
-  size_t i = 0;
-  int utf16Pos = 0;
-  pinyinStops.push_back(0);
-  for (size_t j = 0; j < preedit.size();) {
-    unsigned char c = static_cast<unsigned char>(preedit[j]);
-    char ch = 0;
-    if (c < 0x80) {
-      ch = static_cast<char>(c);
-      ++j;
-      ++utf16Pos;
-    } else if (c == 0xc3 && j + 1 < preedit.size() &&
-               static_cast<unsigned char>(preedit[j + 1]) == 0xbc) {
-      // UTF-8 'ü' maps back to raw 'v' and occupies 1 UTF-16 code unit.
-      ch = 'v';
-      j += 2;
-      ++utf16Pos;
-    } else {
-      pinyinStops.clear();
-      return -1;
-    }
-    if (utf16Pos > 65535) {
-      pinyinStops.clear();
-      return -1;
-    }
-    if (ch == ' ' && raw[i] != '\'')
-      continue;
-    if (ch == ' ')
-      ch = '\'';
-    if ((ch != '\'' && (ch < 'a' || ch > 'z')) || raw[i] != ch) {
-      pinyinStops.clear();
-      return -1;
-    }
-    ++i;
-    pinyinStops.push_back(utf16Pos);
-  }
-  if (!i || raw[i] || api->get_caret_pos(session) != i) {
-    pinyinStops.clear();
-    return -1;
-  }
-  pinyinCursor = std::min(pinyinCursor, i);
-  return pinyinStops[pinyinCursor];
-}
-
-bool editPinyin(RimeSessionId session, std::vector<int> &pinyinStops,
-                size_t &pinyinCursor, uint32_t sym, uint32_t mask) {
-  if (pinyinStops.empty())
-    return false;
-  const size_t length = pinyinStops.size() - 1;
-  if (mask == 4 && (sym == 0xff51 || sym == 0xff53)) {
-    const bool wasAtEnd = pinyinCursor == length;
-    if (sym == 0xff51 && pinyinCursor)
-      --pinyinCursor;
-    if (sym == 0xff53 && pinyinCursor < length)
-      ++pinyinCursor;
-    if (wasAtEnd != (pinyinCursor == length))
-      setPinyinCompletionEditing(session, pinyinCursor < length);
-    return true;
-  }
-  if (pinyinCursor == length)
-    return false;
-  const bool back = sym == 0xff08 && (mask == 0 || mask == 4);
-  const bool del = sym == 0xffff && !mask;
-  const bool insert = !mask && ((sym >= 'a' && sym <= 'z') || sym == '\'');
-  if (!back && !del && !insert)
-    return false;
-  if (back && !pinyinCursor)
-    return true;
-  api->set_caret_pos(session, pinyinCursor);
-  api->process_key(session, static_cast<int>(sym), static_cast<int>(mask));
-  pinyinCursor = api->get_caret_pos(session);
-  const char *input = api->get_input(session);
-  const size_t newLength = input ? std::strlen(input) : 0;
-  if (newLength)
-    api->set_caret_pos(session, newLength);
-  if (pinyinCursor >= newLength)
-    setPinyinCompletionEditing(session, false);
-  return true;
-}
 } // namespace
 
 Result Engine::process(Request req) {
@@ -555,7 +439,7 @@ Result Engine::process(Request req) {
       const bool atEnd =
           session.pinyinCursor + 1 == session.pinyinStops.size();
       if (wasAtEnd != atEnd)
-        setPinyinCompletionEditing(id, !atEnd);
+        setPinyinCompletionEditing(api, id, !atEnd);
       result.handled = true;
     }
     break;
@@ -625,7 +509,7 @@ Result Engine::process(Request req) {
   }
   case Op::Key:
   case Op::GridKey: {
-    if (editPinyin(id, session.pinyinStops, session.pinyinCursor, req.key,
+    if (editPinyin(api, id, session.pinyinStops, session.pinyinCursor, req.key,
                    req.modifiers)) {
       result.handled = true;
       grid = req.op == Op::GridKey && req.modifiers == 4 && req.key != 0xff08;
@@ -633,7 +517,7 @@ Result Engine::process(Request req) {
     }
     const char *currentInput = api->get_input(id);
     if (!japanese && (!currentInput || !*currentInput))
-      setPinyinCompletionEditing(id, false);
+      setPinyinCompletionEditing(api, id, false);
     if (req.op == Op::GridKey) {
       cachedGridPageSize = candidateGridLayout(settings).size();
       api->set_property(id, "finput_grid_page",
@@ -662,7 +546,7 @@ Result Engine::process(Request req) {
   RIME_STRUCT(RimeCommit, commit);
   const bool hasCommit = api->get_commit(id, &commit);
   if (hasCommit) {
-    result.commit = display(commit.text);
+    result.commit = compositionText(commit.text);
     api->free_commit(&commit);
   }
   char pairBuf[64]{};
@@ -691,7 +575,7 @@ Result Engine::process(Request req) {
   const bool composing = raw && *raw;
   const bool hasRaw = raw && std::strchr(raw, '\x1e');
   const bool rawActive = hasRaw && rawModeActive(raw);
-  std::string preedit = hasContext ? display(ctx.composition.preedit) : "";
+  std::string preedit = hasContext ? compositionText(ctx.composition.preedit) : "";
   if (rawActive && preedit.empty()) {
     preedit = "\xC2\xB7"; // U+00B7 middle dot placeholder
     result.rawPlaceholder = true;
@@ -710,19 +594,19 @@ Result Engine::process(Request req) {
       api->set_property(id, "finput_raw_cursor", "");
     }
   }
-  int pinyinCaret = updatePinyinStops(id, session.pinyinStops,
+  int pinyinCaret = updatePinyinStops(api, id, session.pinyinStops,
                                       session.pinyinCursor, raw, preedit,
                                       editablePinyin);
   const bool midPinyinEdit =
       editablePinyin && !session.pinyinStops.empty() &&
       session.pinyinCursor + 1 < session.pinyinStops.size();
-  if (!midPinyinEdit && setPinyinCompletionEditing(id, false)) {
+  if (!midPinyinEdit && setPinyinCompletionEditing(api, id, false)) {
     if (hasContext)
       api->free_context(&ctx);
     RIME_STRUCT_CLEAR(ctx);
     hasContext = api->get_context(id, &ctx);
-    preedit = hasContext ? display(ctx.composition.preedit) : "";
-    pinyinCaret = updatePinyinStops(id, session.pinyinStops,
+    preedit = hasContext ? compositionText(ctx.composition.preedit) : "";
+    pinyinCaret = updatePinyinStops(api, id, session.pinyinStops,
                                     session.pinyinCursor, raw, preedit,
                                     editablePinyin);
   }
@@ -731,7 +615,7 @@ Result Engine::process(Request req) {
 
   bool numericMenu = false;
   auto appendCandidate = [&](const RimeCandidate &candidate) {
-    result.candidates.push_back(display(candidate.text));
+    result.candidates.push_back(compositionText(candidate.text));
     std::string_view comment = candidate.comment ? candidate.comment : "";
     const bool model = comment.starts_with(kModelWordPrefix);
     if (model)

@@ -1,0 +1,27 @@
+{
+  "apiVersion": 1,
+  "id": "Green",
+  "kind": "theme",
+  "version": "1.0.0",
+  "author": "Finput",
+  "order": 10,
+  "name": { "en": "Green", "zh": "竹青", "ja": "竹青" },
+  "description": { "en": "Default calm bamboo green palette", "zh": "默认竹青色板", "ja": "既定の竹青カラー" },
+  "chrome": { "cornerRadius": 14, "borderThickness": 2, "panelBorderThickness": 1 },
+  "palettes": {
+    "dark": {
+      "canvas": "#17231F", "ink": "#EAF1E9", "card": "#20322B", "soft": "#AEC2B4",
+      "accent": "#B8DCA4", "onAccent": "#173123", "line": "#374A3F", "tint": "#304D3C",
+      "stage": "#223B30", "gridDot": "#385443", "rail": "#10291E", "railOn": "#EDF5EB",
+      "railSoft": "#A2BEAA", "railActive": "#2E4937", "railMark": "#D6EDAE",
+      "candidateEdge": "#84A192", "mark": "#99BB9F"
+    },
+    "light": {
+      "canvas": "#F8F8F4", "ink": "#182D25", "card": "#FFFFFF", "soft": "#5B7066",
+      "accent": "#195F48", "onAccent": "#FFFFFF", "line": "#DFE6DE", "tint": "#E4EFE7",
+      "stage": "#EAF1E7", "gridDot": "#CEDBCD", "rail": "#18382D", "railOn": "#F0F6EE",
+      "railSoft": "#B1CABB", "railActive": "#305341", "railMark": "#D6EDAE",
+      "candidateEdge": "#7D9787", "mark": "#5B846C"
+    }
+  }
+}
