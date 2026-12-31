@@ -6,7 +6,10 @@ prefix="$HOME/.local/opt/finput"
 build="$PWD/build/desktop"
 service=omarchy-fcitx5.service
 files=(bin/finput-cli bin/finput-settings bin/finput-candidates lib/fcitx5/libfinput.so)
-data_files=(share/finput/lua/finput_words.lua share/applications/finput-settings.desktop share/mime/packages/finput-theme.xml)
+data_files=(
+  share/finput/lua/finput_{words,zh_lm,zh_correction,ja_lm,japanese,punctuation}.lua
+  share/applications/finput-settings.desktop share/mime/packages/finput-theme.xml
+)
 mode=${1:---install}
 case "$mode" in
   --stage|--install) ;;
@@ -16,7 +19,7 @@ esac
 if [[ $mode != --rollback ]]; then
   grep -Fxq "CMAKE_INSTALL_PREFIX:PATH=$prefix" "$build/CMakeCache.txt"
   cmake --build "$build" --parallel 4
-  ctest --test-dir "$build" -R '^(fcitx|settings|management|immersive-addon|popup|popup-addon)$' --output-on-failure
+  ctest --test-dir "$build" -R '^(fcitx|settings|management|immersive-addon|popup|popup-addon|sentences|ranking)$' --output-on-failure
   source_dir=$(mktemp -d "$build/candidate-update.XXXXXXXX")
   cmake --install "$build" --prefix "$source_dir" --component candidate-update
   for file in "${files[@]}"; do test -x "$source_dir/$file"; done

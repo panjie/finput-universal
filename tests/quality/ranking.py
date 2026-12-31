@@ -9,7 +9,7 @@ root = Path(__file__).resolve().parent
 runner, lib, suite = sys.argv[1:]
 sources = {
     'ranking': [('ranking-cases', None, 60), ('chinese-quality-curated', 'zh', 49),
-                ('japanese-blind-4d', 'ja', 20)],
+                ('chinese-blind-4d', 'zh', 19), ('japanese-blind-4d', 'ja', 30)],
     'blind': [('chinese-blind-4d', 'zh', 1000), ('japanese-blind-4d', 'ja', 1000)],
 }
 
@@ -33,7 +33,7 @@ for source, language, count in sources[suite]:
                 or not keys or not keys.isascii() or not all(expected.split('|'))
                 or (not language and bool(prefix) != bool(context))):
             raise ValueError(line)
-        if suite == 'ranking' and source == 'japanese-blind-4d' and (source, key) not in baseline:
+        if suite == 'ranking' and source.endswith('-blind-4d') and (source, key) not in baseline:
             continue
         cases[key] = [key, lang, category, prefix, context, keys, expected]
     if len(cases) != count:
@@ -59,7 +59,7 @@ for source, language, count in sources[suite]:
                 if before and (not ranks[key] or ranks[key] > before):
                     failures.append(f'{source}/{key} {mode}: {before} -> {rank}, '
                                     f'first={first!r}, expected={cases[key][-1]}')
-        report = 'japanese-regression' if suite == 'ranking' and language == 'ja' else source
+        report = source.replace('-blind-4d', '-regression') if suite == 'ranking' else source
         Path(f'{report}-{mode}.tsv').write_text(result.stdout, encoding='utf-8')
         for lang in sorted({row[1] for row in cases.values()}):
             values = [ranks[k] for k in cases if cases[k][1] == lang]

@@ -46,13 +46,13 @@ struct Result {
 };
 
 Result measure(RimeSessionId id, const std::vector<std::string> &accepted,
-               int limit, const std::string &prefix = {}) {
+               int limit) {
   Result result;
   RimeCandidateListIterator it{};
   if (!api->candidate_list_begin(id, &it))
     return result;
   for (int i = 1; i <= limit && api->candidate_list_next(&it); ++i) {
-    std::string text = prefix + it.candidate.text;
+    std::string text = it.candidate.text;
     if (i == 1)
       result.first = text;
     if (std::ranges::find(accepted, text) != accepted.end()) {
@@ -105,10 +105,8 @@ void replay(const std::vector<std::string> &row, bool rerank) {
   api->set_option(id, "finput_rerank", rerank);
   Result result;
   if (type(id, row[5])) {
-    std::string prefix;
-    if (kind == "prefixed-punct")
-      prefix = row[5][0] == '[' ? "「" : "（";
-    result = measure(id, split(row[6], '|'), 30, prefix);
+    // Continuous punctuation candidates already include their opening mark.
+    result = measure(id, split(row[6], '|'), 30);
   }
   std::cout << row[0] << '\t' << result.rank << '\t' << result.first << '\n';
 }
@@ -132,6 +130,9 @@ void checkSentences() {
     }
     return words;
   };
+  auto quoted = list("[kishanokishagakishadekishashita]");
+  if (quoted.empty() || quoted.front() != "「貴社の記者が汽車で帰社した」")
+    throw std::runtime_error("Closing bracket lost Japanese clause ranking");
   auto apology = list("henjigaokureteshimattemoushiwakegozaimasen");
   if (apology.empty() ||
       apology.front() != "返事が遅れてしまって申し訳ございません")
@@ -150,6 +151,30 @@ void checkSentences() {
   if (ack.empty() || ack.front() != "承知いたしました" ||
       std::ranges::find(ack, "承知致しました") == ack.end())
     throw std::runtime_error("Missing Japanese acknowledgment spelling");
+}
+
+// A correction should be reversible and must respect both option switches.
+void checkCorrections() {
+  for (bool enabled : {false, true}) {
+    Session session;
+    auto id = session.id;
+    if (!id || !api->select_schema(id, "finput_zh"))
+      throw std::runtime_error("Chinese schema unavailable");
+    api->set_option(id, "finput_learning", false);
+    api->set_option(id, "finput_rerank", true);
+    api->set_option(id, "finput_zh_correction", enabled);
+    if (!type(id, "shuruaf"))
+      throw std::runtime_error("Unexpected commit while typing typo");
+    auto original = measure(id, {"输入啊分"}, 5);
+    if (original.rank != (enabled ? 2 : 1) ||
+        (enabled && original.first != "输入法"))
+      throw std::runtime_error("Correction displaced or lost original");
+    if (!api->select_candidate(id, 0))
+      throw std::runtime_error("Cannot select correction");
+    api->commit_composition(id);
+    if (commit(id) != original.first)
+      throw std::runtime_error("Incorrect typo commit");
+  }
 }
 
 // Accept 東京, then remove the pending と without losing the confirmed piece.
@@ -192,6 +217,7 @@ int main(int argc, char **argv) try {
   finput::Engine engine(data, std::getenv("FINPUT_PROFILE"));
   if (std::string_view(argv[2]) == "sentences") {
     checkSentences();
+    checkCorrections();
     return 0;
   }
   if (std::string_view(argv[2]) == "segmentation") {

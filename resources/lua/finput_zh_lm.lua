@@ -33,7 +33,7 @@ local beam_ctx_opts = {
 }
 local mixed_beam_opts = {
   beam_width = 4,
-  -- One winner plus up to three displayed alternatives.
+  -- One winner plus up to three alternatives.
   top_k = 4,
   dict_weight = 0.08,
   word_penalty = 0.35,
@@ -156,7 +156,7 @@ local function query_span_abbrev(env, units, a, b)
   local key = "a:" .. (env.simplified and "s:" or "t:") .. span_len .. ":" .. code
   local cached = env.probes[key]
   if cached then return cached end
-  local limit = 8
+  local limit = span_len == 2 and 24 or 8
   local entries, seen = {}, {}
   local base = ensure_abbrev_base(env)
   if base then
@@ -263,7 +263,8 @@ local function build_lattice(env, input, first, simplified, allow_phrase, allow_
   local wide_singles = has_context or m >= 5
 
   -- An internal initial can be expanded via multi-char dictionary words.
-  -- Never guess a standalone single-char reading or complete an unfinished tail.
+  -- Only expand a trailing pair of initials when the stock parse already
+  -- groups them into a two-character dictionary word after a longer prefix.
   -- Reject dense bursts of initials inside a single word (>2 initials in one
   -- Stage-1 word or >50% of all syllables), which are usually missing-vowel
   -- typos meant for finput_zh_correction.
@@ -271,7 +272,9 @@ local function build_lattice(env, input, first, simplified, allow_phrase, allow_
   local abbrev_count = 0
   for i, unit in ipairs(units) do
     if #query_span(env, units, i, i, wide_singles) == 0 then
-      if not allow_mixed or not sentence or i == m then return nil end
+      if not allow_mixed or not sentence then return nil end
+      if i == m and not (m >= 5 and abbrev and abbrev[m - 1] and
+          #unit.label == 1 and #units[m - 1].label == 1) then return nil end
       reading = reading or env.reader:decode(sentence.entry.code)
       if #reading ~= m or reading[i]:sub(1, #unit.label) ~= unit.label then return nil end
       abbrev = abbrev or {}
@@ -308,6 +311,7 @@ local function build_lattice(env, input, first, simplified, allow_phrase, allow_
         end
       end
       if word_abbrev > 2 then return nil end
+      if abbrev and abbrev[m] and finish == m and wlen ~= 2 then return nil end
       local has_abbrev = word_abbrev > 0
       local entries
       if has_abbrev then
@@ -382,7 +386,7 @@ local function build_lattice(env, input, first, simplified, allow_phrase, allow_
         local anchored = span_len == 3 and initials == 2
         if span_len >= 2 and (on_first or pair or anchored) then
           local entries = query_span_abbrev(env, units, s, f)
-          local cap = on_first and (initials == 2 and 8 or 5) or 3
+          local cap = on_first and (initials == 2 and 24 or 8) or 3
           for i = 1, math.min(#entries, cap) do
             local e = entries[i]
             local first_flag = on_first and i <= 4
@@ -578,7 +582,7 @@ local function build_alt_lattice(env, labels, simplified, has_context)
       if initials > 0 then
         if span_len >= 2 and initials <= 2 and (span_len <= 3 or initials == 2) then
           local entries = query_span_abbrev(env, units, s, f)
-          local cap = initials == 2 and 8 or 5
+          local cap = initials == 2 and 24 or 8
           for i = 1, math.min(#entries, cap) do
             local e = entries[i]
             edges[#edges + 1] = {s, f, e.text, e.norm, e.logq, false}
@@ -864,6 +868,7 @@ function filter.func(stream, env)
 
   local function flush()
     flushed = true
+    local alternatives
     local first = pool[1]
     local first_genuine = first and first:get_genuine()
     local first_kind = first and (first_genuine and first_genuine.type or first.type)
@@ -929,6 +934,17 @@ function filter.func(stream, env)
             active_opts = mixed_beam_opts
           end
           decoded = decode and decode(ctx_str, m, edges, active_opts)
+          -- Retain close complete paths before second-stage scoring narrows
+          -- the shortlist. These are selectable alternatives only.
+          if is_sentence and decoded and decoded[1] and m >= 4 and not has_protected then
+            alternatives = {}
+            for _, item in ipairs(decoded) do
+              if (decoded[1].combined - item.combined) * m > 4.5 then break end
+              if item.words <= first_info.words + 1 then
+                alternatives[#alternatives + 1] = item.text
+              end
+            end
+          end
           if first_info.abbreviated then
             -- Preserve the entire stock list and its order for mixed input.
             handled_beam = true
@@ -1121,7 +1137,10 @@ function filter.func(stream, env)
                 end
               end
             end
-            if suppress then added = nbest_display_limit end
+            if suppress then
+              added = nbest_display_limit
+              alternatives = nil
+            end
             pool = {}
             for _, item in ipairs(ranked) do
               local generated = item.idx > original_count
@@ -1301,6 +1320,21 @@ function filter.func(stream, env)
     end
     for _, c in ipairs(protected) do yield(c) end
     for _, c in ipairs(pool) do yield(c) end
+    if alternatives then
+      local visible = {}
+      for _, c in ipairs(pool) do visible[c.text] = true end
+      local added = 0
+      for _, text in ipairs(alternatives) do
+        if not visible[text] then
+          local cand = Candidate("sentence", seg_start, seg_end, text, "")
+          cand.preedit = first.preedit
+          yield(cand)
+          visible[text] = true
+          added = added + 1
+          if added == 3 then break end
+        end
+      end
+    end
     for _, c in ipairs(overflow) do yield(c) end
   end
 

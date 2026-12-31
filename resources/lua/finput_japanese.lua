@@ -718,12 +718,12 @@ local function candidates(input, seg, env, emit, baseline, sealed)
   end
 end
 
-local function clause_forms(raw, env, sealed)
+local function clause_forms(raw, env, sealed, after_opening)
   local ja_mixed = get_ja_mixed(env)
   local ctx = env.engine.context
   local stream = coroutine.wrap(function()
-    local function collect(text, _, _, reading_text, _, pending)
-      coroutine.yield(text, (not sealed and pending) or reading_text)
+    local function collect(text, kind, _, reading_text, comment, pending)
+      coroutine.yield(text, (not sealed and pending) or reading_text, kind, comment)
     end
     if raw:find("[A-Z]") then
       if not ja_mixed.mixed_alphabet_candidates(raw, env, collect, false) then
@@ -747,15 +747,25 @@ local function clause_forms(raw, env, sealed)
     end
   end)
   local forms, seen, kana = {}, {}, nil
-  for _ = 1, 8 do
-    local text, reading_text = stream()
+  local head = after_opening and ctx:get_option("finput_rerank") and not ctx:get_option("ascii_mode") and
+      raw:match("^[a-z'_-]+$") and {}
+  for _ = 1, head and 24 or 8 do
+    local text, reading_text, kind, comment = stream()
     if not text then break end
     if not seen[text] then
       seen[text] = true
       forms[#forms + 1] = text
       kana = kana or reading_text
-      if #forms == 4 then break end
+      if head then
+        head[#head + 1] = Candidate(kind or "literal", 0, #raw, text, comment or "")
+        if #head == 12 then break end
+      elseif #forms == 4 then break end
     end
+  end
+  if head and #head > 0 then
+    require("finput_ja_lm").rank_clause(head, raw, env, sealed)
+    forms = {}
+    for i = 1, math.min(4, #head) do forms[i] = head[i].text end
   end
   return #forms > 0 and forms or {raw}, kana or raw
 end

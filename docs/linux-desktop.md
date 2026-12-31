@@ -81,7 +81,7 @@ systemctl --user start omarchy-fcitx5.service
 
 ## Finput 独立候选窗
 
-在本机已有的 `~/.local/opt/finput` 安装上，从项目根目录运行 `./scripts/update-candidates.sh`。脚本使用 `build/desktop`，编译、运行相关测试并暂存 4 个二进制文件、词库管理脚本 `finput_words.lua` 和桌面注册文件，再备份旧版，停止并恢复 `omarchy-fcitx5.service`。不更改个人配置、学习库、词库或其他输入法。仅试装可用 `--stage`，回退使用 `./scripts/update-candidates.sh --rollback <脚本打印的备份目录>`。打开中的设置窗口需要关闭再打开。
+在本机已有的 `~/.local/opt/finput` 安装上，从项目根目录运行 `./scripts/update-candidates.sh`。脚本使用 `build/desktop`，编译、运行相关测试并暂存 4 个二进制文件、6 个 Lua 脚本（词库管理、中日文排序、拼音纠错、日文转换和标点处理）和桌面注册文件，再备份旧版，停止并恢复 `omarchy-fcitx5.service`。不更改个人配置、学习库、词库或其他输入法。仅试装可用 `--stage`，回退使用 `./scripts/update-candidates.sh --rollback <脚本打印的备份目录>`。打开中的设置窗口需要关闭再打开。
 
 - Qt 6 Widgets 编译独立进程 `finput-candidates`，Wayland 使用 LayerShellQt。候选卡与设置预览共用 `settings/CandidateCard.cpp`，预览的点阵背景及示例输入句子不属于弹窗。最多 3 行或 3 列，每行或每列最多 9 个。实际数量取决于当前页可用候选。
 - 当前配置为横排、每行 7 个、2 行时，输入 `shi` 可验证第 8 项换行、点击第 14 项、滚轮或 Page Down 翻页、Esc 隐藏。数字键沿用 Rime 原有逻辑，10 及以上可点击或用方向键移动高亮后确认。日文遵循原有转换逻辑。

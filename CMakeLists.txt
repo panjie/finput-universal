@@ -58,7 +58,12 @@ add_dependencies(finput-cli finput-data)
 add_dependencies(finput finput-cli)
 install(TARGETS finput LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}/fcitx5 COMPONENT candidate-update)
 install(TARGETS finput-cli RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT candidate-update)
-install(FILES resources/lua/finput_words.lua DESTINATION ${CMAKE_INSTALL_DATADIR}/finput/lua COMPONENT candidate-update)
+install(FILES
+  resources/lua/finput_words.lua
+  resources/lua/finput_zh_lm.lua resources/lua/finput_zh_correction.lua
+  resources/lua/finput_ja_lm.lua resources/lua/finput_japanese.lua
+  resources/lua/finput_punctuation.lua
+  DESTINATION ${CMAKE_INSTALL_DATADIR}/finput/lua COMPONENT candidate-update)
 file(CREATE_LINK finput-cli "${CMAKE_BINARY_DIR}/finput-engine" SYMBOLIC)
 install(FILES "${CMAKE_BINARY_DIR}/finput-engine" DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY ${CMAKE_BINARY_DIR}/data/ DESTINATION ${CMAKE_INSTALL_DATADIR}/finput

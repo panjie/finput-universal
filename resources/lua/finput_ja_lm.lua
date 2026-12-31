@@ -325,4 +325,22 @@ function filter.func(stream, env)
   for candidate in stream:iter() do yield(candidate) end
 end
 
-return {filter=filter}
+-- Continuous punctuation is one outer candidate. Score the inner reading
+-- before combining it with marks, using the same model and context as plain kana.
+local function rank_clause(head, raw, env, sealed)
+  local native = get_model()
+  if not native or not native.ready() then return end
+  local kana = japanese.reading(raw)
+  if #kana > 3 * 64 or kana:find("[ -~]") then return end
+  local ctx = env.engine.context
+  local recent = active_sentence_context(context.get(env.committed, ctx))
+  local right = not sealed and context.following(ctx, true) or ""
+  local custom
+  local function configured(text)
+    custom = custom or words.configured_words(env.engine.schema, raw)
+    return custom[text] == true
+  end
+  rerank(head, native, 0, #raw, kana, recent, right, configured, "", env, raw)
+end
+
+return {filter=filter, rank_clause=rank_clause}

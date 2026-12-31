@@ -63,10 +63,13 @@ function M.forms(input, env, clause_forms, quote_counts)
     if first then
       local raw = input:sub(first, last)
       local sealed = last < #input
-      local cache_key = (sealed and "1:" or "0:") .. raw
-      local cached = previous[cache_key]
+      -- A quoted first clause sees the document context. Do not share its
+      -- cached conversion with the same reading later in this passage.
+      local after_opening = env.japanese and first == 2 and opening[input:sub(1, 1)]
+      local cache_key = (after_opening and "open:" or sealed and "1:" or "0:") .. raw
+      local cached = sealed and previous[cache_key]
       if cached then forms, label = cached.forms, cached.label
-      else forms, label = clause_forms(raw, env, sealed) end
+      else forms, label = clause_forms(raw, env, sealed, after_opening) end
       -- Reuse the preceding translation's sealed clauses while typing the tail.
       if sealed then clauses[cache_key] = {forms=forms, label=label} end
       start = last + 1
