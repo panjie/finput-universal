@@ -1,0 +1,127 @@
+# Maintainer: Pan Jie <panjie@gmail.com>
+pkgname=fcitx5-finput-git
+pkgver=0.1.0.r15.g3016704
+pkgrel=1
+pkgdesc="Finput Chinese and Japanese input method for Fcitx5 with local language models"
+arch=('x86_64')
+url="https://github.com/panjie/finput-universal"
+license=('Apache-2.0' 'LicenseRef-Finput-Resources')
+depends=(
+  'fcitx5'
+  'librime'
+  'lua'
+  'opencc'
+  'qt6-base'
+  'layer-shell-qt'
+  'libzip'
+  'wayland'
+  'glibc'
+  'gcc-libs'
+)
+makedepends=(
+  'git'
+  'cmake'
+  'ninja'
+  'python'
+  'pkgconf'
+  'dotnet-sdk'
+  'rime-prelude'
+  'rime-luna-pinyin'
+)
+provides=('fcitx5-finput')
+conflicts=('fcitx5-finput')
+install=fcitx5-finput.install
+options=('!debug' '!lto')
+
+_wanxiang_ver='18.2.4'
+_mozc_rev='5e1d00b088100cc26b9538df061193c7b4bb9859'
+_kanjidic_ver='3.6.2+20261221203755'
+_countries_rev='b308798e6a52c231b192eec2fcefeb886a7e16bc'
+_cedict_ver='1.0+20261007032622'
+
+source=(
+  "finput-universal::git+${url}.git"
+  "finput-rime-wanxiang-base-${_wanxiang_ver}.zip::https://github.com/amzxyz/rime-wanxiang/releases/download/v${_wanxiang_ver}/rime-wanxiang-base.zip"
+  "finput-mozc-${_mozc_rev}.tar.gz::https://codeload.github.com/google/mozc/tar.gz/${_mozc_rev}"
+  "finput-kanjidic2-${_kanjidic_ver}.json.zip::https://github.com/scriptin/jmdict-simplified/releases/download/${_kanjidic_ver/+/%2B}/kanjidic2-en-${_kanjidic_ver/+/%2B}.json.zip"
+  "finput-mozc-symbol-${_mozc_rev}.tsv::https://raw.githubusercontent.com/google/mozc/${_mozc_rev}/src/data/symbol/symbol.tsv"
+  "finput-countries-${_countries_rev}.json::https://raw.githubusercontent.com/mledoze/countries/${_countries_rev}/countries.json"
+  "finput-cedict-${_cedict_ver}.gz::https://github.com/oxalis-ink/cc-cedict/releases/download/${_cedict_ver/+/%2B}/cedict_1_0_ts_utf-8_mdbg.txt.gz"
+  "finput-zh-v1.safetensors::https://github.com/metasequoiaime/chinese-ime-lm/releases/download/rerank-v2-safetensors/rerank-6x256.safetensors"
+  "finput-zh-rerank-v1.safetensors::https://github.com/metasequoiaime/chinese-ime-lm/releases/download/rerank-v2-safetensors/rerank-8x448.safetensors"
+  "finput-ja-s9.bin::https://github.com/shuntilettuce/Japanese-IME-for-HarmonyOS-next/releases/download/shuntelligence-open-v1/shuntelligence-open-S9.bin"
+)
+noextract=(
+  "finput-rime-wanxiang-base-${_wanxiang_ver}.zip"
+  "finput-mozc-${_mozc_rev}.tar.gz"
+  "finput-kanjidic2-${_kanjidic_ver}.json.zip"
+  "finput-mozc-symbol-${_mozc_rev}.tsv"
+  "finput-countries-${_countries_rev}.json"
+  "finput-cedict-${_cedict_ver}.gz"
+  "finput-zh-v1.safetensors"
+  "finput-zh-rerank-v1.safetensors"
+  "finput-ja-s9.bin"
+)
+sha256sums=(
+  'SKIP'
+  'a62c2c580d343c679a0871c841fe7febae2caa612cdebe8efb553afe0dd0058d'
+  '0c43ccba8e2ee4cc328f3625af7196634c099b11ced85105a3993211188e12d7'
+  '5017ea93c0f911ad5b7b4b143d3415973aad5b87eb3af09700a78d43197e2c9c'
+  'bc68b032a195f203dccba6f95667424199ba9b185fee2be64eeaa959253c097a'
+  '58b5c76bfe021f534144a50b6df800f153182d83e0db053d846208afc8b0ff62'
+  '00e6c188df0056c42c0448386d0b4f532aa805d9fdd87aef139f72b421ace2f4'
+  '6582643f0aa6f28d07717d752b20adf09f92ae240c6813bc48e35c016df64dfe'
+  '94f76e88f8a3fca46c8b1e704f189ce32fedd24d1ea281508733ee3cab986b84'
+  '38bb28a57010e73b3f45db02c40fe0527c091139f89f083d01c78f19d5999dca'
+)
+
+pkgver() {
+  cd "$srcdir/finput-universal"
+  local ver
+  ver=$(sed -n 's/^project(finput VERSION \([^ ]*\).*/\1/p' CMakeLists.txt)
+  printf '%s.r%s.g%s' "${ver:-0.1.0}" "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+}
+
+prepare() {
+  mkdir -p "$srcdir/downloads"
+  ln -sf "$srcdir/finput-rime-wanxiang-base-${_wanxiang_ver}.zip" "$srcdir/downloads/rime-wanxiang-base.zip"
+  ln -sf "$srcdir/finput-mozc-${_mozc_rev}.tar.gz" "$srcdir/downloads/mozc.tar.gz"
+  ln -sf "$srcdir/finput-kanjidic2-${_kanjidic_ver}.json.zip" "$srcdir/downloads/kanjidic2.json.zip"
+  ln -sf "$srcdir/finput-mozc-symbol-${_mozc_rev}.tsv" "$srcdir/downloads/mozc-symbol.tsv"
+  ln -sf "$srcdir/finput-countries-${_countries_rev}.json" "$srcdir/downloads/countries.json"
+  ln -sf "$srcdir/finput-cedict-${_cedict_ver}.gz" "$srcdir/downloads/cedict.gz"
+  ln -sf "$srcdir/finput-zh-v1.safetensors" "$srcdir/downloads/finput-zh-v1.safetensors"
+  ln -sf "$srcdir/finput-zh-rerank-v1.safetensors" "$srcdir/downloads/finput-zh-rerank-v1.safetensors"
+  ln -sf "$srcdir/finput-ja-s9.bin" "$srcdir/downloads/finput-ja-s9.bin"
+}
+
+build() {
+  mkdir -p "$srcdir/dotnet-home"
+  HOME="$srcdir/dotnet-home" \
+    DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+    DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 \
+    DOTNET_NOLOGO=1 \
+    python "$srcdir/finput-universal/tools/full.py" \
+      --cache "$srcdir/downloads" \
+      --out "$srcdir/full-input"
+
+  cmake -S "$srcdir/finput-universal" -B "$srcdir/build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_LIBDIR=lib \
+    -DFINPUT_FULL_DATA="$srcdir/full-input" \
+    -DBUILD_TESTING=ON
+  cmake --build "$srcdir/build"
+}
+
+check() {
+  QT_QPA_PLATFORM=offscreen ctest --test-dir "$srcdir/build" --parallel 3 --output-on-failure
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install "$srcdir/build"
+  ln -s finput "$pkgdir/usr/share/licenses/$pkgname"
+  for file in bin/finput-{cli,engine,settings,candidates} lib/fcitx5/libfinput.so lib/finput/libfinput-model.so; do
+    test -x "$pkgdir/usr/$file" || return 1
+  done
+}

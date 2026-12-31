@@ -1,0 +1,13 @@
+post_install() {
+  cat <<'EOF'
+==> Restart Fcitx5, then add "Finput", "Finput (Japanese)", and "Finput (English)"
+    to your Fcitx5 input method group (uncheck "Only Show Current Language").
+==> Run "finput-settings" to configure themes, shortcuts, and custom words.
+EOF
+}
+
+post_upgrade() {
+  cat <<'EOF'
+==> Restart Fcitx5 to load the updated Finput addon and engine.
+EOF
+}

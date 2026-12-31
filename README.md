@@ -5,10 +5,9 @@
 
 Finput Universal 是中日英输入法。Linux 使用 Fcitx5，Windows x64 使用 TSF。两端共用拼音编辑、Lua、方案、中日文模型和 Qt 设置界面。
 
-- [Windows x64 构建、打包与验证](docs/windows.md)
+- [Windows 构建、打包与验证](docs/windows.md)
 - [Linux 安装与桌面验证](docs/linux-desktop.md)
-
-[Arch Linux 本地打包、升级与卸载](docs/arch-package.md)
+- [Arch Linux 本地打包与 AUR 发布（`fcitx5-finput-git`）](docs/arch-package.md)
 
 ## Linux 本地构建与试用
 

@@ -3,8 +3,10 @@
 set -euo pipefail
 archive=$(realpath "${1:?pass the local fcitx5-finput package}")
 previous=$(realpath "${2:-$archive}")
+pkgname=$(pacman -Qp "$archive" | cut -d' ' -f1)
 for file in "$archive" "$previous"; do
-  [[ -f "$file" && $(pacman -Qp "$file" | cut -d' ' -f1) == fcitx5-finput ]]
+  name=$(pacman -Qp "$file" | cut -d' ' -f1)
+  [[ -f "$file" && ( "$name" == fcitx5-finput || "$name" == fcitx5-finput-git ) ]]
 done
 root=$(mktemp -d)
 trap 'rm -rf -- "$root"' EXIT
@@ -46,7 +48,7 @@ KEYS
 grep -Fx '1. 核查' "$root/second"
 grep -Fx '1. 機械' "$root/second"
 cp -a "$FINPUT_PROFILE" "$root/saved-profile"
-transaction -R fcitx5-finput
+transaction -R "$pkgname"
 cmp "$FINPUT_CONFIG" "$root/saved.json"
 diff -qr "$FINPUT_PROFILE" "$root/saved-profile"
 [[ ! -e "$root/usr/bin/finput-cli" && ! -e "$FINPUT_DATA" ]]
