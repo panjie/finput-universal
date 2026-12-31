@@ -17,6 +17,10 @@ cmake --build build/desktop --target quality-validation
 - `segmentation` 经 Engine 输入 `toukyouto`，按 Tab 分段、Ctrl+1 确认「東京」、Ctrl+左移、Delete 删除「と」，检查回车只提交「東京」。
 - `quality-corpora` 在精简构建中也可用。它检查语料分组和数量，并用模拟结果验证三种报告模式，不调用引擎评测盲测集。
 
+## 当前纠错标准
+
+已恢复 Windows 原版纠错候选顺序，详见[一致性审计](windows-parity.md)。下方优化前后对照记录当时的实验结果，涉及纠错抢占首选的数据已不代表当前版本。现增加错拼目标前五命中统计，`sentences` 还检查正常候选顺序、简繁体、纠错标记和提交文本。
+
 ## 开发、验证与盲测
 
 | 用途 | CMake 目标 | 样本数 | 使用时机 |

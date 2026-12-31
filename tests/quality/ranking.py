@@ -78,6 +78,12 @@ for source, language, count in sources[suite]:
                           if row[1] == lang and category in ('all', row[2])]
                 print(report, lang, mode, category, 'top1', values.count(1), 'top30',
                       len(values)-values.count(0), 'of', len(values), flush=True)
+            if lang == 'zh':
+                typos = [ranks[k] for k, row in cases.items()
+                         if row[1] == lang and row[2] in ('typo', 'swap', 'omission')]
+                if typos:
+                    print(report, lang, mode, 'typo target top5',
+                          sum(1 <= r <= 5 for r in typos), 'of', len(typos), flush=True)
 
 if failures:
     raise SystemExit('Rank regressions (0 = missing from top 30):\n' + '\n'.join(failures))

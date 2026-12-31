@@ -133,12 +133,7 @@ local function score_and_pick(env, ctx, head, texts, rows, lm, margin)
   if best then
     local candidate = Candidate(words.correction, 0, #ctx.input, best.text, words.correction .. ":" .. best.code)
     candidate.preedit = head.preedit
-    -- Require a clear per-character lead after edit cost. Only raw edits
-    -- carry a kind: syllable completions may simply be unfinished typing.
-    local gain = threshold - scores[1]
-    local promote = (best.kind == "swap" and gain >= 1.25) or
-        (best.kind == "insert" and gain >= 2.0)
-    return mark_model(candidate), promote
+    return mark_model(candidate)
   end
 end
 
@@ -253,7 +248,7 @@ local function corrected_raw(env, ctx, input, head, seen, lm, partial_cover, ext
           if not seen[text] and not scored[normalized] and words.native_visible(schema, code, text) then
             scored[normalized] = true
             texts[#texts + 1] = normalized
-            rows[#texts] = {text=text, code=code, cost=edit.cost, kind=edit.kind}
+            rows[#texts] = {text=text, code=code, cost=edit.cost}
             if #texts == 7 then break end
           end
         end
@@ -276,7 +271,7 @@ local function corrected_raw(env, ctx, input, head, seen, lm, partial_cover, ext
     if best then
       local candidate = Candidate(words.correction, 0, #ctx.input, best.text, words.correction .. ":" .. best.code)
       candidate.preedit = head.preedit
-      return mark_model(candidate), best.kind == "swap" and #input >= 8
+      return mark_model(candidate)
     end
     return
   end
@@ -518,7 +513,7 @@ local function corrected_sentence(env, ctx, input, head, seen, lm, focus_pos, pa
             if not seen[text] and not scored[normalized] and words.native_visible(schema, code, text) then
               scored[normalized] = true
               texts[#texts + 1] = normalized
-              rows[#texts] = {text = text, code = code, cost = edit.cost, kind = edit.kind}
+              rows[#texts] = {text = text, code = code, cost = edit.cost}
             end
           end
         end
@@ -540,7 +535,7 @@ local function corrected_sentence(env, ctx, input, head, seen, lm, focus_pos, pa
     if best then
       local candidate = Candidate(words.correction, 0, #ctx.input, best.text, words.correction .. ":" .. best.code)
       candidate.preedit = head.preedit
-      return mark_model(candidate), best.kind == "swap" and #input >= 8
+      return mark_model(candidate)
     end
     return
   end
@@ -655,42 +650,26 @@ function filter.func(stream, env)
   local mode, units, synthetic, lm, suggestion
   local function flush()
     local keep = mode == "partial" and math.min(1, page - 1, #head) or math.min(2, page - 1, #head)
-    local promote
+    for i = 1, keep do yield(head[i]) end
     local extra = synthetic and 1.2 or 0
     if #input >= 5 or mode == "partial" then
       if mode == "full" then
         local margin = (#units == 2 and 0.9 or 0.4) + extra
-        suggestion, promote = corrected(env, ctx, units, head[1], seen, lm, margin)
+        suggestion = corrected(env, ctx, units, head[1], seen, lm, margin)
         if not suggestion and #units <= 4 then
-          suggestion, promote = corrected_raw(env, ctx, input, head[1], seen, lm, false, extra)
+          suggestion = corrected_raw(env, ctx, input, head[1], seen, lm, false, extra)
         end
       elseif mode == "abbrev_word" then
-        suggestion, promote = corrected_raw(env, ctx, input, head[1], seen, lm, false, extra - 0.3, units)
+        suggestion = corrected_raw(env, ctx, input, head[1], seen, lm, false, extra - 0.3, units)
       elseif mode == "abbrev" then
         local raw_extra = extra - (type(units) == "number" and 0.3 or 0)
-        suggestion, promote = corrected_raw(env, ctx, input, head[1], seen, lm, false, raw_extra)
-        if not suggestion and type(units) == "number" then
-          suggestion, promote = corrected_sentence(env, ctx, input, head[1], seen, lm, units, false)
-        end
+        suggestion = corrected_raw(env, ctx, input, head[1], seen, lm, false, raw_extra) or
+            (type(units) == "number" and corrected_sentence(env, ctx, input, head[1], seen, lm, units, false))
       elseif mode == "partial" then
-        suggestion, promote = corrected_raw(env, ctx, input, head[1], seen, lm, true)
-        if not suggestion then
-          suggestion, promote = corrected_sentence(env, ctx, input, head[1], seen, lm, head[1]._end, true)
-        end
+        suggestion = corrected_raw(env, ctx, input, head[1], seen, lm, true) or
+            corrected_sentence(env, ctx, input, head[1], seen, lm, head[1]._end, true)
       end
     end
-    -- A high-confidence repair may lead, but the original stays selectable.
-    -- Do not replace explicit boundaries, learned words or custom entries.
-    local unfinished = mode == "partial" and is_pinyin_prefix(input:sub(head[1]._end + 1))
-    if promote and ctx:get_option("finput_rerank") and not unfinished and
-        (not synthetic or mode == "full") and not input:find("'") and
-        words.strip_model_mark(head[1].comment) == "" then
-      local kind = (head[1]:get_genuine() or head[1]).type
-      if kind == "sentence" or (mode == "partial" and kind == "phrase") then
-        keep = 0
-      end
-    end
-    for i = 1, keep do yield(head[i]) end
     if suggestion then yield(suggestion) end
     for i = keep + 1, #head do yield(head[i]) end
   end

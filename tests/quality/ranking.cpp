@@ -153,28 +153,64 @@ void checkSentences() {
     throw std::runtime_error("Missing Japanese acknowledgment spelling");
 }
 
-// A correction should be reversible and must respect both option switches.
+// Match Windows tests/engine/chinese.cpp:checkCorrection. Corrected text is
+// selectable, but must not replace or reorder the ordinary candidates.
 void checkCorrections() {
-  for (bool enabled : {false, true}) {
-    Session session;
-    auto id = session.id;
-    if (!id || !api->select_schema(id, "finput_zh"))
-      throw std::runtime_error("Chinese schema unavailable");
-    api->set_option(id, "finput_learning", false);
-    api->set_option(id, "finput_rerank", true);
-    api->set_option(id, "finput_zh_correction", enabled);
-    if (!type(id, "shuruaf"))
-      throw std::runtime_error("Unexpected commit while typing typo");
-    auto original = measure(id, {"输入啊分"}, 5);
-    if (original.rank != (enabled ? 2 : 1) ||
-        (enabled && original.first != "输入法"))
-      throw std::runtime_error("Correction displaced or lost original");
-    if (!api->select_candidate(id, 0))
-      throw std::runtime_error("Cannot select correction");
-    api->commit_composition(id);
-    if (commit(id) != original.first)
-      throw std::runtime_error("Incorrect typo commit");
-  }
+  constexpr std::string_view prefix = "finput_model_word/finput_correction:";
+  auto check = [&](std::string keys, bool simplified, std::string expected,
+                   std::string code) {
+    std::vector<std::string> normal;
+    for (bool enabled : {false, true}) {
+      Session session;
+      auto id = session.id;
+      if (!id || !api->select_schema(id, "finput_zh") ||
+          !api->get_option(id, "finput_zh_correction"))
+        throw std::runtime_error("Chinese correction should default to on");
+      api->set_option(id, "simplification", simplified);
+      api->set_option(id, "finput_learning", false);
+      api->set_option(id, "finput_rerank", true);
+      api->set_option(id, "finput_zh_correction", enabled);
+      if (!type(id, keys))
+        throw std::runtime_error(keys + ": unexpected commit");
+      std::vector<std::string> texts, comments;
+      RimeCandidateListIterator it{};
+      if (api->candidate_list_begin(id, &it)) {
+        while (api->candidate_list_next(&it)) {
+          texts.emplace_back(it.candidate.text);
+          comments.emplace_back(it.candidate.comment ? it.candidate.comment : "");
+        }
+        api->candidate_list_end(&it);
+      }
+      if (texts.empty())
+        throw std::runtime_error(keys + ": empty candidate list");
+      auto marked = [&](const std::string &s) { return s.starts_with(prefix); };
+      if (!enabled || expected.empty()) {
+        if (std::ranges::any_of(comments, marked) || (enabled && texts != normal))
+          throw std::runtime_error(keys + ": unexpected correction");
+        normal = texts;
+        continue;
+      }
+      const auto index = std::ranges::find_if(comments, marked) - comments.begin();
+      if (std::ranges::count_if(comments, marked) != 1 || index == 0 ||
+          index >= 5 || texts[index] != expected ||
+          comments[index] != std::string(prefix) + code)
+        throw std::runtime_error(keys + ": wrong correction, code or position");
+      texts.erase(texts.begin() + index);
+      if (texts != normal)
+        throw std::runtime_error(keys + ": ordinary candidates changed");
+      if (!api->select_candidate(id, index))
+        throw std::runtime_error(keys + ": cannot select correction");
+      api->commit_composition(id);
+      if (commit(id) != expected)
+        throw std::runtime_error(keys + ": incorrect commit");
+    }
+  };
+  check("najiazhong", true, "哪几种", "najizhong");
+  check("najiazhong", false, "哪幾種", "najizhong");
+  check("shuruaf", true, "输入法", "shurufa");
+  for (auto keys : {"najizhong", "najiazhongcanguan", "caiwuhech",
+                    "ruguomeiyougezhongqingkdepudian"})
+    check(keys, true, "", "");
 }
 
 // Accept 東京, then remove the pending と without losing the confirmed piece.
