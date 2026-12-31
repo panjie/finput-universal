@@ -1452,7 +1452,7 @@ function words.init(env)
                     typed == input and not assembled and not is_learned(schema, input, text)
     local normal = disposition == "normal"
     local observed = env.japanese and normal and weight
-    local app = c:get_property("finput_application")
+    local app = memory.application(c)
     local saved = remember(env.prefix .. input, text, assembled, observed,
                            normal and typed == input and weight, app)
     if saved and not env.japanese and typed and (typed == input or initial_reading == input or override or canonical == input) then
@@ -1685,7 +1685,7 @@ function words.func(input, seg, env)
   end
   local allow_learned = not env.engine.context:get_option("finput_associate") and
       function(text) return not is_circled_number(text) end or nil
-  lookup(env.engine.schema, input, function(text) emit(text) end, nil, allow_learned, env.engine.context:get_property("finput_application"))
+  lookup(env.engine.schema, input, function(text) emit(text) end, nil, allow_learned, memory.application(env.engine.context))
   local pair = temporary(env.engine.context, input)
   if pair then emit(pair) end
   if seg._end ~= #env.engine.context.input then return end
@@ -2275,13 +2275,14 @@ local function learn(schema, input, text, ctx, assembled)
       if canonical then input = canonical end
     end
     local weight = assembled and 5 or 2
-    local app = ctx:get_property("finput_application")
+    local app = memory.application(ctx)
     if remember(schema .. "/" .. input, text, assembled, japanese and weight, nil, app) and not japanese then
       record_chinese_selection(input, input, text, weight, app)
     end
   end
 end
 return {native_preference=native_preference, history_for=history_for, temporary=temporary, ensure_base=ensure_base,
+  application=memory.application,
   collect_configured_matches=collect_configured_matches, collect_learned_matches=collect_learned_matches,
   read_fuzzy_flags=read_fuzzy_flags, lookup=lookup, lookup_flexible=lookup_flexible, configured=configured, lookup_learned=lookup_learned, learn=learn, interrupt=interrupt,
   version=function() return learned_version end,

@@ -280,7 +280,7 @@ local function convert_zh_segment(raw, env, baseline, left_context)
   if baseline then
     words.configured(schema, raw, add)
   else
-    faded = words.lookup(schema, raw, add, nil, nil, ctx:get_property("finput_application"))
+    faded = words.lookup(schema, raw, add, nil, nil, words.application(ctx))
     local pair = words.temporary(ctx, raw)
     if pair then add(pair) end
     if #forms < 4 then
@@ -382,7 +382,7 @@ function M.mixed_forms(input, env, baseline)
     words.configured(schema, input, function(text) add_entry(text, "finput_alphabet", words.marker) end)
     words.lookup_learned(schema, input, function(text)
       add_entry(text, "finput_alphabet", words.marker)
-    end, ctx:get_property("finput_application"))
+    end, words.application(ctx))
     local pair = words.temporary(ctx, input)
     if pair then add_entry(pair, "finput_alphabet", words.marker) end
   end
@@ -430,7 +430,7 @@ function M.mixed_forms(input, env, baseline)
       if not baseline then
         words.lookup_learned(schema, span_raw, function(text, segmented)
           if not explicit_only or segmented then add(text) end
-        end, ctx:get_property("finput_application"))
+        end, words.application(ctx))
         if not explicit_only then
           local pair = words.temporary(ctx, span_raw)
           if pair then add(pair) end

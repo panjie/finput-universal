@@ -30,6 +30,7 @@ Windows 的 `tests/engine/chinese.cpp::checkCorrection` 要求保留正常首选
 - 两份方案、四个词库构建器、共享词表和日文表达、S9 头文件、中文基础与重排权重和日文 S9 权重通过校验。三份权重的 SHA-256 与 Windows 准备脚本一致。`finput-ja-v1.bin` 和编译后的 Rime 索引由 Linux 构建，两组回放共用，未与 Windows 安装产物逐字节比较。
 - 逐项查看 `native/zh_lm.hpp`、`native/ja_lm.cpp` 和 `core/model/` 的差异，主要涉及文件映射、缓存内存分配、路径、Lua 接口、加载与释放。未发现评分公式或解码参数改写。此项为源码审查，浮点输出和运行时延迟仍需双平台实测。
 - 两边均有 35 个 Lua 模块。其他适配包括资源路径、Lua 5.5 循环变量、模型动态加载和 Linux 删除词条计数。Windows 前端可传 16 个右文字符，Linux 快照最多取 6 个，当前共享 `finput_context.following` 最多使用 6 个。语料回放不能验证应用是否正确提供光标上下文。
+- Windows 按小写进程文件名（例如 `code.exe`）生成应用学习 ID。Linux 之前哈希去掉扩展名的 `code`，导致 Windows 导入的应用规则和已迁移的应用学习项无法匹配。现在 Linux 同时提供 Windows 兼容 ID 与旧 Linux ID。应用规则读取兼容 ID，学习读取兼容 ID，并在选词时将旧 ID 下的分数合并到新记录。该对应关系适用于 ASCII 程序名；桌面 ID 与 Windows 程序文件名不同的平台应用仍需显式映射。
 - 本次没有评估跨平台长期学习、输入时延或应用最终接收文本。后续实机复核应固定设置和初始用户词库，记录系统版 librime、模型摘要、上下文和逐键候选，分别比较默认选择、选中纠错项和重新启动后的学习结果。
 
 ## 复现

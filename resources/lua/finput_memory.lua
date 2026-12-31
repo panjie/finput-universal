@@ -67,11 +67,26 @@ local function app_score(item, now, app)
   if item and app and app ~= "" then
     local cfg = memory_cfg()
     local app_hl = cfg and clamp(cfg.app_half_life_days, 0.5, 365, 14) or 14
-    for _, a in ipairs(item.apps or {}) do
-      if a.id == app then return fade(a.score, math.max(0, now - a.time), app_hl) end
+    -- Linux passes the Windows ID first, followed by the old Linux ID.
+    for id in app:gmatch("[a-f%d]+") do
+      for _, a in ipairs(item.apps or {}) do
+        if a.id == id then return fade(a.score, math.max(0, now - a.time), app_hl) end
+      end
     end
   end
   return 0
+end
+
+function M.application(ctx)
+  if not ctx then return "" end
+  local current = ctx:get_property("finput_application") or ""
+  if #current ~= 16 or not current:match("^[a-f%d]+$") then return "" end
+  -- Keep existing per-app rows readable during the identity migration.
+  local legacy = ctx:get_property("finput_application_legacy") or ""
+  if #legacy == 16 and legacy:match("^[a-f%d]+$") and legacy ~= current then
+    return current .. "~" .. legacy
+  end
+  return current
 end
 
 -- Keep the four most recently used applications inside the same undoable row.
@@ -85,11 +100,14 @@ function M.observe(item, weight, now, app)
     stable = math.min(12, stable + 1)
   end
   local apps = {}
-  if app and #app == 16 and app:match("^[a-f%d]+$") then
-    apps[1] = {id=app, score=math.min(6, app_score(item, now, app) + weight), time=now}
+  local primary = app and app:match("^([a-f%d]+)")
+  if primary and #primary == 16 then
+    apps[1] = {id=primary, score=math.min(6, app_score(item, now, app) + weight), time=now}
   end
   for _, a in ipairs(item and item.apps or {}) do
-    if a.id ~= app and #apps < 4 then apps[#apps+1] = a end
+    if a.id ~= primary and a.id ~= (app and app:match("~([a-f%d]+)")) and #apps < 4 then
+      apps[#apps+1] = a
+    end
   end
   return {recent=math.min(24, recent + weight), stable=stable, time=now, apps=apps}
 end

@@ -649,7 +649,7 @@ local function candidates(input, seg, env, emit, baseline, sealed)
   if baseline then
     history.configured(schema, active_input, function(text) offer(text, "finput_word") end)
   else
-    faded = history.lookup(schema, active_input, offer, allowed, not_learned_alphabet, ctx:get_property("finput_application"))
+    faded = history.lookup(schema, active_input, offer, allowed, not_learned_alphabet, history.application(ctx))
     local pair = history.temporary(env.engine.context, active_input)
     if pair and not_learned_alphabet(pair) then offer(pair, "finput_word") end
   end

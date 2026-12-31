@@ -411,7 +411,7 @@ function M.best_piece_text(env, s, first, last)
   local picked
   words.lookup(env.engine.schema, code, function(text)
     if not picked then picked = text end
-  end, nil, nil, env.engine.context:get_property("finput_application"))
+  end, nil, nil, words.application(env.engine.context))
   if picked then return picked end
   local stream = M.dictionary(env, code)
   if stream then

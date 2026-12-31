@@ -395,7 +395,7 @@ local function cache_signature(env)
     ctx:get_option(corr) and "1" or "0",
     ctx:get_option(punctuation.option) and "1" or "0",
     tostring(words.version and words.version() or 0),
-    ctx:get_property("finput_application") or "",
+    words.application(ctx),
     ctx:get_property("finput_surrounding_context") or "",
   }, "\0")
 end

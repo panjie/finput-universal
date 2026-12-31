@@ -55,7 +55,7 @@ struct Request {
   uint32_t key = 0, modifiers = 0;
   // Snapshot only at composition start. Offsets in the client are code points.
   uint32_t snapshot = 0;
-  char application[17]{}, left[257]{}, right[26]{};
+  char application[17]{}, legacyApplication[17]{}, left[257]{}, right[26]{};
 };
 struct Result {
   bool handled = false;

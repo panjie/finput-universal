@@ -7,7 +7,7 @@ build="$PWD/build/desktop"
 service=omarchy-fcitx5.service
 files=(bin/finput-cli bin/finput-settings bin/finput-candidates lib/fcitx5/libfinput.so)
 data_files=(
-  share/finput/lua/finput_{words,zh_lm,zh_correction,ja_lm,japanese,punctuation}.lua
+  share/finput/lua/finput_{context,memory,words,zh_mixed,ja_mixed,zh_lm,zh_correction,ja_lm,japanese,raw,segments,studio_decode,punctuation}.lua
   share/applications/finput-settings.desktop share/mime/packages/finput-theme.xml
 )
 mode=${1:---install}

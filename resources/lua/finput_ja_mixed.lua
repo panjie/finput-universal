@@ -285,7 +285,7 @@ local function convert_jp_kana_segment(jp_kana, raw, env, baseline, use_rerank, 
   local klen = jp_kana and utf8.len(jp_kana)
   if not jp_kana or jp_kana == "" or not klen or klen > 64 then return {jp_kana or raw} end
   local ctx = env.engine.context
-  local app = not baseline and ctx:get_property("finput_application") or ""
+  local app = not baseline and history.application(ctx) or ""
   local ver = history.version and history.version() or 0
   local seg_cache = env.mixed_seg_cache
   if not seg_cache then seg_cache = {count=0}; env.mixed_seg_cache = seg_cache end
@@ -564,7 +564,7 @@ local function lookup_mixed_jp_span(span_raw, explicit_only, env, baseline)
   if not baseline then
     history.lookup_learned(schema, span_raw, function(text, segmented)
       if not explicit_only or segmented then add(text) end
-    end, ctx:get_property("finput_application"))
+    end, history.application(ctx))
     if not explicit_only then
       local pair = history.temporary(ctx, span_raw)
       if pair then add(pair) end
@@ -672,7 +672,7 @@ function M.mixed_alphabet_candidates(input, env, emit, baseline)
     history.configured(schema, input, function(text) offer(text, history.marker) end)
     history.lookup_learned(schema, input, function(text)
       offer(text, history.marker)
-    end, ctx:get_property("finput_application"))
+    end, history.application(ctx))
     local pair = history.temporary(ctx, input)
     if pair then offer(pair, history.marker) end
   end

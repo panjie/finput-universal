@@ -1,6 +1,7 @@
 -- One editable composition with separately converted clauses and literal marks.
 local lexicon = require("finput_en_lexicon")
 local mixed = require("finput_mixed")
+local memory = require("finput_memory")
 local option = "finput_continuous_punctuation"
 local tag = "finput_punctuation_passage"
 local opening = {["("]=true, ["["]=true, ["{"]=true, ["<"]=true, ['"']=true}
@@ -47,7 +48,7 @@ local function cache_signature(env)
     ctx:get_option("finput_learning") and "1" or "0",
     ctx:get_option(corr) and "1" or "0",
     tostring(words.version and words.version() or 0),
-    ctx:get_property("finput_application") or "",
+    memory.application(ctx),
     ctx:get_property("finput_surrounding_context") or "",
   }, "\0")
 end
@@ -191,7 +192,7 @@ local function chinese_clause(raw, env)
     if #native_head < 6 then
       native_head[#native_head + 1] = Candidate(kind or "finput_word", 0, #raw, text, words.marker)
     end
-  end, nil, nil, ctx:get_property("finput_application"))
+  end, nil, nil, memory.application(ctx))
   if env.dictionary == nil then
     env.dictionary = Component.Translator(env.engine, "", "script_translator@translator") or false
   end

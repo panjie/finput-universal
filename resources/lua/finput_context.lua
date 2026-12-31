@@ -173,7 +173,7 @@ end
 function M.preference(state, ctx, text, item, gap)
   if gap >= 1 then return 0 end
   local session = M.recent_boost(state, ctx, text)
-  local personal = item and 0.08 * memory.bias(item, os.time(), ctx:get_property("finput_application")) or 0
+  local personal = item and 0.08 * memory.bias(item, os.time(), memory.application(ctx)) or 0
   return (session + personal) * (1 - math.max(0, gap))
 end
 

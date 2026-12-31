@@ -24,6 +24,7 @@
 #include <iostream>
 #include <optional>
 #include <spawn.h>
+#include <string_view>
 #include <sys/wait.h>
 #include <unistd.h>
 extern char **environ;
@@ -90,6 +91,15 @@ std::string appName(std::string name) {
       name.resize(name.size() - suffix.size());
   return name;
 }
+std::string applicationHash(std::string_view name) {
+  uint64_t hash = 14695981039346656037ULL;
+  for (unsigned char c : name)
+    hash = (hash ^ c) * 1099511628211ULL;
+  std::string key(16, '0');
+  for (size_t i = key.size(); i; --i, hash >>= 4)
+    key[i - 1] = "0123456789abcdef"[hash & 15];
+  return key;
+}
 bool isTerminalApp(const std::string &name) {
   static constexpr std::string_view kTerminals[] = {
       "foot",      "footclient", "alacritty", "kitty",        "ghostty",
@@ -137,11 +147,10 @@ void snapshot(InputContext *ic, Request &req, bool learning) {
   req.snapshot = 1;
   auto name = appName(ic->program());
   if (learning && !name.empty()) {
-    uint64_t hash = 14695981039346656037ULL;
-    for (unsigned char c : name)
-      hash = (hash ^ c) * 1099511628211ULL;
-    for (int i = 15; i >= 0; --i, hash >>= 4)
-      req.application[i] = "0123456789abcdef"[hash & 15];
+    auto current = applicationHash(name);
+    auto compatible = applicationHash(name + ".exe");
+    std::copy(current.begin(), current.end(), req.legacyApplication);
+    std::copy(compatible.begin(), compatible.end(), req.application);
   }
   const auto &ctx = ic->surroundingText();
   if (!ic->capabilityFlags().test(CapabilityFlag::SurroundingText) ||

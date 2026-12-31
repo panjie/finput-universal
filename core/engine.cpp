@@ -482,6 +482,7 @@ Result Engine::process(Request req) {
     api->set_property(id, "finput_surrounding_context", "");
     api->set_property(id, "finput_right_context", "");
     api->set_property(id, "finput_application", "");
+    api->set_property(id, "finput_application_legacy", "");
     ++session.cancelCount;
     const std::string seq = std::to_string(session.cancelCount);
     api->set_property(id, "finput_replace_seq", req.key == 1 ? seq.c_str() : "");
@@ -504,9 +505,12 @@ Result Engine::process(Request req) {
 
   if (req.snapshot && (req.op == Op::Key || req.op == Op::GridKey)) {
     if (req.snapshot & 1u) {
-      req.application[16] = req.left[256] = req.right[24] = 0;
+      req.application[16] = req.legacyApplication[16] = req.left[256] =
+          req.right[24] = 0;
       api->set_property(id, "finput_application",
                         settings.personalLearning ? req.application : "");
+      api->set_property(id, "finput_application_legacy",
+                        settings.personalLearning ? req.legacyApplication : "");
       api->set_property(id, "finput_surrounding_context", req.left);
       api->set_property(id, "finput_right_context", req.right);
     }

@@ -1222,7 +1222,7 @@ function translator.func(input, seg, env)
     if target ~= "" then emit(target, "sentence") end
     return
   end
-  local faded = words.lookup(schema, code, emit, nil, nil, env.engine.context:get_property("finput_application"))
+  local faded = words.lookup(schema, code, emit, nil, nil, words.application(env.engine.context))
   words.lookup_flexible(schema, code, emit)
   local target = ctx:get_property(preferred_prop)
   if target ~= "" then emit(target, "sentence") end

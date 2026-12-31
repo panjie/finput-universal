@@ -41,7 +41,7 @@
 
 在「输入与切换」设置默认语言和应用规则。焦点进入 Finput 输入框时先按程序名或应用 ID 匹配，忽略 ASCII 大小写、路径以及 .desktop 或 .exe 后缀。未匹配时使用默认语言，选择「系统」则保留框架状态。目标语言须已加入 Fcitx5 当前组。规则只在获得焦点时应用，随后可以手动切换。例如 foot 设为 en 后，进入终端默认英文，仍可通过顶栏选择中文。
 
-开启个人学习后，应用偏好使用程序名的 16 位十六进制哈希，未提供应用名时仅使用通用学习。输入框支持前后文时，每次开始组合最多读取选区前 64 个和选区后 6 个字符用于本地排序，跳过选区内容。密码或敏感输入框不读取前后文，并清除当前组合。
+开启个人学习后，应用偏好使用 Windows 兼容的进程文件名 16 位十六进制标识，旧版 Linux 学习标识继续用于查找，并在选词时合并迁移。未提供应用名时仅使用通用学习。输入框支持前后文时，每次开始组合最多读取选区前 64 个和选区后 6 个字符用于本地排序，跳过选区内容。密码或敏感输入框不读取前后文，并清除当前组合。
 
 可选 CapsLock 或 Alt+Shift 切换中日文，Shift 轻按切换英文并返回。轻按判定小于 500 毫秒。选择 CapsLock 后也识别此桌面的 Multi_key，按住 CapsLock 和 Shift 再输入可打印 ASCII 键可以输出全角字符，已有候选时先选中当前项。系统或应用截获的按键无法由 Finput 处理。CustomHotkey 可在配置文件里指定 F8 或 Ctrl+Shift+J 等快捷键。未更改桌面键盘映射。
 
@@ -81,7 +81,7 @@ systemctl --user start omarchy-fcitx5.service
 
 ## Finput 独立候选窗
 
-在本机已有的 `~/.local/opt/finput` 安装上，从项目根目录运行 `./scripts/update-candidates.sh`。脚本使用 `build/desktop`，编译、运行相关测试并暂存 4 个二进制文件、6 个 Lua 脚本（词库管理、中日文排序、拼音纠错、日文转换和标点处理）和桌面注册文件，再备份旧版，停止并恢复 `omarchy-fcitx5.service`。不更改个人配置、学习库、词库或其他输入法。仅试装可用 `--stage`，回退使用 `./scripts/update-candidates.sh --rollback <脚本打印的备份目录>`。打开中的设置窗口需要关闭再打开。
+在本机已有的 `~/.local/opt/finput` 安装上，从项目根目录运行 `./scripts/update-candidates.sh`。脚本使用 `build/desktop`，编译、运行相关测试并暂存 4 个二进制文件、13 个 Lua 脚本和桌面注册文件，再备份旧版，停止并恢复 `omarchy-fcitx5.service`。不更改个人配置、学习库、词库或其他输入法。仅试装可用 `--stage`，回退使用 `./scripts/update-candidates.sh --rollback <脚本打印的备份目录>`。打开中的设置窗口需要关闭再打开。
 
 - Qt 6 Widgets 编译独立进程 `finput-candidates`，Wayland 使用 LayerShellQt。候选卡与设置预览共用 `settings/CandidateCard.cpp`，预览的点阵背景及示例输入句子不属于弹窗。最多 3 行或 3 列，每行或每列最多 9 个。实际数量取决于当前页可用候选。
 - 当前配置为横排、每行 7 个、2 行时，输入 `shi` 可验证第 8 项换行、点击第 14 项、滚轮或 Page Down 翻页、Esc 隐藏。数字键沿用 Rime 原有逻辑，10 及以上可点击或用方向键移动高亮后确认。日文遵循原有转换逻辑。

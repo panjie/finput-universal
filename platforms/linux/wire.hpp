@@ -37,7 +37,7 @@ struct Header {
   uint32_t hint;
   uint32_t candidateCount;
 };
-static_assert(sizeof(Request) == 324 && std::is_trivially_copyable_v<Request> &&
+static_assert(sizeof(Request) == 344 && std::is_trivially_copyable_v<Request> &&
               sizeof(Header) == 32);
 constexpr size_t packetLimit = 65536;
 inline std::string encode(const Result &r) {
