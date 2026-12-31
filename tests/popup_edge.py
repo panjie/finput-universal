@@ -17,7 +17,7 @@ def check():
         'python', '-c', r"""
 import time, tty
 tty.setraw(0)
-time.sleep(.6)
+time.sleep(1.25)
 print('\033[2J\033[999;1H\033[2A\033[15GABC> ', end='', flush=True)
 time.sleep(20)
 """], stderr=sp.DEVNULL)
@@ -40,6 +40,20 @@ time.sleep(20)
 
     try:
         time.sleep(.9)
+        # A tiled terminal can occupy the full monitor height. Leave room
+        # below our own window to measure the overlapping popup.
+        focus()
+        for command, options in [
+            ('fullscreen', 'mode="fullscreen",action="unset",'),
+            ('float', 'action="on",'),
+            ('resize', 'x=960,y=640,relative=false,'),
+            ('center', ''),
+        ]:
+            focus()
+            sp.run(['hyprctl', 'dispatch',
+                    f'hl.dsp.window.{command}({{{options}window="pid:{terminal.pid}"}})'],
+                   check=True, stdout=sp.DEVNULL)
+        time.sleep(.65)
         win = focus()
         x, y = win['at']
         region = f"{x+135},{y+win['size'][1]+3} 430x64"
@@ -56,10 +70,15 @@ time.sleep(20)
             covered = mask.histogram()[255]
             assert covered > 1000, 'Popup did not extend below the window'
             key(action)
-            diff = ImageChops.difference(before, capture()).convert('L')
-            remaining = sum(diff.histogram(mask)[18:])
-            print(action, 'changed pixels remaining', remaining, 'of', covered)
-            assert remaining < covered * .01
+            # Keep the early sample to catch transient rendering delays.
+            samples = []
+            start = time.monotonic()
+            for delay in (0, .1, .2):
+                time.sleep(max(0, start + delay - time.monotonic()))
+                diff = ImageChops.difference(before, capture()).convert('L')
+                samples.append(sum(diff.histogram(mask)[18:]))
+            print(action, 'changed pixels at ~50/150/250 ms', samples, 'of', covered)
+            assert max(samples) < covered * .01
     finally:
         terminal.terminate()
         terminal.wait(timeout=3)

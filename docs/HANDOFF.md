@@ -2,7 +2,17 @@
 
 更新于 2026-12-31，上海时区。面向下一位接手开发的 AI。用户使用中文交流。
 
-## 最新进展（2026-12-31 审查修复，尚未部署）
+## 最新进展（2026-12-31 审查修复已部署）
+
+独立本地 Git 仓库已建立，分支 `main`，基线标签 `linux-desktop-baseline` 指向 `ceedc77`。无远端。已运行 `scripts/update-candidates.sh --install`，部署测试 6/6，7 个文件与暂存包逐字节一致，四项模型均为 1。回退命令如下。
+
+```bash
+./scripts/update-candidates.sh --rollback ~/.local/state/finput/backups/candidates-5AKhjyqk
+```
+
+在真实桌面上用临时配置、草稿目录和隔离词库验证，已移除临时服务覆盖，原服务处于 active，个人 Finput 配置校验和不变。新建 Qt 输入框确认使用 finput 中文。详见[桌面验证记录](linux-desktop.md#部署后实测记录)。
+
+## 历史进展（2026-12-31 审查修复，部署前）
 
 源码已加入沉浸写作的原上下文确认与草稿保护、组合结束后重建方案、跨重启缓存清理和中断回滚、自造词异步管理及分页。用法见[桌面说明](linux-desktop.md#沉浸写作和词库管理)。更新脚本会同步安装新版 `finput_words.lua`。完整资源 CTest 15/15，精简资源 `build/review-min` 11/11，`scripts/update-candidates.sh --stage` 6/6。暂存目录 `build/desktop/candidate-update.0jhdtNef`。仅运行隔离测试，当前桌面服务和个人词库未改动。沉浸提交确认覆盖 Fcitx5 分发，仍需在实际桌面验证应用接收与焦点恢复。修改前代码备份为 `build/snapshots/pre-review-fixes-1798702885.tar.gz`。
 
@@ -52,7 +62,7 @@
 | --- | --- |
 | 新项目 | `/home/panjie/dev/finput-universal`，后文命令默认从这里执行 |
 | Windows 原项目 | `/home/panjie/dev/finput`，参考提交 `2cf0e2c`。独立维护，本轮仅只读参考其 `settings/`，未修改 |
-| 版本控制 | 新目录有 `.gitignore`，但 **没有 Git 仓库、提交或远端**。源码快照保存在 `build/snapshots/`（接手前快照 `handoff-20261230-2207.tar.gz` 与本轮交接快照），避免清理或覆盖。不要把原仓库当作新项目提交目标 |
+| 版本控制 | 当前仓库使用本地 `main` 分支，无远端。源码快照保存在 `build/snapshots/`（接手前快照 `handoff-20261230-2207.tar.gz` 与本轮交接快照），避免清理或覆盖。不要把原仓库当作新项目提交目标 |
 | 用户偏好 | 尽快跨平台，Linux 优先，保持中日文输入体验与低延迟；设置窗口要求完全复刻 Windows 版 UI。技术栈采用 C++20、librime、Lua、CMake、Qt 6 Widgets 与原生前端 |
 | 目标平台 | 当前 Arch Linux x86_64、Omarchy、Hyprland、Fcitx5。其余平台尚未实施 |
 | 版本号 | CMake 工程与 `finput-settings` 为 0.1.0，顶栏插件 1.0.0。规划文档中的版本号是里程碑，尚未据此正式发布 |
