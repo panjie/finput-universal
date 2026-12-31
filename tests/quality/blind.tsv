@@ -1,0 +1,129 @@
+# id	language	family	kind	context	input	expected
+b-zh-01-full	zh	b-zh-01	full		mingzaojidedaishangbeiyongyaoshi	明早记得带上备用钥匙
+b-zh-01-mixed-pinyin	zh	b-zh-01	mixed-pinyin		mingzaojiddshangbeiyongyaoshi	明早记得带上备用钥匙
+b-zh-01-swap	zh	b-zh-01	swap		mingzaojdiedaishangbeiyongyaoshi	明早记得带上备用钥匙
+b-zh-02-full	zh	b-zh-02	full		mafanbakuaidifangzaimenweishi	麻烦把快递放在门卫室
+b-zh-02-mixed-pinyin	zh	b-zh-02	mixed-pinyin		mafanbakuaidifangzmweishi	麻烦把快递放在门卫室
+b-zh-02-omission	zh	b-zh-02	omission		mafanbakuaidifagzaimenweishi	麻烦把快递放在门卫室
+b-zh-03-full	zh	b-zh-03	full		zhetangditiehainengganshangmobanchema	这趟地铁还能赶上末班车吗
+b-zh-03-mixed-pinyin	zh	b-zh-03	mixed-pinyin		zhetangditiehainengganshangmobcma	这趟地铁还能赶上末班车吗
+b-zh-03-swap	zh	b-zh-03	swap		zhetangditiehainengganhsangmobanchema	这趟地铁还能赶上末班车吗
+b-zh-04-full	zh	b-zh-04	full		chiwanwanfanzaiquchaoshimaidianshuiguo	吃完晚饭再去超市买点水果
+b-zh-04-mixed-pinyin	zh	b-zh-04	mixed-pinyin		chiwwfanzaiquchaoshimaidianshuiguo	吃完晚饭再去超市买点水果
+b-zh-04-omission	zh	b-zh-04	omission		chiwanwanfanzaiquchaoshimaidinshuiguo	吃完晚饭再去超市买点水果
+b-zh-05-full	zh	b-zh-05	full		bangwobabiaogeanriqipaixu	帮我把表格按日期排序
+b-zh-05-mixed-pinyin	zh	b-zh-05	mixed-pinyin		bangwobabiaogeanrqpaixu	帮我把表格按日期排序
+b-zh-05-swap	zh	b-zh-05	swap		bangwobabiaogenariqipaixu	帮我把表格按日期排序
+b-zh-06-full	zh	b-zh-06	full		baomingjiezhishijiangaidaozhousan	报名截止时间改到周三
+b-zh-06-mixed-pinyin	zh	b-zh-06	mixed-pinyin		bmjiezhishijiangaidaozhousan	报名截止时间改到周三
+b-zh-06-omission	zh	b-zh-06	omission		baomingjiezhihijiangaidaozhousan	报名截止时间改到周三
+b-zh-07-full	zh	b-zh-07	full		guaijiaodebianlidiankeyidayinzhaopian	拐角的便利店可以打印照片
+b-zh-07-mixed-pinyin	zh	b-zh-07	mixed-pinyin		guaijiaodebianlidiankeyidayinzp	拐角的便利店可以打印照片
+b-zh-07-swap	zh	b-zh-07	swap		guaijiaodebianliidankeyidayinzhaopian	拐角的便利店可以打印照片
+b-zh-08-full	zh	b-zh-08	full		shengjizhiqianjidebeifenliaotianjilu	升级之前记得备份聊天记录
+b-zh-08-mixed-pinyin	zh	b-zh-08	mixed-pinyin		shengjizqjidebeifenliaotianjilu	升级之前记得备份聊天记录
+b-zh-08-omission	zh	b-zh-08	omission		shengjizhiqianjidebeifeniaotianjilu	升级之前记得备份聊天记录
+b-zh-09-full	zh	b-zh-09	full		xiayutianzoudixiatongdaobijiaofangbian	下雨天走地下通道比较方便
+b-zh-09-mixed-pinyin	zh	b-zh-09	mixed-pinyin		xiayutianzoudixtdaobijiaofangbian	下雨天走地下通道比较方便
+b-zh-09-swap	zh	b-zh-09	swap		xiayutianzoudixiatongdaobijiafoangbian	下雨天走地下通道比较方便
+b-zh-10-full	zh	b-zh-10	full		hetongyuanjianfangzaichoutilimian	合同原件放在抽屉里面
+b-zh-10-mixed-pinyin	zh	b-zh-10	mixed-pinyin		hetongyuanjfzaichoutilimian	合同原件放在抽屉里面
+b-zh-10-omission	zh	b-zh-10	omission		hetongyuanjanfangzaichoutilimian	合同原件放在抽屉里面
+b-zh-11-full	zh	b-zh-11	full		baxintongshilajinxiangmuqunba	把新同事拉进项目群吧
+b-zh-11-mixed-pinyin	zh	b-zh-11	mixed-pinyin		baxintongshilajinxmqunba	把新同事拉进项目群吧
+b-zh-11-swap	zh	b-zh-11	swap		baxintongshilajinxiangmuqubna	把新同事拉进项目群吧
+b-zh-12-full	zh	b-zh-12	full		bingxianglihaiyouzuotianshengxiadeniunai	冰箱里还有昨天剩下的牛奶
+b-zh-12-mixed-pinyin	zh	b-zh-12	mixed-pinyin		bingxianglihyzuotianshengxiadeniunai	冰箱里还有昨天剩下的牛奶
+b-zh-12-omission	zh	b-zh-12	omission		bingxiangliaiyouzuotianshengxiadeniunai	冰箱里还有昨天剩下的牛奶
+b-zh-13-full	zh	b-zh-13	full		congdongmenjinquzhijieshangerlou	从东门进去直接上二楼
+b-zh-13-mixed-pinyin	zh	b-zh-13	mixed-pinyin		congdongmenjqzhijieshangerlou	从东门进去直接上二楼
+b-zh-13-swap	zh	b-zh-13	swap		congdnogmenjinquzhijieshangerlou	从东门进去直接上二楼
+b-zh-14-full	zh	b-zh-14	full		xinglijicunchujidianguanmen	行李寄存处几点关门
+b-zh-14-mixed-pinyin	zh	b-zh-14	mixed-pinyin		xinglijcchujidianguanmen	行李寄存处几点关门
+b-zh-14-omission	zh	b-zh-14	omission		xinlijicunchujidianguanmen	行李寄存处几点关门
+b-zh-15-full	zh	b-zh-15	full		zhebeikafeimafanhuanchengrede	这杯咖啡麻烦换成热的
+b-zh-15-mixed-pinyin	zh	b-zh-15	mixed-pinyin		zbkafeimafanhuanchengrede	这杯咖啡麻烦换成热的
+b-zh-15-swap	zh	b-zh-15	swap		zhbeeikafeimafanhuanchengrede	这杯咖啡麻烦换成热的
+b-zh-16-full	zh	b-zh-16	full		yanshiwengaodezitizaidayidian	演示文稿的字体再大一点
+b-zh-16-mixed-pinyin	zh	b-zh-16	mixed-pinyin		yanshiwengaodezitizaidydian	演示文稿的字体再大一点
+b-zh-16-omission	zh	b-zh-16	omission		yanshiwenaodezitizaidayidian	演示文稿的字体再大一点
+b-zh-17-full	zh	b-zh-17	full		chongqiyihoulanyahaishilianbushang	重启以后蓝牙还是连不上
+b-zh-17-mixed-pinyin	zh	b-zh-17	mixed-pinyin		chongqyhoulanyahaishilianbushang	重启以后蓝牙还是连不上
+b-zh-17-swap	zh	b-zh-17	swap		chongqiyihoulanyahaishilianubshang	重启以后蓝牙还是连不上
+b-zh-18-full	zh	b-zh-18	full		xiageyuezhunbeiquhaibianluying	下个月准备去海边露营
+b-zh-18-mixed-pinyin	zh	b-zh-18	mixed-pinyin		xgyuezhunbeiquhaibianluying	下个月准备去海边露营
+b-zh-18-omission	zh	b-zh-18	omission		xiageyuezhunbeiquhabianluying	下个月准备去海边露营
+b-zh-19-full	zh	b-zh-19	full		xiyijidepaishuiguanloushuile	洗衣机的排水管漏水了
+b-zh-19-mixed-pinyin	zh	b-zh-19	mixed-pinyin		xiyijidpshuiguanloushuile	洗衣机的排水管漏水了
+b-zh-19-swap	zh	b-zh-19	swap		xiyijidepiashuiguanloushuile	洗衣机的排水管漏水了
+b-zh-20-full	zh	b-zh-20	full		erjichongmandiannengyongjigexiaoshi	耳机充满电能用几个小时
+b-zh-20-mixed-pinyin	zh	b-zh-20	mixed-pinyin		ejchongmandiannengyongjigexiaoshi	耳机充满电能用几个小时
+b-zh-20-omission	zh	b-zh-20	omission		erjichongmandannengyongjigexiaoshi	耳机充满电能用几个小时
+b-zh-21-full	zh	b-zh-21	full		jiaoshihoumiandeheibanmeicaganjing	教室后面的黑板没擦干净
+b-zh-21-mixed-pinyin	zh	b-zh-21	mixed-pinyin		jiaoshihoumdheibanmeicaganjing	教室后面的黑板没擦干净
+b-zh-21-swap	zh	b-zh-21	swap		jiaoshihoumiandeheibanmeciaganjing	教室后面的黑板没擦干净
+b-zh-22-full	zh	b-zh-22	full		nengbunengbadingweizaifayici	能不能把定位再发一次
+b-zh-22-mixed-pinyin	zh	b-zh-22	mixed-pinyin		nengbunengbdweizaifayici	能不能把定位再发一次
+b-zh-22-omission	zh	b-zh-22	omission		nengbnengbadingweizaifayici	能不能把定位再发一次
+b-zh-23-full	zh	b-zh-23	full		lukoushigongxuyaoraoyiduanlu	路口施工需要绕一段路
+b-zh-23-mixed-pinyin	zh	b-zh-23	mixed-pinyin		lukoushigongxuyaoryduanlu	路口施工需要绕一段路
+b-zh-23-swap	zh	b-zh-23	swap		lukoushigonguxyaoraoyiduanlu	路口施工需要绕一段路
+b-zh-24-full	zh	b-zh-24	full		baozhuanghexianliuzhebierengdiao	包装盒先留着别扔掉
+b-zh-24-mixed-pinyin	zh	b-zh-24	mixed-pinyin		bzhexianliuzhebierengdiao	包装盒先留着别扔掉
+b-zh-24-omission	zh	b-zh-24	omission		baozhuanghexianliuzhebieengdiao	包装盒先留着别扔掉
+b-zh-25-initials	zh	b-zh-25	initials		ydzf	移动支付
+b-zh-25-swap	zh	b-zh-25	swap		yidongzhfiu	移动支付
+b-zh-26-initials	zh	b-zh-26	initials		shyp	生活用品
+b-zh-26-omission	zh	b-zh-26	omission		sheghuoyongpin	生活用品
+b-zh-27-initials	zh	b-zh-27	initials		cdq	充电器
+b-zh-27-swap	zh	b-zh-27	swap		chongdainqi	充电器
+b-zh-28-initials	zh	b-zh-28	initials		dzyj	电子邮件
+b-zh-28-omission	zh	b-zh-28	omission		dianziyujian	电子邮件
+b-zh-29-initials	zh	b-zh-29	initials		hjbh	环境保护
+b-zh-29-swap	zh	b-zh-29	swap		huanijngbaohu	环境保护
+b-zh-30-initials	zh	b-zh-30	initials		dyj	打印机
+b-zh-30-omission	zh	b-zh-30	omission		daynji	打印机
+b-zh-31-initials	zh	b-zh-31	initials		yhjm	用户界面
+b-zh-31-swap	zh	b-zh-31	swap		yonghujimeian	用户界面
+b-zh-32-initials	zh	b-zh-32	initials		zxc	自行车
+b-zh-32-omission	zh	b-zh-32	omission		zixngche	自行车
+b-zh-33-initials	zh	b-zh-33	initials		tqyb	天气预报
+b-zh-33-swap	zh	b-zh-33	swap		tianqiyuabo	天气预报
+b-zh-34-initials	zh	b-zh-34	initials		cbs	出版社
+b-zh-34-omission	zh	b-zh-34	omission		chubashe	出版社
+b-zh-35-initials	zh	b-zh-35	initials		zxjy	在线教育
+b-zh-35-swap	zh	b-zh-35	swap		zaixiajniaoyu	在线教育
+b-zh-36-initials	zh	b-zh-36	initials		sdt	手电筒
+b-zh-36-omission	zh	b-zh-36	omission		soudiantong	手电筒
+b-ja-01-sentence	ja	b-ja-01	sentence		madokaraumigamiemasu	窓から海が見えます
+b-ja-02-sentence	ja	b-ja-02	sentence		kaerinikittewokatta	帰りに切手を買った
+b-ja-03-sentence	ja	b-ja-03	sentence		tsukuenoshitaninekogairu	机の下に猫がいる
+b-ja-04-sentence	ja	b-ja-04	sentence		tsumetaiochawokudasai	冷たいお茶をください
+b-ja-05-sentence	ja	b-ja-05	sentence		ekimadejitenshadeikimasu	駅まで自転車で行きます
+b-ja-06-sentence	ja	b-ja-06	sentence		tomodachinitegamiwokaita	友達に手紙を書いた
+b-ja-07-sentence	ja	b-ja-07	sentence		raigetsukarashigotowohajimeru	来月から仕事を始める
+b-ja-08-sentence	ja	b-ja-08	sentence		tenkigayokerebakouenniiku	天気が良ければ公園に行く
+b-ja-09-sentence	ja	b-ja-09	sentence		niwanohananimizuwoyaru	庭の花に水をやる
+b-ja-10-sentence	ja	b-ja-10	sentence		imoutogadaidokoroderyouriwoshiteiru	妹が台所で料理をしている
+b-ja-11-sentence	ja	b-ja-11	sentence		byouinnoyoyakuwohenkoushita	病院の予約を変更した
+b-ja-12-sentence	ja	b-ja-12	sentence		shingougaaonikawatta	信号が青に変わった
+b-ja-13-sentence	ja	b-ja-13	sentence		amegayamumadekokodematou	雨がやむまでここで待とう
+b-ja-14-sentence	ja	b-ja-14	sentence		nerumaenihawomigaku	寝る前に歯を磨く
+b-ja-15-sentence	ja	b-ja-15	sentence		kinounoshiaiworokugashita	昨日の試合を録画した
+b-ja-16-sentence	ja	b-ja-16	sentence		sotohamoukurakunatta	外はもう暗くなった
+b-ja-17-context0	ja	b-ja-17	context	美容院で	kamiwokiru	髪を切る
+b-ja-17-context1	ja	b-ja-17	context	はさみで	kamiwokiru	紙を切る
+b-ja-18-context0	ja	b-ja-18	context	明日の	kaigi	会議
+b-ja-18-context1	ja	b-ja-18	context	彼の説明に	kaigi	懐疑
+b-ja-19-context0	ja	b-ja-19	context	電車内での	kansen	感染
+b-ja-19-context1	ja	b-ja-19	context	野球を	kansen	観戦
+b-ja-20-context0	ja	b-ja-20	context	事件の	sousa	捜査
+b-ja-20-context1	ja	b-ja-20	context	機械の	sousa	操作
+b-ja-21-quoted0	ja	b-ja-21	quoted	汚れた服を	[sentaku]	「洗濯」
+b-ja-21-quoted1	ja	b-ja-21	quoted	答えを	[sentaku]	「選択」
+b-ja-22-quoted0	ja	b-ja-22	quoted	実験に	[seikou]	「成功」
+b-ja-22-quoted1	ja	b-ja-22	quoted	作りが	[seikou]	「精巧」
+b-ja-23-quoted0	ja	b-ja-23	quoted	食品を	[kakou]	「加工」
+b-ja-23-quoted1	ja	b-ja-23	quoted	川の	[kakou]	「河口」
+b-ja-24-quoted0	ja	b-ja-24	quoted	品質を	[hoshou]	「保証」
+b-ja-24-quoted1	ja	b-ja-24	quoted	損害を	[hoshou]	「補償」

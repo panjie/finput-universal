@@ -34,6 +34,7 @@ foreach(lang ja en)
   install(FILES ${CMAKE_CURRENT_BINARY_DIR}/share/fcitx5/inputmethod/finput-${lang}.conf DESTINATION ${CMAKE_INSTALL_DATADIR}/fcitx5/inputmethod)
 endforeach()
 if(BUILD_TESTING)
+  add_test(NAME quality-corpora COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/quality/check_splits.py)
   add_executable(fcitx-test tests/fcitx.cpp)
   target_link_libraries(fcitx-test PRIVATE Fcitx5::Core)
   target_include_directories(fcitx-test PRIVATE core platforms/linux)
@@ -167,9 +168,11 @@ if(BUILD_TESTING AND FINPUT_FULL_DATA
   set(replay ${isolated_python} ${quality_dir}/ranking.py $<TARGET_FILE:ranking-test> $<TARGET_FILE:finput-model>)
   add_test(NAME ranking COMMAND ${replay} ranking)
   set_tests_properties(ranking PROPERTIES TIMEOUT 90 ENVIRONMENT "FINPUT_TEST_TIMEOUT=80")
-  add_custom_target(quality-blind
-    COMMAND ${CMAKE_COMMAND} -E env FINPUT_TEST_TIMEOUT=1200 ${replay} blind
-    DEPENDS ranking-test USES_TERMINAL VERBATIM)
+  foreach(split development validation blind)
+    add_custom_target(quality-${split}
+      COMMAND ${CMAKE_COMMAND} -E env FINPUT_TEST_TIMEOUT=1200 ${replay} ${split}
+      DEPENDS ranking-test USES_TERMINAL VERBATIM)
+  endforeach()
 endif()
 
 if(Qt6Widgets_FOUND)

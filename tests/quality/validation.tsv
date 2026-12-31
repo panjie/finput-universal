@@ -1,0 +1,129 @@
+# id	language	family	kind	context	input	expected
+v-zh-01-full	zh	v-zh-01	full		bachuangtaishangdehuapenbanjinlai	把窗台上的花盆搬进来
+v-zh-01-mixed-pinyin	zh	v-zh-01	mixed-pinyin		bachuangtaisdhuapenbanjinlai	把窗台上的花盆搬进来
+v-zh-01-swap	zh	v-zh-01	swap		bachuangatishangdehuapenbanjinlai	把窗台上的花盆搬进来
+v-zh-02-full	zh	v-zh-02	full		zhezhangshoujuxuyaogaizhangma	这张收据需要盖章吗
+v-zh-02-mixed-pinyin	zh	v-zh-02	mixed-pinyin		zhezhangshoujuxuyaogzma	这张收据需要盖章吗
+v-zh-02-omission	zh	v-zh-02	omission		zhezhangshoujuxyaogaizhangma	这张收据需要盖章吗
+v-zh-03-full	zh	v-zh-03	full		wozainanmenpangbiandeshudiandengni	我在南门旁边的书店等你
+v-zh-03-mixed-pinyin	zh	v-zh-03	mixed-pinyin		wozainanmenpangbiandeshudiandn	我在南门旁边的书店等你
+v-zh-03-swap	zh	v-zh-03	swap		wozainanmenpangbiandesuhdiandengni	我在南门旁边的书店等你
+v-zh-04-full	zh	v-zh-04	full		zhouliuxiawuquhebianqiche	周六下午去河边骑车
+v-zh-04-mixed-pinyin	zh	v-zh-04	mixed-pinyin		zhouliuxiawuqhbianqiche	周六下午去河边骑车
+v-zh-04-omission	zh	v-zh-04	omission		zhouliuiawuquhebianqiche	周六下午去河边骑车
+v-zh-05-full	zh	v-zh-05	full		qingheduifujianlidedingdanbianhao	请核对附件里的订单编号
+v-zh-05-mixed-pinyin	zh	v-zh-05	mixed-pinyin		qingheduifujianlddingdanbianhao	请核对附件里的订单编号
+v-zh-05-swap	zh	v-zh-05	swap		qingheudifujianlidedingdanbianhao	请核对附件里的订单编号
+v-zh-06-full	zh	v-zh-06	full		yuedizhiqianbanhaojieshuzheng	月底之前办好借书证
+v-zh-06-mixed-pinyin	zh	v-zh-06	mixed-pinyin		yuedizqbanhaojieshuzheng	月底之前办好借书证
+v-zh-06-omission	zh	v-zh-06	omission		yuedizhiqianbanhajieshuzheng	月底之前办好借书证
+v-zh-07-full	zh	v-zh-07	full		louxianajiamianguanjintianxiuxi	楼下那家面馆今天休息
+v-zh-07-mixed-pinyin	zh	v-zh-07	mixed-pinyin		louxianajmguanjintianxiuxi	楼下那家面馆今天休息
+v-zh-07-swap	zh	v-zh-07	swap		louxianajiamianguanjinitanxiuxi	楼下那家面馆今天休息
+v-zh-08-full	zh	v-zh-08	full		xianbajiushoujilidezhaopiandaochulai	先把旧手机里的照片导出来
+v-zh-08-mixed-pinyin	zh	v-zh-08	mixed-pinyin		xianbajsjilidezhaopiandaochulai	先把旧手机里的照片导出来
+v-zh-08-omission	zh	v-zh-08	omission		xianbajiushoujilidezhaopandaochulai	先把旧手机里的照片导出来
+v-zh-09-full	zh	v-zh-09	full		waimianfengdabayangtaimenguanhao	外面风大把阳台门关好
+v-zh-09-mixed-pinyin	zh	v-zh-09	mixed-pinyin		wmfengdabayangtaimenguanhao	外面风大把阳台门关好
+v-zh-09-swap	zh	v-zh-09	swap		waimiafnengdabayangtaimenguanhao	外面风大把阳台门关好
+v-zh-10-full	zh	v-zh-10	full		fapiaotaitouxiegongsidequancheng	发票抬头写公司的全称
+v-zh-10-mixed-pinyin	zh	v-zh-10	mixed-pinyin		fapiaotaitxgongsidequancheng	发票抬头写公司的全称
+v-zh-10-omission	zh	v-zh-10	omission		fapiaotaitouxegongsidequancheng	发票抬头写公司的全称
+v-zh-11-full	zh	v-zh-11	full		zhefenbaogaohaiqueyizhangtubiao	这份报告还缺一张图表
+v-zh-11-mixed-pinyin	zh	v-zh-11	mixed-pinyin		zhefenbaogaohaiqueyztubiao	这份报告还缺一张图表
+v-zh-11-swap	zh	v-zh-11	swap		zhefenbaogaohaiqueyizhnagtubiao	这份报告还缺一张图表
+v-zh-12-full	zh	v-zh-12	full		qingbakongtiaowendutiaogaoyidian	请把空调温度调高一点
+v-zh-12-mixed-pinyin	zh	v-zh-12	mixed-pinyin		qbkongtiaowendutiaogaoyidian	请把空调温度调高一点
+v-zh-12-omission	zh	v-zh-12	omission		qingbakongtiaowendutiaogaoydian	请把空调温度调高一点
+v-zh-13-full	zh	v-zh-13	full		paiduideshihoubiewanglequhao	排队的时候别忘了取号
+v-zh-13-mixed-pinyin	zh	v-zh-13	mixed-pinyin		paiduideshbiewanglequhao	排队的时候别忘了取号
+v-zh-13-swap	zh	v-zh-13	swap		paiduideshihoubieawnglequhao	排队的时候别忘了取号
+v-zh-14-full	zh	v-zh-14	full		woxianghuanyigekaochuangdeweizhi	我想换一个靠窗的位置
+v-zh-14-mixed-pinyin	zh	v-zh-14	mixed-pinyin		woxianghuanyigekaocdweizhi	我想换一个靠窗的位置
+v-zh-14-omission	zh	v-zh-14	omission		woxianghuanygekaochuangdeweizhi	我想换一个靠窗的位置
+v-zh-15-full	zh	v-zh-15	full		jintiandetangyoudianxianle	今天的汤有点咸了
+v-zh-15-mixed-pinyin	zh	v-zh-15	mixed-pinyin		jintiandetydianxianle	今天的汤有点咸了
+v-zh-15-swap	zh	v-zh-15	swap		jintiandetangyuodianxianle	今天的汤有点咸了
+v-zh-16-full	zh	v-zh-16	full		qingbahuiyijiyaofadaoyouxiang	请把会议纪要发到邮箱
+v-zh-16-mixed-pinyin	zh	v-zh-16	mixed-pinyin		qingbahuiyjyaofadaoyouxiang	请把会议纪要发到邮箱
+v-zh-16-omission	zh	v-zh-16	omission		qingbahuiijiyaofadaoyouxiang	请把会议纪要发到邮箱
+v-zh-17-full	zh	v-zh-17	full		xitongtishicipankongjianbuzu	系统提示磁盘空间不足
+v-zh-17-mixed-pinyin	zh	v-zh-17	mixed-pinyin		xitongtishicipankjbuzu	系统提示磁盘空间不足
+v-zh-17-swap	zh	v-zh-17	swap		xitongtishicipankongijanbuzu	系统提示磁盘空间不足
+v-zh-18-full	zh	v-zh-18	full		zhoumodaihaiziqukankonglongzhan	周末带孩子去看恐龙展
+v-zh-18-mixed-pinyin	zh	v-zh-18	mixed-pinyin		zmdaihaiziqukankonglongzhan	周末带孩子去看恐龙展
+v-zh-18-omission	zh	v-zh-18	omission		zhoumodaihaiziqkankonglongzhan	周末带孩子去看恐龙展
+v-zh-19-full	zh	v-zh-19	full		chumenqianjianchayixiaranqikaiguan	出门前检查一下燃气开关
+v-zh-19-mixed-pinyin	zh	v-zh-19	mixed-pinyin		chumenqianjianchayixiarqkaiguan	出门前检查一下燃气开关
+v-zh-19-swap	zh	v-zh-19	swap		chumenqianijanchayixiaranqikaiguan	出门前检查一下燃气开关
+v-zh-20-full	zh	v-zh-20	full		zheduanshipindeshengyintaixiaole	这段视频的声音太小了
+v-zh-20-mixed-pinyin	zh	v-zh-20	mixed-pinyin		zheduanshipindeshengytxiaole	这段视频的声音太小了
+v-zh-20-omission	zh	v-zh-20	omission		zheduanshipindeshengyintaxiaole	这段视频的声音太小了
+v-zh-21-full	zh	v-zh-21	full		tushuguanlihaiyoukongzuoweima	图书馆里还有空座位吗
+v-zh-21-mixed-pinyin	zh	v-zh-21	mixed-pinyin		tsguanlihaiyoukongzuoweima	图书馆里还有空座位吗
+v-zh-21-swap	zh	v-zh-21	swap		tushuguanlihaiyouknogzuoweima	图书馆里还有空座位吗
+v-zh-22-full	zh	v-zh-22	full		gangcainatiaoxiaoxifacuoqunle	刚才那条消息发错群了
+v-zh-22-mixed-pinyin	zh	v-zh-22	mixed-pinyin		gangcainatxxifacuoqunle	刚才那条消息发错群了
+v-zh-22-omission	zh	v-zh-22	omission		gangcainatiaoxiaoxifacuoqnle	刚才那条消息发错群了
+v-zh-23-full	zh	v-zh-23	full		kuaidaozhanshitiqiantixingwo	快到站时提前提醒我
+v-zh-23-mixed-pinyin	zh	v-zh-23	mixed-pinyin		kuaidaozhanshitiqtxingwo	快到站时提前提醒我
+v-zh-23-swap	zh	v-zh-23	swap		kuaidaozhansihtiqiantixingwo	快到站时提前提醒我
+v-zh-24-full	zh	v-zh-24	full		zheshuangxiekeyihuandayimama	这双鞋可以换大一码吗
+v-zh-24-mixed-pinyin	zh	v-zh-24	mixed-pinyin		zsxiekeyihuandayimama	这双鞋可以换大一码吗
+v-zh-24-omission	zh	v-zh-24	omission		zheshuangxiekeyihuadayimama	这双鞋可以换大一码吗
+v-zh-25-initials	zh	v-zh-25	initials		wxwl	无线网络
+v-zh-25-swap	zh	v-zh-25	swap		wuxianawngluo	无线网络
+v-zh-26-initials	zh	v-zh-26	initials		ggjt	公共交通
+v-zh-26-omission	zh	v-zh-26	omission		gnggongjiaotong	公共交通
+v-zh-27-initials	zh	v-zh-27	initials		tcc	停车场
+v-zh-27-swap	zh	v-zh-27	swap		tnigchechang	停车场
+v-zh-28-initials	zh	v-zh-28	initials		tsgly	图书管理员
+v-zh-28-omission	zh	v-zh-28	omission		tushuuanliyuan	图书管理员
+v-zh-29-initials	zh	v-zh-29	initials		sjfx	数据分析
+v-zh-29-swap	zh	v-zh-29	swap		suhjufenxi	数据分析
+v-zh-30-initials	zh	v-zh-30	initials		lyj	录音机
+v-zh-30-omission	zh	v-zh-30	omission		luynji	录音机
+v-zh-31-initials	zh	v-zh-31	initials		czxt	操作系统
+v-zh-31-swap	zh	v-zh-31	swap		cazouoxitong	操作系统
+v-zh-32-initials	zh	v-zh-32	initials		sfz	身份证
+v-zh-32-omission	zh	v-zh-32	omission		shenfenzhng	身份证
+v-zh-33-initials	zh	v-zh-33	initials		yysj	营业时间
+v-zh-33-swap	zh	v-zh-33	swap		yignyeshijian	营业时间
+v-zh-34-initials	zh	v-zh-34	initials		bwg	博物馆
+v-zh-34-omission	zh	v-zh-34	omission		bowuuan	博物馆
+v-zh-35-initials	zh	v-zh-35	initials		gsgl	高速公路
+v-zh-35-swap	zh	v-zh-35	swap		gaosugnoglu	高速公路
+v-zh-36-initials	zh	v-zh-36	initials		syt	收银台
+v-zh-36-omission	zh	v-zh-36	omission		souyintai	收银台
+v-ja-01-sentence	ja	v-ja-01	sentence		genkannikasaowoita	玄関に傘を置いた
+v-ja-02-sentence	ja	v-ja-02	sentence		hiruyasuminiginkouheiku	昼休みに銀行へ行く
+v-ja-03-sentence	ja	v-ja-03	sentence		atarashiikutsudesanposuru	新しい靴で散歩する
+v-ja-04-sentence	ja	v-ja-04	sentence		furuishashinwoseirishita	古い写真を整理した
+v-ja-05-sentence	ja	v-ja-05	sentence		denshanonakadehonwoyomu	電車の中で本を読む
+v-ja-06-sentence	ja	v-ja-06	sentence		nimotsuhaashitanoasanitodoku	荷物は明日の朝に届く
+v-ja-07-sentence	ja	v-ja-07	sentence		kaiginoshiryouwoinsatsusuru	会議の資料を印刷する
+v-ja-08-sentence	ja	v-ja-08	sentence		yuugatakarakazegatsuyokunaru	夕方から風が強くなる
+v-ja-09-sentence	ja	v-ja-09	sentence		shiroisaranipanwonarabeta	白い皿にパンを並べた
+v-ja-10-sentence	ja	v-ja-10	sentence		senshuukattatokeigatomatta	先週買った時計が止まった
+v-ja-11-sentence	ja	v-ja-11	sentence		toshokandejishowokarita	図書館で辞書を借りた
+v-ja-12-sentence	ja	v-ja-12	sentence		saifuwoieniwasuremashita	財布を家に忘れました
+v-ja-13-sentence	ja	v-ja-13	sentence		tsuginokadowomiginimagaru	次の角を右に曲がる
+v-ja-14-sentence	ja	v-ja-14	sentence		shuumatsuhaheyawokatazukeru	週末は部屋を片付ける
+v-ja-15-sentence	ja	v-ja-15	sentence		gogonojugyougaowarimashita	午後の授業が終わりました
+v-ja-16-sentence	ja	v-ja-16	sentence		haruninarutosakuragasaku	春になると桜が咲く
+v-ja-17-context0	ja	v-ja-17	context	食事の時に	hashiwomotsu	箸を持つ
+v-ja-17-context1	ja	v-ja-17	context	紙の	hashiwomotsu	端を持つ
+v-ja-18-context0	ja	v-ja-18	context	先生からの	suisen	推薦
+v-ja-18-context1	ja	v-ja-18	context	庭に咲く	suisen	水仙
+v-ja-19-context0	ja	v-ja-19	context	新聞を	hakkou	発行
+v-ja-19-context1	ja	v-ja-19	context	パン生地が	hakkou	発酵
+v-ja-20-context0	ja	v-ja-20	context	映画の	kanshou	鑑賞
+v-ja-20-context1	ja	v-ja-20	context	他人の生活に	kanshou	干渉
+v-ja-21-quoted0	ja	v-ja-21	quoted	製品の	[shiyou]	「仕様」
+v-ja-21-quoted1	ja	v-ja-21	quoted	道具を	[shiyou]	「使用」
+v-ja-22-quoted0	ja	v-ja-22	quoted	公共の	[kouen]	「公園」
+v-ja-22-quoted1	ja	v-ja-22	quoted	大学で	[kouen]	「講演」
+v-ja-23-quoted0	ja	v-ja-23	quoted	薬の	[kouka]	「効果」
+v-ja-23-quoted1	ja	v-ja-23	quoted	百円の	[kouka]	「硬貨」
+v-ja-24-quoted0	ja	v-ja-24	quoted	机を	[idou]	「移動」
+v-ja-24-quoted1	ja	v-ja-24	quoted	人事の	[idou]	「異動」

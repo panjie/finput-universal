@@ -1,12 +1,13 @@
 # Linux 输入质量回归
 
-语料和学习用例来自 Windows 项目 `2cf0e2c` 的 `tests/engine/`，已复制到 [tests/quality](../tests/quality/)，运行时无需原仓库。使用[完整资源](full-data.md)构建，四个模型文件齐备时 CMake 才注册以下测试。
+原有语料和学习用例来自 Windows 项目 `2cf0e2c` 的 `tests/engine/`，已复制到 [tests/quality](../tests/quality/)，运行时无需原仓库。使用[完整资源](full-data.md)构建，四个模型文件齐备时 CMake 才注册以下测试。
 
 ```bash
 python tools/full.py --check
 cmake --build build/desktop --parallel
 ctest --test-dir build/desktop -R '^(ranking|learning|segmentation|sentences|worker)$' -V
-cmake --build build/desktop --target quality-blind
+cmake --build build/desktop --target quality-development
+cmake --build build/desktop --target quality-validation
 ```
 
 - `ranking` 对 60 条排序、49 条中文精选、19 条中文和 30 条日文整句回归用例分别关闭、开启重排。每条用例的两次名次分别与 [baseline.tsv](../tests/quality/baseline.tsv) 对照。原先命中前 30 的候选只要降位或消失就报错，提升不报错。更换词库或模型时应逐条复核差异。
@@ -14,7 +15,40 @@ cmake --build build/desktop --target quality-blind
 - `worker` 模拟进程异常退出、不回复和返回坏包，验证超时、子进程回收、失败后不重复发键及下一次按键恢复。另在新进程中测试中日文长句的冷启动、预编辑与上屏。
 - `learning` 用真实 CLI 验证「喝茶／核查」「機会／機械」选词后重启的排序，以及关闭学习再开启时不残留记录。隔离的 Rime Lua 脚本验证短期与长期偏好衰减、应用偏好和词表查询。另测 vv 混输和日语整句转换。
 - `segmentation` 经 Engine 输入 `toukyouto`，按 Tab 分段、Ctrl+1 确认「東京」、Ctrl+左移、Delete 删除「と」，检查回车只提交「東京」。
-- `quality-blind` 单独回放中文和日文各 1,000 条，耗时数分钟，只报告命中率，不设及格线。排序和盲测都在构建目录生成 `<语料名>-off.tsv` 和 `<语料名>-on.tsv`，三列依次为用例 ID、期望项名次、实际首选。0 表示前 30 未命中，包括按键透传或提前上屏。
+- `quality-corpora` 在精简构建中也可用。它检查语料分组和数量，并用模拟结果验证三种报告模式，不调用引擎评测盲测集。
+
+## 开发、验证与盲测
+
+| 用途 | CMake 目标 | 样本数 | 使用时机 |
+|---|---|---:|---|
+| 开发集 | `quality-development` | 2109 | 分析错误、修改规则、反复调试 |
+| 验证集 | `quality-validation` | 128 | 比较候选版本并确定是否保留修改 |
+| 盲测集 | `quality-blind` | 128 | 算法和阈值冻结后，单独运行一次 |
+
+旧版 `quality-blind` 回放的两个 `*-blind-4d.tsv` 已用于调参，现归入开发集，保留原文件名和 ID。开发集还包括 60 条排序、49 条精选样本。开发和验证在构建目录生成 `<语料名>-off.tsv` 和 `<语料名>-on.tsv`，三列依次为 ID、期望项名次、实际首选。0 表示前 30 未命中，包括按键透传或提前上屏。
+
+新建的 `validation.tsv` 和 `blind.tsv` 各含 36 组中文和 24 组日文，按题组分开。中文每集有 24 句全拼及其连续两个音节缩写的混拼、12 个词的纯简拼，另对这 36 个原文各构造一次漏键或相邻字母换位。日文每集有 16 个整句、4 对普通上下文同音词和 4 对带引号的同音词。每行按制表符分隔，字段为 ID、语言、题组、类别、前文、按键、可接受答案。
+
+`corpora.py` 对同一语言的题组名、按键和每个可接受答案分别做 Unicode NFKC 规范化、忽略大小写并去除标点和空白，禁止跨集合相同。该检查不能识别语义近似。数据为人工构造的功能测试，同组样本相关，分类比例与日常输入频率无关。
+
+只在定版后执行 `cmake --build build/desktop --target quality-blind`。该命令按语言和类别汇总，不保存逐条结果。语料在仓库内可读，隔离依赖开发流程。若依据盲测结果继续调参，应将已使用的题组转入开发集并另建盲测集。
+
+### 2026-12-31 新验证集首次回放
+
+固定同一评测程序与模型，仅替换 `49ec476` 和 `9288276` 之间变更的五个 Lua 文件，均开启重排。盲测集尚未用真实引擎回放。
+
+| 类别 | 条数 | 首选命中（旧 → 新） | 前 30 命中（旧 → 新） |
+|---|---:|---:|---:|
+| 中文全拼 | 24 | 19 → 19 | 21 → 24 |
+| 中文简拼 | 12 | 8 → 8 | 11 → 11 |
+| 中文混拼 | 24 | 7 → 8 | 8 → 13 |
+| 中文漏键 | 18 | 1 → 1 | 4 → 4 |
+| 中文换位 | 18 | 1 → 2 | 7 → 7 |
+| 中文合计 | 96 | 36 → 38 | 51 → 59 |
+| 日文整句 | 16 | 15 → 15 | 15 → 15 |
+| 日文普通上下文 | 8 | 7 → 7 | 8 → 8 |
+| 日文引号内上下文 | 8 | 4 → 5 | 7 → 8 |
+| 日文合计 | 32 | 26 → 27 | 30 → 31 |
 
 每种模式使用独立临时目录，同步加载四项模型，按用例创建新 Rime 会话，关闭个性化学习。排序语料先实际选词并核对提交文本，精选与盲测则沿用 Windows 测试方式注入 `finput_surrounding_context`。后者仅验证引擎能力，不能证明 Fcitx5 已提供应用光标前文。候选允许 TSV 中以 `|` 分隔的变体。中文样例涵盖全拼、简拼和混合拼音。
 
