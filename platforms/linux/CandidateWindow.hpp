@@ -508,7 +508,7 @@ public:
       if (stamp != settingsFileStamp(path) || previousStamp != themesStamp ||
           ui::effectiveColorScheme(settings.colorScheme, settings.colorSeed) !=
               scheme ||
-          (!settings.reduceMotion && !themeRuntime.effectPlugin() &&
+          (!themeRuntime.effectPlugin() &&
            ui::resolveSeasonalEffect(settings.effectId, settings.effectSeed) != effect))
         refresh();
     });

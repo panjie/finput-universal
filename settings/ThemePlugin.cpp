@@ -1054,7 +1054,7 @@ void ThemeRuntime::sync(const Settings &settings, const fs::path &themesDir,
   std::ostringstream key;
   key << settings.colorScheme << '|' << settings.colorSeed << '|'
       << settings.effectId << '|' << settings.effectSeed << '|' << dark << '|'
-      << stamp << '|' << settings.reduceMotion;
+      << stamp;
   for (const auto &[pid, om] : settings.themeOptions) {
     key << ';' << pid << ':';
     for (const auto &[ok, ov] : om)
@@ -1065,7 +1065,6 @@ void ThemeRuntime::sync(const Settings &settings, const fs::path &themesDir,
     return;
   activeKey = std::move(nextKey);
   activeDark = dark;
-  reduced = settings.reduceMotion;
   rebuildRuntime(settings, dark);
 }
 
@@ -1113,7 +1112,7 @@ void ThemeRuntime::rebuildRuntime(const Settings &settings, bool dark) {
     }
 
     // Load theme Lua overlay if enabled
-    if (!reduced && activeTheme->overlayEnabled(saved)) {
+    if (activeTheme->overlayEnabled(saved)) {
       fs::path full;
       if (safeRelativePath(activeTheme->directory,
                            activeTheme->overlayScriptFile, full)) {
@@ -1131,10 +1130,6 @@ void ThemeRuntime::rebuildRuntime(const Settings &settings, bool dark) {
     resolvedPal = buildPalette(effScheme, dark);
   }
 
-  if (reduced) {
-    builtInEffect = SeasonalEffect::None;
-    return;
-  }
   if (activeEffectPlugin) {
     builtInEffect = SeasonalEffect::None;
     const auto it = settings.themeOptions.find(activeEffectPlugin->id);
@@ -1249,8 +1244,6 @@ bool ThemeRuntime::renderSurface(QPainter &p, const QRectF &cardRect,
                                  double timeSec) {
   if (!shader || !shader->valid())
     return false;
-  if (reduced)
-    timeSec = 0;
   constexpr int kSurfW = 144, kSurfH = 64;
   if (shaderImage.isNull() || lastSurfaceTime < 0.0 ||
       std::abs(timeSec - lastSurfaceTime) >= 0.95 / std::clamp(activeTheme->surfaceFps, 1, 60)) {

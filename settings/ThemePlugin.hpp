@@ -155,7 +155,6 @@ class ThemeRuntime {
 
   std::string activeKey;
   bool activeDark = false;
-  bool reduced = false;
   Palette resolvedPal;
   std::optional<ThemePlugin> activeTheme;
   std::optional<ThemePlugin> activeEffectPlugin;
@@ -212,7 +211,7 @@ public:
   bool resourcesChanged(const std::filesystem::path &dir) const {
     return dir != cachedThemesDir || themesDirStamp(dir) != cachedDirStamp;
   }
-  bool wantsAnimation() const { return !reduced && (hasSurfaceShader() || hasAnyOverlay()); }
+  bool wantsAnimation() const { return hasSurfaceShader() || hasAnyOverlay(); }
   int animationIntervalMs() const;
   int windowAnimationIntervalMs() const;
 

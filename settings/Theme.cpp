@@ -206,7 +206,7 @@ QString buildWindowStyleSheet(const Palette &p) {
     QMainWindow, QWidget#ContentSurface {
       background-color: %1;
       color: %2;
-      font-family: "Noto Sans SC", "Noto Sans CJK SC", "Noto Sans", sans-serif;
+      font-family: "Noto Sans CJK SC", "Noto Sans SC", "Noto Sans", sans-serif;
       font-size: 14px;
     }
     QWidget#NavRail {
@@ -214,8 +214,9 @@ QString buildWindowStyleSheet(const Palette &p) {
     }
     QLabel#BrandTitle {
       color: %4;
+      font-family: "Noto Sans CJK SC", "Noto Sans SC", "Noto Sans", sans-serif;
       font-size: 23px;
-      font-weight: 600;
+      font-weight: 700;
       background: transparent;
     }
     QPushButton#VersionButton {
@@ -233,8 +234,9 @@ QString buildWindowStyleSheet(const Palette &p) {
     }
     QLabel#SectionTitle {
       color: %2;
+      font-family: "Noto Sans CJK SC", "Noto Sans SC", "Noto Sans", sans-serif;
       font-size: 27px;
-      font-weight: 600;
+      font-weight: 700;
       background: transparent;
     }
     QLabel#SectionDescription {
@@ -244,8 +246,9 @@ QString buildWindowStyleSheet(const Palette &p) {
     }
     QLabel#GroupHeading {
       color: %2;
+      font-family: "Noto Sans CJK SC", "Noto Sans SC", "Noto Sans", sans-serif;
       font-size: 16px;
-      font-weight: 600;
+      font-weight: 700;
       background: transparent;
     }
     QLabel#GroupHeading:disabled {
@@ -640,7 +643,7 @@ QString buildWindowStyleSheet(const Palette &p) {
            p.onAccent.name(),     // %12
            rgba(softGrip),        // %13
            p.danger.name(),       // %14
-           p.dangerTint.name(),   // %15
+           rgba(p.dangerTint),    // %15
            p.railMark.name(),     // %16
            rgba(disabledInk),     // %17
            rgba(disabledSoft));   // %18
@@ -833,8 +836,6 @@ QString trUi(std::string_view key, bool ja) {
           {"VoiceMissingPwRecord",
            {"录音需要安装 pw-record（pipewire-audio）。",
             "録音には pw-record（pipewire-audio）が必要です。"}},
-          {"ReduceMotion", {"减少动态效果", "視覚効果を減らす"}},
-          {"ReduceMotionHint", {"保留主题配色和静态背景，关闭粒子与脚本动画。", "配色と背景を維持し、粒子やスクリプトの動きを停止します。"}},
 
           {"Immersive", {"沉浸编辑", "没入編集"}},
           {"ImmersiveDescription",

@@ -26,7 +26,6 @@
 #include <QMessageBox>
 #include <QSlider>
 #include <QPainter>
-#include <QListWidget>
 #include <QPlainTextEdit>
 #include <QProcess>
 #include <QProgressBar>
@@ -37,7 +36,6 @@
 #include <QScrollBar>
 #include <QShortcut>
 #include <QStackedWidget>
-#include <QStandardItemModel>
 #include <QStandardPaths>
 #include <QStyleOption>
 #include <QTime>
@@ -173,6 +171,30 @@ constexpr PageMeta kPages[8] = {
     {ui::IconKind::DocPlus, "Words", "WordsDescription"},
 };
 
+QString editorWordKey(const QString &line) {
+  const QString trimmed = line.trimmed();
+  if (trimmed.isEmpty())
+    return {};
+  int i = 0;
+  const int n = trimmed.size();
+  auto nextToken = [&]() -> QString {
+    while (i < n && trimmed[i].isSpace())
+      ++i;
+    int start = i;
+    while (i < n && !trimmed[i].isSpace())
+      ++i;
+    return trimmed.mid(start, i - start);
+  };
+  const QString lang = nextToken();
+  const QString reading = nextToken();
+  while (i < n && trimmed[i].isSpace())
+    ++i;
+  const QString word = trimmed.mid(i);
+  if ((lang != "zh" && lang != "ja") || reading.isEmpty() || word.isEmpty())
+    return {};
+  return lang + '\t' + reading + '\t' + word;
+}
+
 QString findFinputCli() {
   const QString sibling =
       QDir(QCoreApplication::applicationDirPath()).filePath("finput-cli");
@@ -189,9 +211,13 @@ QString findFinputCli() {
 
 QStringList commonFonts(const QString &preferred) {
   QStringList list;
-  const QStringList preferredList = {preferred,        "Noto Sans CJK SC",
-                                     "Noto Sans SC",   "Noto Serif CJK SC",
-                                     "Noto Serif SC",  "Noto Sans",
+  const QStringList preferredList = {preferred,
+                                     "Noto Sans CJK SC Light",
+                                     "Noto Sans CJK SC",
+                                     "Noto Sans SC",
+                                     "Noto Serif CJK SC",
+                                     "Noto Serif SC",
+                                     "Noto Sans",
                                      "Source Han Sans"};
   const QStringList installed = QFontDatabase::families();
   for (const auto &f : preferredList) {
@@ -349,7 +375,7 @@ SettingsWindow::SettingsWindow(std::filesystem::path configPath,
 }
 
 SettingsWindow::~SettingsWindow() {
-  stopLearnedProc();
+  stopWordProc();
   if (bgUpdateProc && bgUpdateProc->state() != QProcess::NotRunning) {
     bgUpdateProc->terminate();
     if (!bgUpdateProc->waitForFinished(300))
@@ -362,11 +388,11 @@ SettingsWindow::~SettingsWindow() {
   }
 }
 
-void SettingsWindow::stopLearnedProc() {
-  if (!learnedProc)
+void SettingsWindow::stopWordProc() {
+  if (!wordProc)
     return;
-  QProcess *p = learnedProc;
-  learnedProc = nullptr;
+  QProcess *p = wordProc;
+  wordProc = nullptr;
   p->disconnect(this);
   if (p->state() != QProcess::NotRunning) {
     p->kill();
@@ -455,10 +481,6 @@ ui::ToggleSwitch *SettingsWindow::addToggleRow(QVBoxLayout *panelLayout,
         member == &Settings::japaneseDirectSelect) {
       jaStandardKeys->setVisible(!checked);
       jaDirectKeys->setVisible(checked);
-    }
-    if (member == &Settings::reduceMotion) {
-      applyTheme();
-      updatePreviews();
     }
     if (member == &Settings::horizontal) {
       retranslateUi();
@@ -717,6 +739,7 @@ void SettingsWindow::buildInputPage() {
 }
 
 void SettingsWindow::rebuildAppRulesList() {
+  appRulePills.clear();
   clearLayout(appRulesLayout);
   for (size_t i = 0; i < settings.appInputModes.size(); ++i) {
     auto *rowWidget = new QWidget();
@@ -729,26 +752,26 @@ void SettingsWindow::rebuildAppRulesList() {
                    rowWidget);
     nameLbl->setObjectName("RowTitle");
 
-    auto *modeCombo = new QComboBox(rowWidget);
-    modeCombo->setMinimumWidth(94);
-    modeCombo->addItem(ui::trUi("AppInputChinese", japanese), "zh");
-    modeCombo->addItem(ui::trUi("AppInputJapanese", japanese), "ja");
-    modeCombo->addItem(ui::trUi("AppInputEnglish", japanese), "en");
-    if (auto *model = qobject_cast<QStandardItemModel *>(modeCombo->model())) {
-      if (auto *item = model->item(0))
-        item->setEnabled(settings.chineseEnabled());
-      if (auto *item = model->item(1))
-        item->setEnabled(settings.japaneseEnabled());
-    }
-    int idx = modeCombo->findData(
-        QString::fromStdString(settings.appInputModes[i].second));
-    modeCombo->setCurrentIndex(idx >= 0 ? idx : 2);
-    connect(modeCombo, &QComboBox::currentIndexChanged, this,
-            [this, i, modeCombo](int cIdx) {
-              if (i >= settings.appInputModes.size() || cIdx < 0)
+    auto *modePill = new ui::PillSegmentGroup(rowWidget);
+    modePill->setOptions({
+        {"zh", QStringLiteral("中"), ui::trUi("AppInputChinese", japanese)},
+        {"ja", QStringLiteral("あ"), ui::trUi("AppInputJapanese", japanese)},
+        {"en", QStringLiteral("英"), ui::trUi("AppInputEnglish", japanese)},
+    });
+    modePill->setOptionEnabled("zh", settings.chineseEnabled());
+    modePill->setOptionEnabled("ja", settings.japaneseEnabled());
+    modePill->setPaletteColors(pal);
+    const QString mode =
+        QString::fromStdString(settings.appInputModes[i].second);
+    modePill->setSelectedId(mode == "zh" || mode == "ja" || mode == "en"
+                                ? mode
+                                : QStringLiteral("en"));
+    appRulePills.push_back(modePill);
+    connect(modePill, &ui::PillSegmentGroup::activated, this,
+            [this, i](const QString &id) {
+              if (i >= settings.appInputModes.size())
                 return;
-              settings.appInputModes[i].second =
-                  modeCombo->itemData(cIdx).toString().toStdString();
+              settings.appInputModes[i].second = id.toStdString();
               saveNow();
             });
 
@@ -766,8 +789,8 @@ void SettingsWindow::rebuildAppRulesList() {
     });
 
     hl->addWidget(nameLbl, 1);
-    hl->addWidget(modeCombo, 0);
-    hl->addWidget(delBtn, 0);
+    hl->addWidget(modePill, 0, Qt::AlignVCenter);
+    hl->addWidget(delBtn, 0, Qt::AlignVCenter);
     appRulesLayout->addWidget(rowWidget);
   }
 }
@@ -809,17 +832,6 @@ void SettingsWindow::updateLanguageAvailability() {
   if (jaFuzzyCard)
     jaFuzzyCard->setEnabled(ja);
 
-  if (learnedFilterSeg) {
-    learnedFilterSeg->setItemEnabled(1, zh);
-    learnedFilterSeg->setItemEnabled(2, ja);
-    if ((!zh && learnedFilterLang == "zh") ||
-        (!ja && learnedFilterLang == "ja")) {
-      learnedFilterLang = "all";
-      learnedFilterSeg->setCurrentValue(0);
-      rebuildLearnedList();
-    }
-  }
-
   rebuildAppRulesList();
 }
 
@@ -852,6 +864,9 @@ void SettingsWindow::buildAppearancePage() {
                 return;
               settings.uiLanguage = id.toStdString();
               retranslateUi();
+              rebuildThemeSwatches();
+              rebuildThemeOptionsPanel();
+              rebuildThemePluginsList();
               rebuildAppRulesList();
               updatePreviews();
               saveNow();
@@ -1019,9 +1034,6 @@ void SettingsWindow::buildAppearancePage() {
     row->addWidget(effectPill, 0, Qt::AlignVCenter);
     card->addLayout(row);
   }
-
-  addDivider(card);
-  addToggleRow(card, "ReduceMotion", "ReduceMotionHint", &Settings::reduceMotion);
 
   // Dynamic Theme Plugin Options Section (shown only when active theme/effect declares options)
   themeOptionsSection = new QWidget();
@@ -1460,7 +1472,7 @@ void SettingsWindow::buildCandidateWindowPage() {
     lbl->setObjectName("RowTitle");
     candFontCombo = new QComboBox();
     candFontCombo->setFixedWidth(210);
-    candFontCombo->addItems(commonFonts("Noto Sans CJK SC"));
+    candFontCombo->addItems(commonFonts("Noto Sans CJK SC Light"));
     connect(candFontCombo, &QComboBox::currentTextChanged, this,
             [this](const QString &f) {
               if (loading || f.isEmpty())
@@ -2607,30 +2619,28 @@ void SettingsWindow::buildWordsPage() {
   card->addWidget(hint);
 
   wordsEdit = new QPlainTextEdit();
-  wordsEdit->setMinimumHeight(185);
+  wordsEdit->setMinimumHeight(320);
   wordsEdit->setLineWrapMode(QPlainTextEdit::NoWrap);
   wordsSaveTimer = new QTimer(this);
   wordsSaveTimer->setSingleShot(true);
   wordsSaveTimer->setInterval(400);
-  connect(wordsSaveTimer, &QTimer::timeout, this, [this]() {
-    if (loading)
-      return;
-    settings.customWords = wordsEdit->toPlainText().toStdString();
-    saveNow();
-  });
+  connect(wordsSaveTimer, &QTimer::timeout, this,
+          &SettingsWindow::commitWordsDraft);
   connect(wordsEdit, &QPlainTextEdit::textChanged, this, [this]() {
-    if (loading)
+    if (loading || wordsLoading)
       return;
+    if (wordImportStatus)
+      wordImportStatus->clear();
     wordsSaveTimer->start();
   });
   card->addWidget(wordsEdit);
 
   auto *btnRow = new QHBoxLayout();
   btnRow->setContentsMargins(0, 10, 0, 6);
-  auto *importBtn = new QPushButton();
-  importBtn->setObjectName("TintButton");
-  importBtn->setCursor(Qt::PointingHandCursor);
-  connect(importBtn, &QPushButton::clicked, this, [this]() {
+  wordsImportBtn = new QPushButton();
+  wordsImportBtn->setObjectName("TintButton");
+  wordsImportBtn->setCursor(Qt::PointingHandCursor);
+  connect(wordsImportBtn, &QPushButton::clicked, this, [this]() {
     QString filePath = QFileDialog::getOpenFileName(
         this, ui::trUi("ImportWords", japanese), QDir::homePath(),
         "Text Files (*.txt *.tsv);;All Files (*)");
@@ -2645,9 +2655,23 @@ void SettingsWindow::buildWordsPage() {
     QString existing = wordsEdit->toPlainText().trimmed();
     QString merged = existing.isEmpty() ? incoming : (existing + "\n" + incoming);
     wordsEdit->setPlainText(merged);
-    wordImportStatus->setText(QString("已导入：%1").arg(QFileInfo(filePath).fileName()));
+    wordImportStatus->setText(
+        (japanese ? QStringLiteral("読み込み完了：%1")
+                  : QStringLiteral("已导入：%1"))
+            .arg(QFileInfo(filePath).fileName()));
   });
-  btnRow->addWidget(importBtn, 0);
+  btnRow->addWidget(wordsImportBtn, 0);
+  if (platform::usesNativeWordsManager()) {
+    auto *manage = new QPushButton();
+    manage->setObjectName("HeaderActionButton");
+    retranslators.push_back([manage](bool ja) {
+      manage->setText(ja ? QStringLiteral("学習済みユーザー辞書")
+                         : QStringLiteral("管理已学习自造词"));
+    });
+    connect(manage, &QPushButton::clicked, this,
+            [] { platform::openNativeWordsManager(); });
+    btnRow->addWidget(manage, 0);
+  }
   btnRow->addStretch(1);
   card->addLayout(btnRow);
 
@@ -2661,113 +2685,9 @@ void SettingsWindow::buildWordsPage() {
   wordImportStatus->setWordWrap(true);
   card->addWidget(wordImportStatus);
 
-  if (platform::usesNativeWordsManager()) {
-    auto *manage = new QPushButton();
-    manage->setObjectName("HeaderActionButton");
-    retranslators.push_back([manage](bool ja) {
-      manage->setText(ja ? QStringLiteral("学習済みユーザー辞書") : QStringLiteral("管理已学习自造词"));
-    });
-    connect(manage, &QPushButton::clicked, this, [] {
-      platform::openNativeWordsManager();
-    });
-    vl->addWidget(manage);
-  } else {
-  // Learned / Assembled User Words Management Card
-  auto *learnedHeading = new QLabel();
-  learnedHeading->setObjectName("GroupHeading");
-  learnedHeading->setContentsMargins(1, 18, 0, 8);
-  vl->addWidget(learnedHeading);
-
-  QVBoxLayout *learnedCard = nullptr;
-  makePanelCard(vl, learnedCard, 12, 14);
-  {
-    auto *topRow = new QHBoxLayout();
-    topRow->setSpacing(6);
-    learnedFilterSeg = new ui::SegmentGroup();
-    learnedFilterSeg->setItems({
-        {0, QStringLiteral("全部")},
-        {1, QStringLiteral("中文")},
-        {2, QStringLiteral("日本語")},
-    });
-    learnedFilterSeg->setCurrentValue(0);
-    segGroups.push_back(learnedFilterSeg);
-    connect(learnedFilterSeg, &ui::SegmentGroup::valueChanged, this,
-            [this](int v) {
-              learnedFilterLang = v == 1 ? "zh" : (v == 2 ? "ja" : "all");
-              rebuildLearnedList();
-            });
-
-    learnedSearchEdit = new QLineEdit();
-    learnedSearchEdit->setClearButtonEnabled(true);
-    connect(learnedSearchEdit, &QLineEdit::textChanged, this,
-            [this]() { rebuildLearnedList(); });
-
-    learnedRefreshBtn = new QPushButton();
-    learnedRefreshBtn->setObjectName("HeaderActionButton");
-    learnedRefreshBtn->setCursor(Qt::PointingHandCursor);
-    connect(learnedRefreshBtn, &QPushButton::clicked, this,
-            &SettingsWindow::refreshLearnedWords);
-
-    learnedDeleteBtn = new QPushButton();
-    learnedDeleteBtn->setObjectName("DangerButton");
-    learnedDeleteBtn->setCursor(Qt::PointingHandCursor);
-    learnedDeleteBtn->setEnabled(false);
-    connect(learnedDeleteBtn, &QPushButton::clicked, this,
-            &SettingsWindow::deleteSelectedLearnedWords);
-
-    topRow->addWidget(learnedFilterSeg, 0);
-    topRow->addWidget(learnedSearchEdit, 1);
-    topRow->addWidget(learnedRefreshBtn, 0);
-    topRow->addWidget(learnedDeleteBtn, 0);
-    learnedCard->addLayout(topRow);
-    learnedCard->addSpacing(8);
-
-    learnedList = new QListWidget();
-    learnedList->setMinimumHeight(140);
-    learnedList->setMaximumHeight(220);
-    learnedList->setAlternatingRowColors(false);
-    connect(learnedList, &QListWidget::itemChanged, this, [this]() {
-      int checked = 0;
-      for (int i = 0; i < learnedList->count(); ++i)
-        if (learnedList->item(i)->checkState() == Qt::Checked)
-          ++checked;
-      learnedDeleteBtn->setEnabled(!learnedProc && checked > 0);
-    });
-    learnedCard->addWidget(learnedList);
-    learnedCard->addSpacing(6);
-
-    learnedStatusLabel = new QLabel();
-    learnedStatusLabel->setObjectName("RowHint");
-    learnedStatusLabel->setWordWrap(true);
-    learnedCard->addWidget(learnedStatusLabel);
-
-    retranslators.push_back(
-        [this, learnedHeading](bool ja) {
-          learnedHeading->setText(ja ? QStringLiteral("学習済みユーザー辞書")
-                                     : QStringLiteral("已学习自造词库"));
-          learnedFilterSeg->setItems({
-              {0, ja ? QStringLiteral("すべて") : QStringLiteral("全部")},
-              {1, QStringLiteral("中文")},
-              {2, QStringLiteral("日本語")},
-          });
-          learnedFilterSeg->setItemEnabled(1, settings.chineseEnabled());
-          learnedFilterSeg->setItemEnabled(2, settings.japaneseEnabled());
-          learnedFilterSeg->setCurrentValue(learnedFilterLang == "zh" ? 1
-                                            : learnedFilterLang == "ja" ? 2
-                                                                        : 0);
-          learnedSearchEdit->setPlaceholderText(
-              ja ? QStringLiteral("読み・語句を検索…")
-                 : QStringLiteral("搜索读音或词条…"));
-          learnedRefreshBtn->setText(ja ? QStringLiteral("更新")
-                                        : QStringLiteral("刷新"));
-          learnedDeleteBtn->setText(ja ? QStringLiteral("選択を削除")
-                                       : QStringLiteral("删除所选"));
-        });
-  }
-  }
-  retranslators.push_back([hint, importBtn, importHint](bool ja) {
+  retranslators.push_back([this, hint, importHint](bool ja) {
     hint->setText(ui::trUi("WordHint", ja));
-    importBtn->setText(ui::trUi("ImportWords", ja));
+    wordsImportBtn->setText(ui::trUi("ImportWords", ja));
     importHint->setText(ui::trUi("WordImportHint", ja));
   });
 
@@ -2775,47 +2695,186 @@ void SettingsWindow::buildWordsPage() {
   pages->addWidget(page);
 }
 
-void SettingsWindow::refreshLearnedWords() {
-  if (!learnedList || learnedProc)
+void SettingsWindow::refreshAssembledWords() {
+  if (!wordsEdit || wordProc || platform::usesNativeWordsManager())
     return;
-  learnedLoadedOnce = true;
-  learnedList->setEnabled(false);
-  learnedRefreshBtn->setEnabled(false);
-  learnedDeleteBtn->setEnabled(false);
-  pendingEntries.clear();
-  deletedCount = 0;
-  deletingEntries = !wordTasks.empty();
-  learnedStatusLabel->setText(deletingEntries
-      ? (japanese ? QStringLiteral("削除中…") : QStringLiteral("正在删除…"))
-      : (japanese ? QStringLiteral("読み込み中…") : QStringLiteral("正在读取自造词库…")));
-  // Pop tasks from the back. Only publish a complete bilingual snapshot.
-  wordTasks.insert(wordTasks.begin(), {{"ja", {}}, {"zh", {}}});
+  wordsLoadedOnce = true;
+  wordsLoading = true;
+  wordsEdit->setReadOnly(true);
+  if (wordsImportBtn)
+    wordsImportBtn->setEnabled(false);
+  pendingAssembledKeys.clear();
+  if (wordImportStatus)
+    wordImportStatus->setText(
+        japanese ? QStringLiteral("学習済み語句を読み込み中…")
+                 : QStringLiteral("正在读取已学习词条…"));
+  // Pop tasks from the back. Only merge once both languages finish loading.
+  wordTasks.insert(wordTasks.begin(), {{"ja", {}, {}}, {"zh", {}, {}}});
   nextWordTask();
+}
+
+void SettingsWindow::mergeAssembledWords(const std::vector<QString> &keys) {
+  std::set<QString> configured;
+  for (const auto &line : wordsEdit->toPlainText().split('\n')) {
+    const QString k = editorWordKey(line);
+    if (!k.isEmpty())
+      configured.insert(k);
+  }
+  QStringList additions;
+  for (const auto &key : keys) {
+    if (assembledWords.insert(key).second && !configured.count(key)) {
+      assembledOnly.insert(key);
+      QString line = key;
+      line.replace('\t', ' ');
+      additions.append(line);
+    }
+  }
+  if (!additions.isEmpty()) {
+    const bool prevLoading = loading;
+    loading = true;
+    const QString existing = wordsEdit->toPlainText();
+    const QString joined = additions.join('\n');
+    wordsEdit->setPlainText(existing.isEmpty()
+                                ? joined
+                                : (existing.endsWith('\n')
+                                       ? existing + joined
+                                       : existing + '\n' + joined));
+    loading = prevLoading;
+  }
+}
+
+void SettingsWindow::commitWordsDraft() {
+  if (loading || wordsLoading || !wordsEdit)
+    return;
+  if (wordProc) {
+    wordsDirtyDuringSave = true;
+    return;
+  }
+  const QStringList rawLines = wordsEdit->toPlainText().split('\n');
+  std::set<QString> kept;
+  QStringList customLines;
+  customLines.reserve(rawLines.size());
+  for (const auto &raw : rawLines) {
+    QString line = raw;
+    if (line.endsWith('\r'))
+      line.chop(1);
+    const QString key = editorWordKey(line);
+    if (!key.isEmpty())
+      kept.insert(key);
+    if (key.isEmpty() || !assembledOnly.count(key))
+      customLines.append(line);
+  }
+  while (!customLines.isEmpty() && customLines.last().trimmed().isEmpty() &&
+         !assembledOnly.empty())
+    customLines.removeLast();
+  const std::string newCustom =
+      assembledOnly.empty() ? wordsEdit->toPlainText().toStdString()
+                            : customLines.join('\n').toStdString();
+  if (newCustom != settings.customWords) {
+    settings.customWords = newCustom;
+    saveNow();
+  }
+
+  std::vector<QString> zhRemoved, jaRemoved;
+  for (const auto &key : assembledWords) {
+    if (kept.count(key))
+      continue;
+    if (key.startsWith("ja\t"))
+      jaRemoved.push_back(key);
+    else if (key.startsWith("zh\t"))
+      zhRemoved.push_back(key);
+  }
+  auto enqueue = [this](const QString &lang,
+                        const std::vector<QString> &keys) {
+    const int prefixLen = lang.size() + 1;
+    for (size_t pos = 0; pos < keys.size(); pos += 64) {
+      const size_t end = std::min(keys.size(), pos + 64);
+      QStringList batch;
+      std::vector<QString> chunk;
+      for (size_t i = pos; i < end; ++i) {
+        batch.append(keys[i].mid(prefixLen));
+        chunk.push_back(keys[i]);
+      }
+      wordTasks.push_back(
+          {lang, ("delete_batch\n" + batch.join('\n')).toUtf8(),
+           std::move(chunk)});
+    }
+  };
+  enqueue("zh", zhRemoved);
+  enqueue("ja", jaRemoved);
+  if (!wordTasks.empty())
+    nextWordTask();
+}
+
+void SettingsWindow::flushPendingWordDeletes() {
+  if (wordProc) {
+    if (wordsLoading) {
+      stopWordProc();
+      wordTasks.clear();
+      return;
+    }
+    wordProc->waitForFinished(3000);
+    if (wordProc && wordProc->state() != QProcess::NotRunning)
+      stopWordProc();
+  }
+  const auto cli = findFinputCli();
+  if (cli.isEmpty()) {
+    wordTasks.clear();
+    return;
+  }
+  while (!wordTasks.empty()) {
+    const auto task = wordTasks.back();
+    wordTasks.pop_back();
+    if (task.payload.isEmpty())
+      continue;
+    QProcess syncProc;
+    syncProc.start(cli, {"--manage-words", task.lang, "-"});
+    if (syncProc.waitForStarted(1000)) {
+      syncProc.write(task.payload);
+      syncProc.closeWriteChannel();
+      syncProc.waitForFinished(3000);
+    }
+  }
 }
 
 void SettingsWindow::wordTaskFailed() {
   wordTasks.clear();
-  pendingEntries.clear();
-  learnedLoadedOnce = false;
-  learnedRefreshBtn->setEnabled(true);
-  learnedStatusLabel->setText(deletingEntries
-      ? (japanese ? QStringLiteral("処理失敗。削除確認済み %1 件。再読み込みしてください。")
-                  : QStringLiteral("操作失败，已确认删除 %1 条。请刷新核对词库。")).arg(deletedCount)
-      : (japanese ? QStringLiteral("読み込み失敗。再読み込みしてください。")
-                  : QStringLiteral("词库读取失败，请检查 finput-cli 后刷新。")));
+  pendingAssembledKeys.clear();
+  const bool wasLoading = wordsLoading;
+  wordsLoading = false;
+  if (wasLoading) {
+    wordsLoadedOnce = false;
+    if (wordsEdit)
+      wordsEdit->setReadOnly(false);
+    if (wordsImportBtn)
+      wordsImportBtn->setEnabled(true);
+  }
+  if (wordImportStatus)
+    wordImportStatus->setText(
+        wasLoading
+            ? (japanese ? QStringLiteral("学習済み語句の読み込みに失敗しました。")
+                        : QStringLiteral("读取已学习词条失败，仍可直接编辑自定义词。"))
+            : (japanese ? QStringLiteral("学習済み語句の削除に失敗しました。")
+                        : QStringLiteral("删除已学习词条失败。")));
 }
 
 void SettingsWindow::nextWordTask() {
   if (wordTasks.empty()) {
-    learnedEntries.swap(pendingEntries);
-    pendingEntries.clear();
-    learnedList->setEnabled(true);
-    learnedRefreshBtn->setEnabled(true);
-    rebuildLearnedList();
-    if (deletingEntries)
-      learnedStatusLabel->setText((japanese ? QStringLiteral("%1 件削除。")
-                                            : QStringLiteral("已删除 %1 条。")).arg(deletedCount)
-                                  + learnedStatusLabel->text());
+    if (wordsLoading) {
+      wordsLoading = false;
+      mergeAssembledWords(pendingAssembledKeys);
+      pendingAssembledKeys.clear();
+      if (wordsEdit)
+        wordsEdit->setReadOnly(false);
+      if (wordsImportBtn)
+        wordsImportBtn->setEnabled(true);
+      if (wordImportStatus)
+        wordImportStatus->clear();
+    }
+    if (wordsDirtyDuringSave) {
+      wordsDirtyDuringSave = false;
+      commitWordsDraft();
+    }
     return;
   }
   const auto cli = findFinputCli();
@@ -2824,112 +2883,57 @@ void SettingsWindow::nextWordTask() {
   const auto task = wordTasks.back();
   wordTasks.pop_back();
   auto *proc = new QProcess(this);
-  learnedProc = proc;
+  wordProc = proc;
   connect(proc, &QProcess::errorOccurred, this, [this, proc](auto error) {
-    if (error == QProcess::FailedToStart && learnedProc == proc) {
-      learnedProc = nullptr;
+    if (error == QProcess::FailedToStart && wordProc == proc) {
+      wordProc = nullptr;
       proc->deleteLater();
       wordTaskFailed();
     }
   });
   connect(proc, &QProcess::finished, this,
           [this, proc, task](int code, QProcess::ExitStatus status) {
-    learnedProc = nullptr;
-    proc->deleteLater();
-    if (status != QProcess::NormalExit || code != 0)
-      return wordTaskFailed();
-    const auto out = proc->readAllStandardOutput();
-    if (!task.payload.isEmpty()) {
-      bool ok = false;
-      int count = out.trimmed().toInt(&ok);
-      if (!ok || count < 0 || count > 64)
-        return wordTaskFailed();
-      deletedCount += count;
-    } else {
-      for (const auto &line : QString::fromUtf8(out).split('\n', Qt::SkipEmptyParts)) {
-        const auto tab = line.indexOf('\t');
-        if (tab <= 0 || tab + 1 == line.size())
-          return wordTaskFailed();
-        pendingEntries.push_back({task.lang, line.left(tab), line.mid(tab + 1)});
-      }
-    }
-    nextWordTask();
-  });
+            wordProc = nullptr;
+            proc->deleteLater();
+            if (status != QProcess::NormalExit || code != 0)
+              return wordTaskFailed();
+            const auto out = proc->readAllStandardOutput();
+            if (!task.payload.isEmpty()) {
+              bool ok = false;
+              int count = out.trimmed().toInt(&ok);
+              if (!ok || count < 0 || count > 64)
+                return wordTaskFailed();
+              for (const auto &k : task.keys) {
+                assembledWords.erase(k);
+                assembledOnly.erase(k);
+              }
+            } else {
+              for (const auto &line :
+                   QString::fromUtf8(out).split('\n', Qt::SkipEmptyParts)) {
+                const auto tab = line.indexOf('\t');
+                if (tab <= 0 || tab + 1 == line.size())
+                  return wordTaskFailed();
+                pendingAssembledKeys.push_back(task.lang + '\t' + line);
+              }
+            }
+            nextWordTask();
+          });
   QTimer::singleShot(30000, proc, [proc] {
     if (proc->state() != QProcess::NotRunning)
       proc->kill();
   });
-  proc->start(cli, {"--manage-words", task.lang, task.payload.isEmpty() ? "list" : "-"});
+  proc->start(cli, {"--manage-words", task.lang,
+                    task.payload.isEmpty() ? "list" : "-"});
   if (!task.payload.isEmpty())
     proc->write(task.payload);
   proc->closeWriteChannel();
 }
 
-void SettingsWindow::rebuildLearnedList() {
-  if (!learnedList || !learnedStatusLabel || !learnedList->isEnabled())
-    return;
-  learnedList->blockSignals(true);
-  learnedList->clear();
-  const QString query =
-      learnedSearchEdit ? learnedSearchEdit->text().trimmed().toLower() : "";
-  int shown = 0;
-  for (const auto &e : learnedEntries) {
-    if (learnedFilterLang != "all" && e.lang != learnedFilterLang)
-      continue;
-    if (!query.isEmpty() && !e.reading.toLower().contains(query) &&
-        !e.word.toLower().contains(query))
-      continue;
-    QString tag = e.lang == "ja" ? QStringLiteral("[日]") : QStringLiteral("[中]");
-    auto *item = new QListWidgetItem(
-        QStringLiteral("%1  %2  ·  %3").arg(tag, e.word, e.reading));
-    item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
-    item->setCheckState(Qt::Unchecked);
-    item->setData(Qt::UserRole, QStringList{e.lang, e.reading, e.word});
-    learnedList->addItem(item);
-    ++shown;
-  }
-  learnedList->blockSignals(false);
-  learnedDeleteBtn->setEnabled(false);
-  if (learnedEntries.empty()) {
-    learnedStatusLabel->setText(
-        japanese ? QStringLiteral("自造語はまだ登録されていません（Tab 文節編集で作成した語句がここに表示されます）")
-                 : QStringLiteral("暂无自造词条（通过 Tab 分段组出的新词会显示在此处，可勾选批量删除）"));
-  } else {
-    learnedStatusLabel->setText(
-        japanese ? QStringLiteral("表示中 %1 / 合計 %2 件").arg(shown).arg(learnedEntries.size())
-                 : QStringLiteral("显示 %1 / 共 %2 条自造词").arg(shown).arg(learnedEntries.size()));
-  }
-}
-
-void SettingsWindow::deleteSelectedLearnedWords() {
-  if (!learnedList || !learnedList->isEnabled() || learnedProc)
-    return;
-  QStringList zhRows, jaRows;
-  for (int i = 0; i < learnedList->count(); ++i) {
-    auto *item = learnedList->item(i);
-    if (item->checkState() != Qt::Checked)
-      continue;
-    const auto fields = item->data(Qt::UserRole).toStringList();
-    if (fields.size() != 3)
-      return;
-    (fields[0] == "ja" ? jaRows : zhRows).append(fields[1] + '\t' + fields[2]);
-  }
-  auto enqueue = [this](const QString &lang, const QStringList &rows) {
-    for (int pos = 0; pos < rows.size(); pos += 64)
-      wordTasks.push_back({lang, ("delete_batch\n" + rows.mid(pos, 64).join('\n')).toUtf8()});
-  };
-  enqueue("zh", zhRows);
-  enqueue("ja", jaRows);
-  if (wordTasks.empty())
-    return;
-  refreshLearnedWords();
-}
-
 void SettingsWindow::selectPage(int index) {
   if (index < 0 || index >= 8)
     return;
-  if (index == 7 && !learnedLoadedOnce)
-    refreshLearnedWords();
+  if (index == 7 && !wordsLoadedOnce)
+    refreshAssembledWords();
   currentPageIdx = index;
   for (int i = 0; i < pages->count(); ++i) {
     auto *w = pages->widget(i);
@@ -2976,6 +2980,8 @@ void SettingsWindow::applyTheme() {
   for (auto *sw : dynamicThemeToggles)
     sw->setPaletteColors(pal);
   for (auto *pg : pillGroups)
+    pg->setPaletteColors(pal);
+  for (auto *pg : appRulePills)
     pg->setPaletteColors(pal);
   for (auto *sg : segGroups)
     sg->setPaletteColors(pal);
@@ -3106,16 +3112,21 @@ void SettingsWindow::syncUiFromSettings() {
   }
   prevPageCombo->setCurrentText(QString::fromStdString(settings.prevPage));
   nextPageCombo->setCurrentText(QString::fromStdString(settings.nextPage));
+  assembledWords.clear();
+  assembledOnly.clear();
+  wordsLoadedOnce = false;
   wordsEdit->setPlainText(QString::fromStdString(settings.customWords));
 
   loading = false;
   applyTheme();
+  retranslateUi();
   rebuildThemeSwatches();
   rebuildThemeOptionsPanel();
   rebuildThemePluginsList();
-  retranslateUi();
   updateLanguageAvailability();
   updatePreviews();
+  if (currentPageIdx == 7)
+    refreshAssembledWords();
 }
 
 void SettingsWindow::reloadFromDisk() {
@@ -3134,9 +3145,9 @@ void SettingsWindow::resetToDefaults() {
 void SettingsWindow::closeEvent(QCloseEvent *event) {
   if (wordsSaveTimer && wordsSaveTimer->isActive()) {
     wordsSaveTimer->stop();
-    settings.customWords = wordsEdit->toPlainText().toStdString();
-    saveNow();
+    commitWordsDraft();
   }
+  flushPendingWordDeletes();
   QMainWindow::closeEvent(event);
 }
 

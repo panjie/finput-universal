@@ -12,6 +12,7 @@
 #include <QComboBox>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -79,7 +80,6 @@ void testRoundTripAndLegacy(const fs::path &dir) {
   s.japaneseFuzzyGeminate = true;
   s.japaneseFuzzyYoon = true;
   s.customWords = "zh xinghe 星河\nja hoshizora 星空";
-  s.reduceMotion = true;
   s.voiceEnabled = true;
   s.voiceLanguage = "ja";
   s.voiceOutputMode = "live";
@@ -253,27 +253,53 @@ collectgarbage("collect")
   check(win.findChild<QLabel *>("StatusText") == nullptr,
         "redundant bottom status footer removed");
 
-  auto *words = win.findChild<QListWidget *>();
-  auto *remove = words ? words->parentWidget()->findChild<QPushButton *>("DangerButton") : nullptr;
-  check(words && remove && !words->isEnabled() && !remove->isEnabled(),
-        "word list locked until both languages load");
-  auto waitForList = [&] {
-    for (int i = 0; i < 400 && !words->isEnabled(); ++i) {
+  // Unified Words editor merges learned/assembled words into the single text box.
+  check(win.findChild<QListWidget *>() == nullptr,
+        "separate learned words list card removed");
+  auto *wordsEdit = win.findChild<QPlainTextEdit *>();
+  check(wordsEdit && wordsEdit->isReadOnly(),
+        "words editor read-only until both languages load");
+  auto waitForWords = [&] {
+    for (int i = 0; i < 400 && wordsEdit->isReadOnly(); ++i) {
       app.processEvents();
       std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
-    check(words->isEnabled(), "word list did not finish loading");
+    check(!wordsEdit->isReadOnly(), "words editor did not finish loading");
   };
-  waitForList();
+  waitForWords();
   fs::remove(seed);
-  check(words->count() == 2, "loaded both assembled words");
-  words->item(0)->setCheckState(Qt::Checked);
-  check(remove->isEnabled(), "checked word enables deletion");
-  remove->click();
-  check(!words->isEnabled() && !remove->isEnabled(), "prevent stale list edits during delete");
-  waitForList();
-  check(words->count() == 1 && words->item(0)->text().contains("自造词乙"),
-        "only checked word removed after asynchronous reload");
+  const QString mergedText = wordsEdit->toPlainText();
+  check(mergedText.contains("zh worda 自造词甲") &&
+            mergedText.contains("zh wordb 自造词乙"),
+        "loaded and merged both assembled words into unified editor");
+  check(finput::loadSettings(cfg).customWords.empty(),
+        "merging assembled words does not duplicate them into CustomWords");
+
+  // Delete one assembled word and add a custom word in the same editor.
+  wordsEdit->setPlainText("zh wordb 自造词乙\nzh xinghe 星河");
+  for (int i = 0; i < 120; ++i) {
+    app.processEvents();
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+  }
+  check(finput::loadSettings(cfg).customWords == "zh xinghe 星河",
+        "only custom word saved to CustomWords without duplicating assembled word");
+
+  // Verify deleted assembled word was removed from LevelDB while remaining one persists.
+  {
+    finput::SettingsWindow win2(cfg);
+    win2.selectPage(7);
+    auto *edit2 = win2.findChild<QPlainTextEdit *>();
+    check(edit2 != nullptr, "second window words editor present");
+    for (int i = 0; i < 400 && edit2->isReadOnly(); ++i) {
+      app.processEvents();
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    check(!edit2->isReadOnly(), "second window finished loading assembled words");
+    const QString reloaded = edit2->toPlainText();
+    check(!reloaded.contains("自造词甲") && reloaded.contains("zh wordb 自造词乙") &&
+              reloaded.contains("zh xinghe 星河"),
+          "deleted assembled word removed from DB and remaining + custom words kept");
+  }
 
   auto boxes = win.findChildren<QCheckBox *>();
   check(boxes.size() >= 25, "expected Windows-replica toggle switches");
@@ -288,6 +314,15 @@ collectgarbage("collect")
   check(simpBox != nullptr && simpBox->isChecked(), "Simplification toggle default checked");
   simpBox->setChecked(false);
   check(!finput::loadSettings(cfg).simplification, "toggle saved Simplification=false");
+
+  auto darkStyle = finput::ui::buildWindowStyleSheet(finput::ui::buildPalette("Green", true));
+  check(darkStyle.contains("rgba(217,56,56,42)"),
+        "DangerButton uses translucent dangerTint rgba instead of opaque hex");
+  check(finput::Settings{}.candidateFont == "Noto Sans CJK SC Light",
+        "default candidate font is Noto Sans CJK SC Light");
+  check(darkStyle.contains("font-weight: 700;") &&
+            darkStyle.contains("font-family: \"Noto Sans CJK SC\""),
+        "settings window titles use Noto Sans CJK SC Bold");
 
   // Switch shortcut combo on Input page.
   win.selectPage(0);
@@ -368,6 +403,50 @@ collectgarbage("collect")
             jaDirectBox->isEnabled() && zhFuzzyBox->isEnabled() &&
             jaFuzzyBox->isEnabled(),
         "all language options re-enabled in bilingual mode");
+
+  // App default input mode uses the same PillSegmentGroup style and disables inactive language.
+  {
+    QLineEdit *appEdit = nullptr;
+    QPushButton *addBtn = nullptr;
+    for (auto *le : win.findChildren<QLineEdit *>()) {
+      if (le->isVisibleTo(&win)) {
+        appEdit = le;
+        break;
+      }
+    }
+    for (auto *btn : win.findChildren<QPushButton *>()) {
+      if (btn->text() == "添加") {
+        addBtn = btn;
+        break;
+      }
+    }
+    check(appEdit && addBtn, "app input mode add controls present");
+    appEdit->setText("foot");
+    addBtn->click();
+    auto findAppRulePill = [&]() -> finput::ui::PillSegmentGroup * {
+      for (auto *pg : win.findChildren<finput::ui::PillSegmentGroup *>()) {
+        if (pg != inputLangPill && pg != defaultLangPill &&
+            pg->isVisibleTo(&win) && pg->isOptionEnabled("en"))
+          return pg;
+      }
+      return nullptr;
+    };
+    auto *appPill = findAppRulePill();
+    check(appPill != nullptr && appPill->currentId() == "en",
+          "app rule uses PillSegmentGroup defaulting to en");
+    appPill->setSelectedId("zh");
+    emit appPill->activated("zh");
+    auto savedRules = finput::loadSettings(cfg).appInputModes;
+    check(savedRules.size() == 1 && savedRules[0].first == "foot" &&
+              savedRules[0].second == "zh",
+          "app rule pill saves mode change");
+    selectInputLang("zh");
+    appPill = findAppRulePill();
+    check(appPill != nullptr && appPill->isOptionEnabled("zh") &&
+              !appPill->isOptionEnabled("ja"),
+          "app rule pill disables ja in zh-only mode");
+    selectInputLang("both");
+  }
 
   // Voice page Windows-parity controls (models, trigger, overlay, mutual exclusion)
   win.selectPage(3);
@@ -604,15 +683,10 @@ end
               rt.themePlugin()->swatchColors(true)[1] == QColor("#00F5D4"),
           "multi-stop swatchColors preserves full gradient stops");
 
-    ts.reduceMotion = true;
-    rt.sync(ts, themesDir, true);
-    check(rt.hasSurfaceShader() && !rt.wantsAnimation() && !rt.hasWindowEffect(),
-          "reduced motion retains shader without animation");
-    ts.reduceMotion = false;
     std::ofstream(rt.themePlugin()->directory / "overlay.lua", std::ios::app) << "\n-- change";
     check(rt.resourcesChanged(themesDir), "Lua hot reload without editing manifest");
     rt.sync(ts, themesDir, true);
-    check(rt.hasLuaOverlay() && rt.wantsAnimation(), "resume plugin animations");
+    check(rt.hasLuaOverlay() && rt.wantsAnimation(), "plugin animations remain active after hot reload");
 
     // Render CandidateCard with custom theme shader + Lua overlay + prompt + accentSelection
     finput::ui::CardOptions co;

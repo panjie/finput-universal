@@ -755,7 +755,7 @@ void CandidatePreviewWidget::setPreviewOptions(const QString &font, int sizePt,
                                                bool horiz, int lineCount,
                                                int perLine, SeasonalEffect fx,
                                                ThemeRuntime *runtime) {
-  fontFamily = font.isEmpty() ? "Noto Sans CJK SC" : font;
+  fontFamily = font.isEmpty() ? "Noto Sans CJK SC Light" : font;
   fontSizePt = std::clamp(sizePt, 9, 20);
   horizontal = horiz;
   lines = std::clamp(lineCount, 1, 3);

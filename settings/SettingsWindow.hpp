@@ -6,13 +6,13 @@
 #include <QMainWindow>
 #include <filesystem>
 #include <functional>
+#include <set>
 #include <vector>
 
 class QComboBox;
 class QFrame;
 class QLabel;
 class QLineEdit;
-class QListWidget;
 class QPlainTextEdit;
 class QProcess;
 class QProgressBar;
@@ -136,6 +136,7 @@ private:
   QWidget *switchRow = nullptr;
   QComboBox *switchCombo = nullptr;
   QVBoxLayout *appRulesLayout = nullptr;
+  std::vector<ui::PillSegmentGroup *> appRulePills;
   QLineEdit *appNameEdit = nullptr;
   void updateLanguageAvailability();
 
@@ -242,39 +243,31 @@ private:
   QLabel *jaFuzzyHeading = nullptr;
   QFrame *jaFuzzyCard = nullptr;
 
-  // Words page controls
+  // Words page controls (unified custom + learned/assembled words editor)
   QPlainTextEdit *wordsEdit = nullptr;
+  QPushButton *wordsImportBtn = nullptr;
   QLabel *wordImportStatus = nullptr;
   QTimer *wordsSaveTimer = nullptr;
-  struct LearnedEntry {
-    QString lang;
-    QString reading;
-    QString word;
-  };
-  std::vector<LearnedEntry> learnedEntries;
-  QString learnedFilterLang = "all";
-  ui::SegmentGroup *learnedFilterSeg = nullptr;
-  QLineEdit *learnedSearchEdit = nullptr;
-  QListWidget *learnedList = nullptr;
-  QPushButton *learnedRefreshBtn = nullptr;
-  QPushButton *learnedDeleteBtn = nullptr;
-  QLabel *learnedStatusLabel = nullptr;
-  QProcess *learnedProc = nullptr;
+  std::set<QString> assembledWords;
+  std::set<QString> assembledOnly;
+  std::vector<QString> pendingAssembledKeys;
+  QProcess *wordProc = nullptr;
   struct WordTask {
     QString lang;
     QByteArray payload; // Empty for listing.
+    std::vector<QString> keys;
   };
   std::vector<WordTask> wordTasks;
-  std::vector<LearnedEntry> pendingEntries;
-  int deletedCount = 0;
-  bool deletingEntries = false;
-  bool learnedLoadedOnce = false;
+  bool wordsLoadedOnce = false;
+  bool wordsLoading = false;
+  bool wordsDirtyDuringSave = false;
   void nextWordTask();
   void wordTaskFailed();
-  void stopLearnedProc();
-  void refreshLearnedWords();
-  void rebuildLearnedList();
-  void deleteSelectedLearnedWords();
+  void stopWordProc();
+  void refreshAssembledWords();
+  void mergeAssembledWords(const std::vector<QString> &keys);
+  void commitWordsDraft();
+  void flushPendingWordDeletes();
 };
 
 } // namespace finput

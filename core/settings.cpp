@@ -376,8 +376,6 @@ public:
         s.colorScheme = std::move(str);
       else if (key == "ColorSeed" && parseInt(iv))
         s.colorSeed = iv;
-      else if (key == "ReduceMotion" && parseBool(b))
-        s.reduceMotion = b;
       else if (key == "EffectId" && parseString(str))
         s.effectId = std::move(str);
       else if (key == "EffectSeed" && parseInt(iv))
@@ -676,7 +674,6 @@ bool saveSettings(const fs::path &path, const Settings &input,
       << "  \"Theme\": " << escapeJson(s.theme) << ",\n"
       << "  \"ColorScheme\": " << escapeJson(s.colorScheme) << ",\n"
       << "  \"ColorSeed\": " << s.colorSeed << ",\n"
-      << "  \"ReduceMotion\": " << b(s.reduceMotion) << ",\n"
       << "  \"EffectId\": " << escapeJson(s.effectId) << ",\n"
       << "  \"EffectSeed\": " << s.effectSeed << ",\n"
       << "  \"ThemeOptions\": {";

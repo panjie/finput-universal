@@ -194,7 +194,7 @@ private:
 class CandidatePreviewWidget final : public QWidget {
   Q_OBJECT
   Palette pal;
-  QString fontFamily = "Noto Sans CJK SC";
+  QString fontFamily = "Noto Sans CJK SC Light";
   int fontSizePt = 12;
   bool horizontal = true;
   int lines = 1;

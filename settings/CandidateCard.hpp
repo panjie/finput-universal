@@ -62,7 +62,7 @@ struct CardOptions {
   QStringList words;
   QList<uint8_t> marks;
   QString layout;
-  QString family = QStringLiteral("Noto Sans CJK SC");
+  QString family = QStringLiteral("Noto Sans CJK SC Light");
   int points = 12;
   bool horizontal = true;
   int perLine = 7;
