@@ -64,3 +64,7 @@ paru -S fcitx5-finput-git
 ## 系统安装
 
 在没有同名用户级插件的环境中使用 `sudo pacman -U "$new_package"` 安装或升级。重启 Fcitx5 后，将 Finput 中文、日文和英文加入输入法组。需要回退时安装保留的旧包。使用 `sudo pacman -R fcitx5-finput` 卸载，个人数据位于 XDG 用户目录。已有 `~/.local/opt/finput` 安装的桌面可继续使用[用户级更新与回退](linux-desktop.md#finput-独立候选窗)，避免两份插件抢占同一个输入法名称。
+
+## 自动构建和发布检查
+
+[Linux 工作流](../.github/workflows/linux.yml) 在针对仓库的 PR、main 推送、v 开头的标签和手动触发时，在 Arch 容器中验证 AUR 元数据、构建完整资源、运行 makepkg 与 CTest，并在临时根目录重装和卸载软件包。标签构建仅上传源码归档及 SHA-256，含第三方资源的本地二进制包不会上传。[Windows 工作流](../.github/workflows/windows.yml) 支持手动和 v 标签触发，上传安装器及校验文件。两者都不会自动创建公开 Release 或推送 AUR。

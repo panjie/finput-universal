@@ -397,7 +397,7 @@ class Addon final : public InputMethodEngine {
   ICUUID immersiveTarget{};
   std::chrono::steady_clock::time_point immersiveDeadline{};
   std::unique_ptr<EventSourceTime> reapEditor;
-  void checkEditorExit() {
+  void checkEditorExit(bool shuttingDown = false) {
     if (immersivePid <= 0)
       return;
     auto status = ::waitpid(immersivePid, nullptr, WNOHANG);
@@ -405,6 +405,9 @@ class Addon final : public InputMethodEngine {
       immersivePid = -1;
       return;
     }
+    // The Fcitx event loop has already stopped during addon unload.
+    if (shuttingDown)
+      return;
     reapEditor = instance.eventLoop().addTimeEvent(
         CLOCK_MONOTONIC, fcitx::now(CLOCK_MONOTONIC) + 500000, 10000,
         [this](auto *, uint64_t) {
@@ -413,7 +416,7 @@ class Addon final : public InputMethodEngine {
         });
   }
 
-  void closeImmersiveSocket() {
+  void closeImmersiveSocket(bool shuttingDown = false) {
     immersiveTimeout.reset();
     immersiveIo.reset();
     immersiveBuf.clear();
@@ -421,7 +424,7 @@ class Addon final : public InputMethodEngine {
       ::close(immersiveFd);
       immersiveFd = -1;
     }
-    checkEditorExit();
+    checkEditorExit(shuttingDown);
   }
   void flushImmersiveCommit(InputContext *ic) {
     if (!immersiveTimeout || !ic || ic->uuid() != immersiveTarget ||
@@ -710,7 +713,7 @@ public:
           }
         }));
   }
-  ~Addon() override { closeImmersiveSocket(); }
+  ~Addon() override { closeImmersiveSocket(true); }
   void activate(const InputMethodEntry &entry,
                 InputContextEvent &event) override {
     auto *ic = event.inputContext();

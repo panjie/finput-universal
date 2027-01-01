@@ -53,7 +53,7 @@ cmake --build build/windows-arm64 --target windows-installer
 - 启用 Qt 时，Windows 本机的 `windows-settings` 在临时目录构建 WPF、准备配置、应用主题变更，并在移除 MSYS2 搜索路径后渲染 Qt 界面。
 - 安装后仍需在 Windows 的记事本等 64 位和 32 位应用中验证 TSF 激活、中日英切换、候选窗、选词、重新登录及卸载。构建测试不注册系统输入法。
 
-仓库包含手动触发的 [Windows x64 工作流](../.github/workflows/windows.yml)（同时包含 32 位 `tip32.dll`）。推送工作流后可在 GitHub Actions 中运行，成功后安装包作为构建产物保留三天。公开分发前请核对随包运行库和模型的授权及源码提供要求。
+仓库包含手动触发或推送 v 开头的标签时运行的 [Windows x64 工作流](../.github/workflows/windows.yml)（同时包含 32 位 `tip32.dll`）。推送工作流后可在 GitHub Actions 中运行，成功后安装包作为构建产物保留三天。公开分发前请核对随包运行库和模型的授权及源码提供要求。
 
 ## 在 Linux 上检查 Windows 组件
 

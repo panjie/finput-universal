@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Repeatable live Wayland desktop integration test for Finput + Fcitx5.
 
-Creates its own focused Qt 6 Wayland window(s) and verifies focus via Hyprland
-before every injected keystroke. Exits immediately if focus moves elsewhere.
+Creates focused Qt 6 windows and verifies focus via Hyprland or isolated Sway
+before each batch of keystrokes. Exits immediately if focus moves elsewhere.
 """
 
 import json
@@ -13,10 +13,7 @@ import time
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QLineEdit, QVBoxLayout, QWidget
 
-
-def active_pid() -> int | None:
-    out = subprocess.check_output(["hyprctl", "activewindow", "-j"], text=True)
-    return json.loads(out).get("pid")
+from desktop_session import active_pid
 
 
 def fcitx(*args: str) -> str:
@@ -93,7 +90,7 @@ def main() -> int:
         for k in keys:
             args.extend(["-k", k, "-s", "25"])
         subprocess.run(["wtype", *args], check=True)
-        pump(0.18)
+        pump(0.55 if os.getenv("FINPUT_TEST_SWAY") else 0.18)
 
     def send_ctrl(widget: QLineEdit, key: str) -> None:
         ensure_focus(widget)

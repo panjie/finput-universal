@@ -9,8 +9,24 @@ void check(bool ok, const char *why) {
     throw std::runtime_error(why);
 }
 int main(int argc, char **argv) try {
-  setenv("QT_QPA_PLATFORM", "offscreen", 1);
+  bool live = argc == 2 && std::string_view(argv[1]) == "--outputs";
+  if (!live)
+    setenv("QT_QPA_PLATFORM", "offscreen", 1);
+  else
+    setenv("QT_IM_MODULE", "compose", 1);
   QApplication app(argc, argv);
+  for (double scale : {1., 1.25, 1.5, 1.6, 2.}) {
+    QRect left(-1280, -240, 1280, 720), right(0, 0, 1920, 1080);
+    Anchor a{1, qRound(1270 * scale), qRound(700 * scale), qRound(20 * scale),
+             Placement::Relative, scale};
+    auto caret = logicalCaret(a, left.topLeft());
+    check(caret == QRect(-10, 460, 1, 20), "scaled relative caret");
+    auto pos = ui::popupPosition(left, caret, QSize(420, 100));
+    check(left.contains(QRect(pos, QSize(420, 100))) && pos.y() < caret.y(),
+          "left screen bounds");
+    check(screenDistance(left, {-1, -241}) < screenDistance(right, {-1, -241}),
+          "nearest monitor in gap");
+  }
   Settings prefs;
   prefs.pageSize = 7;
   prefs.candidateLines = 2;
@@ -54,6 +70,25 @@ int main(int argc, char **argv) try {
     for (int i = 0; i < 4; ++i)
       app.processEvents();
   };
+  if (live) {
+    const auto screens = app.screens();
+    check(screens.size() == 2, "expected two outputs");
+    for (auto *output : {screens[0], screens[1], screens[0]}) {
+      bounds = output->geometry();
+      frame(r);
+      QElapsedTimer clock;
+      clock.start();
+      while (clock.elapsed() < 500) {
+        app.processEvents();
+        usleep(5000);
+      }
+      std::cout << "target " << output->name().toStdString() << " actual "
+                << popup.screen()->name().toStdString() << " scale "
+                << popup.devicePixelRatio() << std::endl;
+      check(popup.isExposed() && popup.screen() == output, "wrong layer output");
+    }
+    return 0;
+  }
   auto buildCard = [&](const Result &res, const Settings &st) {
     ui::CardOptions opts;
     opts.reading = QString::fromStdString(res.preedit);

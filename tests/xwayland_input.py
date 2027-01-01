@@ -53,7 +53,7 @@ def run():
     original = None
     try:
         pump(0.35)
-        if not focused():
+        if not focused() and not os.getenv("FINPUT_TEST_SWAY"):
             subprocess.run(["hyprctl", "dispatch", f'hl.dsp.focus({{ window = "pid:{os.getpid()}" }})'], check=True)
         deadline = time.monotonic() + 2
         while not focused():
@@ -61,20 +61,26 @@ def run():
                 raise RuntimeError('No XWayland focus')
             pump(0.02)
         pump(0.35)
+        if not focused():
+            raise RuntimeError("Test window lost focus")
+        # Initialize XWayland’s virtual keyboard before measuring mode changes.
+        xt.XTestFakeKeyEvent(display, keys["Esc"], 0, C.c_ulong(0))
+        x.XSync(display, 0)
+        pump(.1)
         original = fcitx('-n')
-        for switch in (False, True):
+        for switch in ('steady', 'confirmed', 'immediate'):
             durations = []
             for i in range(10):
                 if not focused():
                     raise RuntimeError('Test window lost focus')
-                if switch:
+                if switch != 'steady':
                     fcitx('-s', 'finput-en')
                     if wait_im('finput-en') != 'finput-en':
                         raise RuntimeError(f"English switch failed: {focused()=} {fcitx('-n')=} {i=}")
                 if not focused():
                     raise RuntimeError('Test window lost focus')
                 fcitx('-s', 'finput')
-                if wait_im('finput') != 'finput':
+                if switch != 'immediate' and wait_im('finput') != 'finput':
                     raise RuntimeError(f"Finput switch failed: {focused()=} {fcitx('-n')=} {i=} {switch=}")
                 edit.preedits.clear()
                 times = []
@@ -84,7 +90,7 @@ def run():
                         pump(times[-1] + 0.007 - time.monotonic())
                     times.append(send(key))
                 durations.extend(1000*(b-a) for a, b in zip(times, times[1:]))
-                pump(0.12)
+                pump(0.25)
                 if edit.text() or not edit.preedits or edit.preedits[-1].replace(' ', '') != 'nihao':
                     raise AssertionError(f'switch={switch} round={i} preedit={edit.preedits!r} raw={edit.text()!r}')
                 send('Esc')

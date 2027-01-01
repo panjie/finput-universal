@@ -1,5 +1,6 @@
 #ifndef _WIN32
 #include "ImmersiveWindow.hpp"
+#include <QWindow>
 #else
 #include <QProcess>
 #include <QDir>
@@ -99,6 +100,17 @@ int main(int argc, char **argv) {
         QPixmap shot = imm.grab();
         shot.save(outFile);
         app.quit();
+      });
+    } else if (app.platformName().startsWith("wayland") && app.screens().size() > 1) {
+      // Let the compositor place the editor on the focused output before
+      // requesting fullscreen. An unmapped Qt window can target the primary.
+      imm.show();
+      QObject::connect(imm.windowHandle(), &QWindow::activeChanged, &imm, [&imm] {
+        if (imm.windowHandle()->isActive() && !imm.isFullScreen())
+          QTimer::singleShot(60, &imm, [&imm] {
+            if (imm.isVisible() && imm.isActiveWindow())
+              imm.showFullScreen();
+          });
       });
     } else {
       imm.showFullScreen();

@@ -44,3 +44,7 @@ python tests/quality/windows_parity.py ../finput --jobs 4
 ```
 
 脚本用 `git show` 读取固定版本，将参考 Lua 写入临时目录，只对两处 Lua 5.5 只读循环变量做兼容处理。每个分片独立使用空配置和临时用户目录。差异明细保存在 `build/desktop/parity-<语料>-<模式>.tsv`，0 表示前 30 未命中。脚本报告差异，不把有意保留的差异视为测试失败。只回放开发集，未读取新盲测集的答案。
+
+## 跨平台学习记录回放
+
+`python tests/quality/windows_parity.py ../finput --learning-only` 用本机 Lua 对照固定 Windows 提交和当前构建中的 finput_memory.lua。使用相同配置和模拟时间，连续 90 天交替读写两种实现生成的记录，比较序列化结果和 0、4、14、30、60、180 天后的分值、排序权重及过期判定。另检查旧 Linux 应用记录衰减和迁移后的 Windows 可读性。完整一致性命令也包含此检查。它验证 Lua 层的记录兼容性，Windows 原生应用和真实跨设备词库仍需单独验收。

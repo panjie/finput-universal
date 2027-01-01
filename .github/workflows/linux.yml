@@ -1,0 +1,46 @@
+name: Linux release checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  arch:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    timeout-minutes: 60
+    steps:
+      - name: Install Arch build dependencies
+        run: |
+          pacman -Syu --noconfirm --needed git cmake python dotnet-sdk fcitx5 librime lua opencc qt6-base layer-shell-qt libzip wayland rime-prelude rime-luna-pinyin noto-fonts-cjk
+          useradd -m builder
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify AUR metadata and build the committed revision
+        run: |
+          chown -R builder:builder "$GITHUB_WORKSPACE"
+          runuser -u builder -- bash -euo pipefail -c '
+            bash scripts/update-aur.sh
+            git diff --exit-code -- packaging/arch/aur/.SRCINFO
+            python tools/full.py --download
+            bash scripts/package-arch.sh
+            bash packaging/arch/verify.sh build/arch.*/*.pkg.tar.zst
+          '
+      - name: Prepare source release
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          git -c safe.directory="$GITHUB_WORKSPACE" archive --prefix=finput/ --format=tar.gz -o finput-source.tar.gz HEAD
+          sha256sum finput-source.tar.gz > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: Finput-source
+          path: |
+            finput-source.tar.gz
+            SHA256SUMS
+          if-no-files-found: error

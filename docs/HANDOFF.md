@@ -1,8 +1,14 @@
 # Finput Universal 交接文档
 
-更新于 2026-12-31，上海时区。面向下一位接手开发的 AI。用户使用中文交流。
+更新于 2027-01-01，上海时区。面向下一位接手开发的 AI。用户使用中文交流。
 
-## 最新进展（2026-12-31 Windows x64/32位/ARM64 接入与 Linux 端验证）
+## 最新进展（2027-01-01 P2 桌面兼容性与可靠性）
+
+完整资源 19/19、精简资源 15/15、更新包 12/12。暂存目录 `build/desktop/candidate-update.04CJ9HdL`，未安装。修复候选窗跨屏重定位、双屏沉浸窗口开错屏、插件退出期间编辑器仍在运行时注册定时器导致的崩溃。更新脚本增加并发锁、备份校验及新增文件回退。已加 Linux 和 Windows 标签构建检查，远端未运行。
+
+[隔离桌面回归](linux-desktop.md#隔离桌面回归2027-01-01) 八组通过，包括双屏候选窗、XWayland 30/30、Qt 6/6、Chromium、Electron 39、Chrome、foot/Neovim、Code OSS 1.138.0（临时 Electron 42）及单屏和双屏沉浸写作。跨平台 Lua 学习记录模拟 90 天对照通过。后续仍需物理多屏、微软发行版 VS Code 和 Windows 原生验收。未触碰盲测集。
+
+## 历史进展（2026-12-31 Windows x64/32位/ARM64 接入与 Linux 端验证）
 
 已接入 Windows TSF、COM 引擎、注册器、单文件安装器与共享 Qt 6 设置界面（详见[Windows 构建说明](windows.md)），并补齐 32 位 `tip32.dll` 构建/校验、ARM64/ARM64X 构建与打包脚本、`finput-settings.exe` 资源图标，以及 `qt-ui` 在安装/升级/迁移/卸载时的进程检测与旧文件清理。已在 Linux 上完成 x64 + Qt + 32 位 `tip32.dll` 交叉编译、`windows-components` PE 与导出校验，以及 x64/ARM64 两套 C# 程序编译检查。尚未在真实 Windows 机器或 GitHub Actions 上执行实际打包、安装与桌面实机输入验收。
 

@@ -1,5 +1,5 @@
 """Manual Hyprland IME smoke test with disposable Chromium and Electron profiles."""
-import json
+from desktop_session import active_window
 from pathlib import Path
 import subprocess as sp
 import tempfile
@@ -18,20 +18,21 @@ def run(program):
             <body style="padding:100px"><textarea id="edit" autofocus></textarea>
             <script>
             const editBox=document.getElementById("edit");
-            setTimeout(()=>{editBox.focus();document.title="FinputReadyFocused"},450);
+            editBox.focus();
+            if (document.activeElement === editBox) document.title="FinputReadyFocused";
             editBox.addEventListener("compositionupdate",e=>document.title="FinputPre"+e.data);
             editBox.oninput=e=>{if(!e.isComposing) document.title="FinputText"+editBox.value};
             editBox.addEventListener("compositionend",e=>document.title="FinputEnd"+e.data);
             </script>""")
-        args = [program, '--user-data-dir='+str(base/'profile'), '--ozone-platform=wayland',
+        args = [program, '--disable-gpu', '--user-data-dir='+str(base/'profile'), '--ozone-platform=wayland',
                 '--enable-wayland-ime', '--wayland-text-input-version=3', '--no-first-run',
-                '--no-default-browser-check', '--disable-background-networking']
+                '--no-default-browser-check', '--disable-background-networking', '--password-store=basic']
         if program.startswith('electron'):
             main = base / 'main.js'
             main.write_text("""const {app,BrowserWindow}=require('electron');
                 let win;
                 app.whenReady().then(()=>{
-                  win=new BrowserWindow({width:640,height:420});
+                  win=new BrowserWindow({width:640,height:420,webPreferences:{backgroundThrottling:false}});
                   win.loadFile(__dirname+'/test.html');
                 });""")
             args.append(str(main))
@@ -40,7 +41,7 @@ def run(program):
         p = sp.Popen(args, stderr=sp.DEVNULL, stdout=sp.DEVNULL)
 
         def title():
-            win = json.loads(command('hyprctl', 'activewindow', '-j'))
+            win = active_window()
             if win.get('pid') != p.pid:
                 raise RuntimeError('Test window lost focus')
             return win['title']
@@ -51,14 +52,14 @@ def run(program):
             time.sleep(.09)
 
         try:
-            for _ in range(100):
+            for _ in range(400):
                 time.sleep(.1)
                 if p.poll() is not None:
                     raise RuntimeError('Application failed to start')
-                if json.loads(command('hyprctl', 'activewindow', '-j')).get('pid') == p.pid:
+                if active_window().get('pid') == p.pid:
                     if 'FinputReadyFocused' in title():
                         break
-            assert 'FinputReadyFocused' in title()
+            assert 'FinputReadyFocused' in title(), title()
             command('fcitx5-remote', '-s', 'finput')
             time.sleep(.3)
             for c in 'nihao':
@@ -73,12 +74,22 @@ def run(program):
         finally:
             if p.poll() is None:
                 p.terminate()
-                p.wait(timeout=5)
+                try:
+                    p.wait(timeout=5)
+                except sp.TimeoutExpired:
+                    p.kill()
+                    p.wait()
 
 
 if __name__ == '__main__':
     targets = ['chromium', 'electron39']
     if Path('/opt/google/chrome/chrome').exists():
         targets.append('/opt/google/chrome/chrome')
+    failures = []
     for target in targets:
-        run(target)
+        try:
+            run(target)
+        except Exception as error:
+            failures.append((target, repr(error)))
+    if failures:
+        raise RuntimeError(failures)

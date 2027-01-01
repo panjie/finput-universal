@@ -78,6 +78,9 @@ int main(int argc, char **argv) try {
     char ack = 0;
     check(read(fd, &ack, 1) == 1 && ack == finput::immersiveAck, "missing ACK");
     std::ofstream(getenv("FINPUT_SUBMIT_SIGNAL")) << "ack";
+    // Keep the editor alive past loop.exit(). Unload must not schedule a
+    // new reap timer on a stopped event loop.
+    usleep(600000);
     return 0;
   }
   bool immersive = argc == 2 && std::string_view(argv[1]) == "immersive";

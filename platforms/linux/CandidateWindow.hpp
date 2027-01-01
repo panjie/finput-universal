@@ -22,6 +22,19 @@
 #endif
 
 namespace finput {
+// Convert only the surface-local offset. Screen origins are already logical.
+inline QRect logicalCaret(const Anchor &a, QPoint origin) {
+  const double scale = a.scale > 0 ? a.scale : 1;
+  return {origin + QPoint(qRound(a.x / scale), qRound(a.y / scale)),
+          QSize(1, std::max(1, qRound(a.height / scale)))};
+}
+
+inline double screenDistance(QRect bounds, QPoint point) {
+  double dx = double(point.x()) - std::clamp(point.x(), bounds.left(), bounds.right());
+  double dy = double(point.y()) - std::clamp(point.y(), bounds.top(), bounds.bottom());
+  return dx * dx + dy * dy;
+}
+
 class Popup final : public QRasterWindow {
   Anchor anchor{};
   Result current{};
@@ -145,6 +158,10 @@ class Popup final : public QRasterWindow {
     resize(size);
 #ifdef FINPUT_LAYER
     if (layer) {
+      // A mapped layer surface is bound to its output until it is remapped.
+      if (isVisible() && (layer->wantsToBeOnActiveScreen() == located ||
+                          (located && layer->screen() != output)))
+        hide();
       if (located)
         layer->setScreen(output);
       layer->setWantsToBeOnActiveScreen(!located);
@@ -171,19 +188,24 @@ class Popup final : public QRasterWindow {
     QRect caret(anchor.x, anchor.y, 1, std::max(anchor.height, 1));
     bool located = anchor.placement == Placement::Global;
     if (anchor.placement == Placement::Relative && origin) {
-      // Fcitx reports surface pixels, Hyprland reports logical window origins.
-      if (anchor.scale > 0)
-        caret = QRect(qRound(anchor.x / anchor.scale),
-                      qRound(anchor.y / anchor.scale), 1,
-                      std::max(1, qRound(anchor.height / anchor.scale)));
-      caret.translate(*origin);
+      caret = logicalCaret(anchor, *origin);
       located = true;
     }
     auto *output =
         located ? QGuiApplication::screenAt(caret.topLeft()) : nullptr;
-    if (!output)
+    if (!output) {
       output = screen();
-    auto bounds = output->geometry();
+      // Rounding at a fractional edge or unplugging an output can leave
+      // the caret in a gap. Pick the closest output instead of the last one.
+      if (located) {
+        const auto point = caret.topLeft();
+        for (auto *candidate : QGuiApplication::screens())
+          if (screenDistance(candidate->geometry(), point) <
+              screenDistance(output->geometry(), point))
+            output = candidate;
+      }
+    }
+    auto bounds = output->availableGeometry();
 
     if (showingIcon()) {
       if (!iconTimer.isActive()) {
@@ -196,7 +218,6 @@ class Popup final : public QRasterWindow {
           QCoreApplication::quit();
         return;
       }
-      bounds = output->availableGeometry();
       int x = caret.right() + gap, y = caret.bottom() + gap;
       if (x + iconSize > bounds.right() + 1)
         x = caret.left() - gap - iconSize;
@@ -413,6 +434,18 @@ public:
       layer->setLayer(LayerShellQt::Window::LayerOverlay);
     }
 #endif
+    auto watch = [this](QScreen *output) {
+      connect(output, &QScreen::geometryChanged, this, [this] { refresh(); });
+      connect(output, &QScreen::availableGeometryChanged, this, [this] { refresh(); });
+    };
+    for (auto *output : QGuiApplication::screens())
+      watch(output);
+    connect(qApp, &QGuiApplication::screenAdded, this, [this, watch](QScreen *output) {
+      watch(output);
+      refresh();
+    });
+    connect(qApp, &QGuiApplication::screenRemoved, this,
+            [this] { refresh(); }, Qt::QueuedConnection);
     connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged,
             this, [this] {
               if (card)

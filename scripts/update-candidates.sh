@@ -19,7 +19,7 @@ esac
 if [[ $mode != --rollback ]]; then
   grep -Fxq "CMAKE_INSTALL_PREFIX:PATH=$prefix" "$build/CMakeCache.txt"
   cmake --build "$build" --parallel 4
-  ctest --test-dir "$build" -R '^(fcitx|settings|management|immersive-addon|mode-icons|popup|popup-addon|sentences|ranking|learning)$' --output-on-failure
+  ctest --test-dir "$build" -R '^(rollback|worker|fcitx|settings|management|immersive-addon|mode-icons|popup|popup-addon|sentences|ranking|learning)$' --output-on-failure
   source_dir=$(mktemp -d "$build/candidate-update.XXXXXXXX")
   cmake --install "$build" --prefix "$source_dir" --component candidate-update
   for file in "${files[@]}"; do test -x "$source_dir/$file"; done
@@ -30,11 +30,16 @@ if [[ $mode != --rollback ]]; then
 else
   source_dir=$(realpath "$2")
   test -f "$source_dir/.finput-candidate-backup"
+  if [[ -s $source_dir/.finput-candidate-backup || -f $source_dir/.sha256 ]]; then
+    (cd "$source_dir" && sha256sum --quiet -c .sha256)
+  fi
 fi
 test -L "$prefix/bin/finput-engine"
 systemctl --user is-active --quiet "$service"
 backups="${XDG_STATE_HOME:-$HOME/.local/state}/finput/backups"
 mkdir -p "$backups"
+exec 9>"$backups/.update.lock"
+flock -n 9 || { echo "Another Finput update is running" >&2; exit 1; }
 backup=$(mktemp -d "$backups/candidates-XXXXXXXX")
 for file in "${files[@]}"; do
   if [[ $file != bin/finput-candidates ]]; then
@@ -46,13 +51,17 @@ for file in "${files[@]}"; do
     cp -p "$prefix/$file" "$backup/$file"
   fi
 done
+: > "$backup/.absent"
 for file in "${data_files[@]}"; do
   if [[ -e $prefix/$file ]]; then
     mkdir -p "$backup/$(dirname "$file")"
     cp -p "$prefix/$file" "$backup/$file"
+  else
+    echo "$file" >> "$backup/.absent"
   fi
 done
-touch "$backup/.finput-candidate-backup"
+(cd "$backup" && find . -type f ! -name .sha256 -print0 | sort -z | xargs -0 sha256sum > .sha256)
+echo v2 > "$backup/.finput-candidate-backup"
 echo "Backup: $backup"
 replace_files() {
   local source=$1 file
@@ -68,9 +77,12 @@ replace_files() {
   done
   for file in "${data_files[@]}"; do
     if [[ -f $source/$file ]]; then
-      mkdir -p "$prefix/$(dirname "$file")"
+      mkdir -p "$prefix/$(dirname "$file")" || return 1
       install -m644 "$source/$file" "$prefix/$file.new.$$" || return 1
       mv -f "$prefix/$file.new.$$" "$prefix/$file" || return 1
+    elif [[ -f $source/.absent ]] && grep -Fxq "$file" "$source/.absent"; then
+      # Old backups lack a manifest. Only delete explicitly absent files.
+      rm -f -- "$prefix/$file" || return 1
     fi
   done
 }

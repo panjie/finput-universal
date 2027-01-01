@@ -1,5 +1,5 @@
 """Manual test of Finput with a disposable Neovim buffer on Wayland."""
-import json
+from desktop_session import active_window
 from pathlib import Path
 import subprocess as sp
 import tempfile
@@ -19,7 +19,7 @@ def run():
                      cwd=tmp, stderr=sp.DEVNULL)
 
         def focus():
-            if json.loads(command('hyprctl', 'activewindow', '-j')).get('pid') != p.pid:
+            if active_window().get('pid') != p.pid:
                 raise RuntimeError('Neovim test lost focus')
 
         try:

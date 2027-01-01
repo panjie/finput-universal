@@ -88,11 +88,19 @@ def main():
     parser.add_argument('windows', type=Path)
     parser.add_argument('--build', type=Path, default=Path('build/desktop'))
     parser.add_argument('--jobs', type=int, default=4)
+    parser.add_argument('--learning-only', action='store_true')
     args = parser.parse_args()
     build = args.build.resolve()
     if args.jobs < 1:
         parser.error('jobs must be positive')
     with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(args.jobs) as pool:
+        memory = Path(tmp) / 'windows-memory.lua'
+        memory.write_bytes(subprocess.check_output([
+            'git', '-C', args.windows, 'show', REV + ':lua/finput_memory.lua']))
+        subprocess.run(['lua', ROOT / 'learning_parity.lua', build / 'data/lua', memory],
+                       cwd=tmp, env=dict(os.environ, FINPUT_PROFILE=tmp), check=True)
+        if args.learning_only:
+            return
         reference = Path(tmp) / 'data'
         prepare(args.windows, build, reference)
         for source, language, count in DEVELOPMENT:

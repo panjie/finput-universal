@@ -104,3 +104,32 @@ systemctl --user start omarchy-fcitx5.service
 - 在 Qt 输入框输入 ni，临时更改页数与行数，继续输入 hao 后仍上屏「你好」。临时启用 CapsLock 长按，正常提交一次。另一次将焦点转到独立测试进程，确认无错发。5 秒超时后编辑器重新显示，关闭后再次打开并提交恢复的草稿，原框只收到一次正文。
 - 安装版 CLI 和 worker 用隔离库验证 135 条分页查询、64 条批量删除、重启后持久化和无效请求报错。不完整管理连接期间的单次按键响应为 0.9 毫秒。
 - foot 两处插入点的变化区域左上角从 (82, 56) 移至 (210, 202)，各连续 6 次截图未见候选消失。首次边缘测试在 Esc 后约 50 毫秒测得 222/5176 像素有差异。稳定窗口布局后，两轮完整复测中 Esc、空格后约 50、150、250 毫秒的差异均为零，另一次失焦中止。截图可能触发重绘，无法排除肉眼可见的瞬时闪烁。未验证多屏。
+
+## 隔离桌面回归（2027-01-01）
+
+已有完整资源和 Qt 构建时，在仓库根目录运行以下命令。需要可建立本地套接字的普通用户环境。每组启动独立的 Sway、D-Bus、XWayland 和 Fcitx5，使用临时 HOME、配置、词库、草稿和应用数据。测试只加载构建目录的 Finput，退出后删除临时目录。直接运行旧的 Python 桌面脚本仍会访问当前桌面。
+
+```bash
+cmake --build build/desktop --parallel 4
+bash tests/headless.sh
+bash tests/headless.sh outputs xwayland_input immersive_dual
+```
+
+环境需要 sway、swaymsg、dbus-run-session、XWayland、wtype、Fcitx5 和 Qt 输入法模块、PySide6、libXtst、LayerShellQt。完整矩阵另需 Chromium、Electron 39、foot 和 Neovim。Google Chrome 在 /opt/google/chrome/chrome 存在时加入测试。Code 默认使用 code，可通过 FINPUT_CODE 指定启动命令，缺失时会报告 SKIP。FINPUT_BUILD 可指定其他完整构建目录。
+
+| 组名 | 验证范围 |
+|---|---|
+| outputs | 两台虚拟显示器，左屏负坐标、1.5 倍，右屏 1 倍。保持候选窗打开，检查往返时的实际输出。常规 popup 测试另覆盖 1、1.25、1.5、1.6、2 倍几何计算 |
+| xwayland_input | 先用一次 Esc 释放初始化 XTest，再分别测试连续中文、等待中文确认、切换命令返回后立即输入，每组 10 次。第三组不轮询当前输入法 |
+| desktop_integration | Qt Wayland 中日英、快捷键、组合保护和密码框 |
+| browser_input | 检查浏览器和 Electron 的预编辑与中文提交事件，使用软件渲染 |
+| editor_input、vscode_input | 检查 foot 中 Neovim 的缓冲区和 Code 自动保存的临时文件 |
+| immersive_input、immersive_dual | 单屏及双屏下长按 CapsLock，核对全屏所在屏幕、原框接收、其他进程误焦点、超时留稿和重开后仅一次提交 |
+
+在当前 Sway 环境，首次构造 XTest 键盘时曾出现首个 n 的按下和释放均未抵达应用 XCB 事件流。初始化之后的 30 轮回归不覆盖该设备首次创建过程，也不模拟在切换请求抵达 Fcitx 之前已经发出的物理按键。虚拟输出测试不涵盖真实显示器热插拔、驱动和 Hyprland 合成效果。
+
+### 更新和回滚
+
+`bash scripts/update-candidates.sh --stage` 仅构建、测试并暂存。安装或回滚时会对备份目录加锁，备份中记录文件校验值及本次更新前不存在的数据文件。回滚时先校验新格式备份，损坏则在停止服务前退出。旧备份没有缺失清单时保留额外数据文件。仅使用自己生成且信任的备份。校验值用于发现损坏，无法证明来源。
+
+`bash tests/rollback.sh` 使用临时安装前缀和模拟服务管理器，覆盖服务启动失败后的自动恢复、显式回滚、清理新增文件和拒绝已损坏备份。此测试不改变系统服务或 MIME 关联。
