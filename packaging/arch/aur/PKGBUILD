@@ -18,7 +18,7 @@ depends=(
   'glibc'
   'gcc-libs'
 )
-optdepends=('python: offline voice input' 'pipewire-audio: microphone recording' 'voxtype: local Whisper speech recognition')
+optdepends=('python: offline voice input' 'pipewire-audio: microphone recording')
 makedepends=(
   'git'
   'cmake'

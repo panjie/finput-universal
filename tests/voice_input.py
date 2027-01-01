@@ -1,4 +1,4 @@
-"""Voice shortcuts, local Whisper and Qt commit with a fixed ALSA speech fixture."""
+"""Voice shortcuts, private offline ASR and Qt commit with a fixed ALSA speech fixture."""
 import os
 import subprocess
 import time
@@ -29,7 +29,7 @@ def send(*keys):
 
 
 def expect(count):
-    for _ in range(150):
+    for _ in range(300):
         pump(.1)
         if len(edit.commits) >= count:
             break
@@ -48,4 +48,5 @@ send(*toggle)
 pump(.9)
 send(*toggle)
 expect(2)
-print('PASS offline Whisper, Right Alt and Ctrl+Alt+Space', edit.commits)
+print('PASS', subprocess.check_output([os.environ['FINPUT_VOICE'], '--check'], text=True).strip(),
+      'Right Alt and Ctrl+Alt+Space', edit.commits)

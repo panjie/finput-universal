@@ -8,11 +8,34 @@ import tempfile
 home = Path.home()
 if home.parent != Path(tempfile.gettempdir()) or os.environ.get("FINPUT_CONFIG") != str(home / "settings.json"):
     raise RuntimeError("Run via CTest with an isolated HOME")
-models = Path(os.environ['XDG_DATA_HOME']) / 'voxtype/models'
+import runpy
+import shutil
+
+helper = home / 'finput-voice'
+shutil.copy2(sys.argv[2], helper)
+assets = runpy.run_path(str(helper))
+models = assets['ROOT']
 models.mkdir(parents=True)
-(models / 'ggml-small.bin').touch()
-os.environ.update(PATH=str(home) + ':' + os.environ['PATH'], FINPUT_VOICE=sys.argv[2],
-                  VOXTYPE_LANGUAGE='cloud-test')
+os.environ.update(PATH=str(home) + ':' + os.environ['PATH'], FINPUT_VOICE=str(helper))
+# A foreign model must never satisfy the Finput readiness check.
+foreign = Path(os.environ['XDG_DATA_HOME']) / 'voxtype/models'
+foreign.mkdir(parents=True)
+(foreign / 'ggml-small.bin').touch()
+assert subprocess.run([helper, '--check']).returncode != 0
+sense, qwen = assets['MODELS']
+for key, files in assets['FILES'].items():
+    if key == qwen:
+        continue
+    for name, (size, sha) in files.items():
+        path = models / key / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open('wb') as f:
+            f.truncate(size)
+(models / 'active').write_text(sense)
+assert subprocess.run([helper, '--select', qwen]).returncode != 0
+assert (models / 'active').read_text() == sense
+assert subprocess.run([helper, '--install', qwen, '--from-dir', home]).returncode != 0
+assert (models / 'active').read_text() == sense
 for name, code in {
     'pw-record': """
 import os, sys, time
@@ -22,17 +45,12 @@ with open(os.path.expanduser('~/starts'), 'a') as f:
 os.write(1, b'\\x80\\x02' * 16000)
 time.sleep(10)
 """,
-    'voxtype': """
-import os, sys, wave
-args = sys.argv
-assert 'VOXTYPE_LANGUAGE' not in os.environ
-assert args[args.index('--source')+1] == 'local'
-assert args[args.index('--local-engine')+1] == 'whisper'
-assert args[args.index('--language')+1] == 'ja'
-with wave.open(args[-1]) as audio:
-    assert audio.getframerate() == 16000 and audio.getnchannels() == 1
-    assert audio.getnframes() == 16000
-print('Processing 16000 samples...\\n\\nテスト')
+    'finput-asr': """
+import os, sys
+assert sys.argv[1] == os.environ['XDG_DATA_HOME'] + '/finput/voice'
+assert sys.argv[2:] == ['sense-voice-small-int8', 'ja']
+assert len(sys.stdin.buffer.read()) == 32000
+print('テスト')
 """
 }.items():
     path = home / name

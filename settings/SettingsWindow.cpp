@@ -1578,38 +1578,78 @@ void SettingsWindow::buildVoicePage() {
   });
   modelCard->addWidget(models);
 #else
+  const auto helper = QCoreApplication::applicationDirPath() + "/finput-voice";
   auto *info = new QLabel();
   info->setObjectName("RowHint");
   info->setWordWrap(true);
+  auto *job = new QProcess(modelCard);
+  QList<QPushButton *> actions;
+  for (auto id : {"sense-voice-small-int8", "qwen3-asr-0.6b-int8"}) {
+    auto *row = new QHBoxLayout();
+    const bool light = actions.empty();
+    auto *label = new QLabel(light ? "SenseVoice-Small · int8" : "Qwen3-ASR-0.6B · int8");
+    auto *button = new QPushButton();
+    button->setObjectName("HeaderActionButton");
+    button->setProperty("modelId", QString::fromLatin1(id));
+    row->addWidget(label, 1);
+    row->addWidget(button);
+    modelCard->addLayout(row);
+    actions.append(button);
+  }
   modelCard->addWidget(info);
-  auto *rescan = new QPushButton();
-  rescan->setObjectName("HeaderActionButton");
-  modelCard->addWidget(rescan, 0, Qt::AlignLeft);
-  auto scan = [info, rescan](bool ja) {
-    const auto dir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
-                     + "/voxtype/models/";
-    QString model;
-    for (auto name : {"small", "base", "large-v3-turbo", "medium", "tiny", "large-v3"})
-      if (QFileInfo::exists(dir + "ggml-" + name + ".bin")) {
-        model = name;
-        break;
-      }
-    QStringList missing;
-    for (auto exe : {"pw-record", "voxtype", "python3"})
-      if (QStandardPaths::findExecutable(exe).isEmpty())
-        missing << exe;
-    if (model.isEmpty())
-      missing << "ggml-small.bin";
-    QString status = missing.isEmpty()
-        ? "Whisper · " + model
-        : (ja ? QStringLiteral("不足  ") : QStringLiteral("缺少  ")) + missing.join(" · ");
-    info->setText(status + "\n" + dir + "\n" +
-        (ja ? QStringLiteral("録音終了後にまとめて入力します。最長120秒。フォーカスを外すと取り消します。")
-            : QStringLiteral("本地识别，结束后一次上屏。最长 120 秒，失焦或按 Esc 取消。")));
-    rescan->setText(ja ? QStringLiteral("再検出") : QStringLiteral("重新检测"));
+  auto scan = [helper, actions, info, job](bool ja) {
+    if (job->state() != QProcess::NotRunning)
+      return;
+    QProcess probe;
+    probe.start(helper, {"--status"});
+    bool ok = probe.waitForFinished(1500) && probe.exitStatus() == QProcess::NormalExit &&
+              probe.exitCode() == 0;
+    const auto status = QString::fromUtf8(probe.readAllStandardOutput()).split('\n');
+    for (auto *button : actions) {
+      auto id = button->property("modelId").toString();
+      bool active = status.contains(id + " active");
+      bool installed = status.contains(id + " installed");
+      button->setProperty("installed", installed);
+      button->setEnabled(ok && !active);
+      auto size = id.startsWith("sense") ? "156 MiB" : "838 MiB";
+      button->setText(active ? "使用中"
+                      : installed ? (ja ? "切り替え" : "切换使用")
+                      : (ja ? QStringLiteral("インストール · ") : QStringLiteral("下载安装 · ")) + size);
+    }
+    if (!ok)
+      info->setText(ja ? "finput-voice と Python 3 を確認してください。" : "请检查 finput-voice 和 Python 3。");
+    else if (QStandardPaths::findExecutable("pw-record").isEmpty())
+      info->setText(ja ? "録音には pw-record が必要です。" : "录音需要安装 pw-record。");
+    else
+      info->setText(ja ? "初回は専用ランタイムも取得します。録音終了後にオフラインで認識します。"
+                       : "首次安装会同时下载专用运行库。录音结束后离线识别，最长 120 秒。");
   };
   retranslators.push_back(scan);
-  connect(rescan, &QPushButton::clicked, this, [this, scan] { scan(japanese); });
+  for (auto *button : actions) {
+    connect(button, &QPushButton::clicked, this, [this, actions, helper, button, job, info] {
+      for (auto *other : actions)
+        other->setEnabled(false);
+      info->setText(japanese ? "モデルを準備しています…" : "正在准备模型，请保持窗口打开…");
+      job->start(helper, {button->property("installed").toBool() ? "--select" : "--install",
+                          button->property("modelId").toString()});
+    });
+  }
+  connect(job, &QProcess::readyReadStandardOutput, this, [job, info, this] {
+    const auto message = QString::fromUtf8(job->readAllStandardOutput()).trimmed();
+    if (!japanese)
+      info->setText(message);
+  });
+  connect(job, &QProcess::finished, this, [this, scan, job](int code, QProcess::ExitStatus state) {
+    scan(japanese);
+    if (code || state != QProcess::NormalExit)
+      QMessageBox::warning(this, "Finput", QString::fromUtf8(job->readAllStandardError()).trimmed());
+  });
+  connect(job, &QProcess::errorOccurred, this, [this, scan, job](QProcess::ProcessError error) {
+    if (error == QProcess::FailedToStart) {
+      scan(japanese);
+      QMessageBox::warning(this, "Finput", job->errorString());
+    }
+  });
 #endif
   makeGroupHeading(vl, "VoiceTrigger", 18);
   QVBoxLayout *trigCard = nullptr;

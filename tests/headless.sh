@@ -19,11 +19,10 @@ test -x "$build/finput-settings"
 home=$(mktemp -d /tmp/finput-test.XXXXXXXX)
 trap 'rm -rf "$home"' EXIT
 if [[ $1 == voice_input ]]; then
-  models="$home/share/voxtype/models"
-  mkdir -p "$models" "$home/tools"
-  model="${XDG_DATA_HOME:-$HOME/.local/share}/voxtype/models/ggml-small.bin"
-  test -f "$model"
-  ln -s "$model" "$models/ggml-small.bin"
+  models="${XDG_DATA_HOME:-$HOME/.local/share}/finput/voice"
+  test -f "$models/active"
+  mkdir -p "$home/share/finput" "$home/tools"
+  ln -s "$models" "$home/share/finput/voice"
   # An absolute fixture replaces pw-record. Never open a microphone.
   cat > "$home/tools/pw-record" <<'EOF'
 #!/bin/sh
@@ -32,7 +31,7 @@ exec sleep 10
 EOF
   chmod +x "$home/tools/pw-record"
   export PATH="$home/tools:$PATH"
-  export FINPUT_VOICE="$PWD/platforms/linux/finput-voice"
+  export FINPUT_VOICE="$build/finput-voice"
 fi
 export HOME="$home" XDG_RUNTIME_DIR="$home" XDG_CONFIG_HOME="$home/config" XDG_CACHE_HOME="$home/cache"
 export XDG_STATE_HOME="$home/state" XDG_DATA_HOME="$home/share" XDG_DATA_DIRS="$build/share:/usr/share"

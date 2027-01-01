@@ -138,12 +138,25 @@ bash tests/headless.sh outputs xwayland_input immersive_dual
 
 ### 离线听写
 
-在设置的「语音输入」页启用，默认关闭。需要 PipeWire 的 `pw-record`、Voxtype（验证版本 1.4.5）和本地多语种 Whisper 模型。先用 Voxtype 准备模型，例如 `~/.local/share/voxtype/models/ggml-small.bin`。设置了 `XDG_DATA_HOME` 时用该目录替代 `~/.local/share`。运行 `~/.local/opt/finput/bin/finput-voice --check` 检查程序和模型文件，不打开麦克风。
+Linux x86_64 在「语音输入」页选择「下载安装」后启用听写，默认关闭。可同时安装与 Windows 相同的 SenseVoice-Small int8（约 156 MiB 下载）和 Qwen3-ASR-0.6B int8（约 838 MiB 下载）。安装成功后会选中该模型，点击「切换使用」在下一次听写生效。首次安装还会下载专用 Sherpa-ONNX 2.0.4 CPU 运行库和 Silero VAD。安装期间保持窗口打开。
+
+模型和运行库由 Finput 单独管理，位于 `$XDG_DATA_HOME/finput/voice`（默认 `~/.local/share/finput/voice`）。从 k2-fsa/sherpa-onnx 的 GitHub 发布页下载，校验归档和解压文件的 SHA-256。听写只调用 Finput 自带的推理程序，缺失模型会提示安装，不查找系统识别器或其他应用的模型。录音需要 PipeWire 的 `pw-record`，管理与听写需要 Python 3。
+
+用户级安装也可从终端管理模型。离线安装可在 `--install` 后追加 `--from-dir /path/to/archives` 指定存放原始模型归档、Linux 运行库归档及 `silero_vad.onnx` 的目录。文件名和校验值见 [finput-voice](../platforms/linux/finput-voice)。
+
+```bash
+voice="$HOME/.local/opt/finput/bin/finput-voice"
+"$voice" --install sense-voice-small-int8
+"$voice" --install qwen3-asr-0.6b-int8
+"$voice" --select sense-voice-small-int8
+"$voice" --status
+"$voice" --check
+```
 
 - 按住右 Alt 说话，松开识别。也可以按 Ctrl+Alt+空格开始，再按一次结束。与桌面快捷键冲突时可在设置中改键。
-- 单次最长 120 秒。录音在内存中传递，调用本机 Whisper，完成后一次性上屏。支持自动检测、跟随输入模式或指定中、日、英。
+- 单次最长 120 秒。录音在内存中传递，使用 Silero VAD 切分语音并由所选模型识别，完成后一次性上屏。支持自动检测、跟随输入模式或指定中、日、英。
 - Esc、切换输入框或开始普通输入会取消听写。输入法正在组词时不启动，应用标为密码或敏感的输入框不触发。
-- `bash tests/headless.sh voice_input` 用 ffmpeg 将 ALSA 测试音频送入隔离桌面，使用本地 small 模型，验证 Qt 输入框收到文本。此测试不检查麦克风权限、音量或设备选择。
+- `bash tests/headless.sh voice_input` 用 ffmpeg 将 ALSA 测试音频送入隔离桌面，使用当前选中的 Finput 私有模型，验证 Qt 输入框收到文本。此测试不检查麦克风权限、音量或设备选择。
 
 ### 主题与特效
 

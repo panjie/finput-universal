@@ -27,7 +27,6 @@ pkgbase = fcitx5-finput-git
 	depends = gcc-libs
 	optdepends = python: offline voice input
 	optdepends = pipewire-audio: microphone recording
-	optdepends = voxtype: local Whisper speech recognition
 	provides = fcitx5-finput
 	conflicts = fcitx5-finput
 	noextract = finput-rime-wanxiang-base-18.2.4.zip

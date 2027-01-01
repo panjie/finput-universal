@@ -1,33 +1,158 @@
 #!/usr/bin/env python3
-"""Offline dictation helper. The Fcitx addon owns the control socket on fd 0."""
+"""Manage Finput's private voice assets and handle the Fcitx control socket."""
+import argparse
+import fcntl
+import hashlib
 import os
 from pathlib import Path
+import platform
 import select
 import shutil
 import socket
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
-import wave
+import urllib.request
 
 RATE = 16000
 LIMIT = RATE * 2 * 120
+ROOT = Path(os.getenv('XDG_DATA_HOME') or Path.home() / '.local/share') / 'finput/voice'
+WORKER = Path(__file__).resolve().with_name('finput-asr')
+BASE = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/'
+RUNTIME = 'runtime-2.0.4'
+VAD = 'silero_vad.onnx'
+MODELS = ('sense-voice-small-int8', 'qwen3-asr-0.6b-int8')
+# Same int8 model revisions and Silero weights as Windows VoiceAssets.cs.
+PACKAGES = {
+    RUNTIME: ('v2.0.4/sherpa-onnx-v2.0.4-linux-x64-shared-no-tts-lib.tar.bz2',
+              'dcf27991f0c4becbc631087df6bb7459ebd9a87cbf7d92d5fbd4c77a7ba61293'),
+    VAD: ('asr-models/' + VAD, '9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6'),
+    MODELS[0]: ('asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2',
+                '7d1efa2138a65b0b488df37f8b89e3d91a60676e416f515b952358d83dfd347e'),
+    MODELS[1]: ('asr-models/sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25.tar.bz2',
+                '393f8a14e2f5fb96746aaab342997a40641001fbd5bf9592a080a8329178ee96'),
+}
+FILES = {
+    RUNTIME: {
+        'libonnxruntime.so': (27026609, '4b3607aebd1784b26b6f9b20e4bd974c7ab8287043e4d095cb7d2cb40b5e566e'),
+        'libsherpa-onnx-c-api.so': (7299880, 'a01f09f095921f3c920d4ab9034d91a8517970741eac6e818fbb8385ce921a3f'),
+    },
+    VAD: {'': (643854, PACKAGES[VAD][1])},
+    MODELS[0]: {
+        'model.int8.onnx': (239233841, 'c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51'),
+        'tokens.txt': (315894, 'f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc'),
+    },
+    MODELS[1]: {
+        'conv_frontend.onnx': (44148281, 'd22dc4423e0940e49884e903d2ea2f7e5567c14fc1aed97e4e26d6b8f208ef9e'),
+        'encoder.int8.onnx': (182491662, '60748d3e6744a57c9c91e1b17424a6c2990567e8adceb0783940c03ed98fa9d9'),
+        'decoder.int8.onnx': (755914231, '4f6885be5959ae26af3089d38ee7972c5fafbeeb1cf8d5e76eab6d8b61ca5771'),
+        'tokenizer/merges.txt': (1671853, '8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5'),
+        'tokenizer/tokenizer_config.json': (12487, '4942d005604266809309cabc9f4e9cb89ce855d59b14681fdc0e1cc62ea26c4c'),
+        'tokenizer/vocab.json': (2776833, 'ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910'),
+    },
+}
 
 
-def model():
-    directory = Path(os.getenv('XDG_DATA_HOME') or Path.home() / '.local/share') / 'voxtype/models'
-    for name in ('small', 'base', 'large-v3-turbo', 'medium', 'tiny', 'large-v3'):
-        if (directory / f'ggml-{name}.bin').is_file():
-            return name
-    raise RuntimeError('未找到多语种 Whisper 模型，请在 Voxtype 安装 small')
+def digest(path):
+    h = hashlib.sha256()
+    with path.open('rb') as src:
+        for block in iter(lambda: src.read(1024 * 1024), b''):
+            h.update(block)
+    return h.hexdigest()
+
+
+def ready(key, verify=False):
+    for name, (size, sha) in FILES[key].items():
+        path = ROOT / key / name
+        if not path.is_file() or path.stat().st_size != size or (verify and digest(path) != sha):
+            return False
+    return True
+
+
+def install(key, source, tmp):
+    if ready(key, True):
+        return
+    url, sha = PACKAGES[key]
+    archive = (source or tmp) / Path(url).name
+    if not source:
+        print('下载 ' + archive.name, flush=True)
+        with urllib.request.urlopen(BASE + url, timeout=90) as response, archive.open('wb') as dest:
+            shutil.copyfileobj(response, dest, 1024 * 1024)
+    if digest(archive) != sha:
+        raise RuntimeError('SHA-256 校验失败 ' + archive.name)
+    if key == VAD:
+        shutil.copyfile(archive, tmp / 'vad')
+        (tmp / 'vad').replace(ROOT / VAD)
+        return
+    print('校验并解压 ' + key, flush=True)
+    folder = tmp / key
+    with tarfile.open(archive, 'r|bz2', bufsize=1024 * 1024) as package:
+        for member in package:
+            name = '/'.join(Path(member.name).parts[2 if key == RUNTIME else 1:])
+            if name not in FILES[key] or not member.isfile():
+                continue
+            path = folder / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with package.extractfile(member) as src, path.open('xb') as dest:
+                shutil.copyfileobj(src, dest, 1024 * 1024)
+    for name, (size, expected) in FILES[key].items():
+        path = folder / name
+        if path.stat().st_size != size or digest(path) != expected:
+            raise RuntimeError('模型文件校验失败 ' + name)
+    for name in FILES[key]:
+        target = ROOT / key / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        (folder / name).replace(target)
+
+
+def active():
+    marker = ROOT / 'active'
+    return marker.read_text().strip() if marker.is_file() else ''
 
 
 def check():
-    for tool in ('pw-record', 'voxtype'):
-        if not shutil.which(tool):
-            raise RuntimeError(f'缺少 {tool}')
-    return model()
+    name = active()
+    if name not in MODELS or not all(ready(k) for k in (RUNTIME, VAD, name)):
+        raise RuntimeError('请在 Finput 语音输入设置中安装并选择离线模型')
+    if not os.access(WORKER, os.X_OK) or not shutil.which('pw-record'):
+        raise RuntimeError('缺少 finput-asr 或 pw-record')
+    return name
+
+
+def manage():
+    parser = argparse.ArgumentParser()
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument('--check', action='store_true')
+    group.add_argument('--status', action='store_true')
+    group.add_argument('--install', choices=MODELS)
+    group.add_argument('--select', choices=MODELS)
+    parser.add_argument('--from-dir', type=Path)
+    args = parser.parse_args()
+    if args.check:
+        print(check())
+        return
+    if args.status:
+        for name in MODELS:
+            installed = all(ready(k) for k in (RUNTIME, VAD, name))
+            print(name, 'missing' if not installed else 'active' if active() == name else 'installed')
+        return
+    if platform.machine() != 'x86_64':
+        raise RuntimeError('当前语音运行库仅支持 Linux x86_64')
+    ROOT.mkdir(parents=True, exist_ok=True)
+    name = args.install or args.select
+    with (ROOT / '.lock').open('a') as lock, tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        for key in (RUNTIME, VAD, name):
+            if args.install:
+                install(key, args.from_dir, Path(tmp))
+            elif not ready(key, True):
+                raise RuntimeError('请重新安装 ' + key)
+        marker = Path(tmp) / 'active'
+        marker.write_text(name + '\n')
+        marker.replace(ROOT / 'active')
+    print(name)
 
 
 def capture(control):
@@ -62,48 +187,37 @@ def capture(control):
 
 
 def recognize(control, audio, language, name):
-    # The WAV exists only in an anonymous memory file. Ignore the user's
-    # Voxtype config and overrides, including any remote transcription mode.
-    with tempfile.TemporaryDirectory() as tmp, os.fdopen(os.memfd_create('speech.wav'), 'w+b') as stream:
-        with wave.open(stream, 'wb') as wav:
-            wav.setparams((1, 2, RATE, 0, 'NONE', ''))
-            wav.writeframes(audio)
-        stream.flush()
-        config = Path(tmp) / 'local.toml'
-        config.write_text('[whisper]\n')
-        env = {k: v for k, v in os.environ.items() if not k.startswith('VOXTYPE_')}
-        cmd = ['voxtype', '--config', str(config), '--source', 'local', '--local-engine',
-               'whisper', '--model', name, '--language', language, '-q', 'transcribe',
-               f'/proc/self/fd/{stream.fileno()}']
-        with subprocess.Popen(cmd, stdout=subprocess.PIPE, env=env,
-                              pass_fds=(stream.fileno(),)) as process:
-            deadline = time.monotonic() + 120
-            try:
-                while True:
-                    try:
-                        out, _ = process.communicate(timeout=.15)
-                        break
-                    except subprocess.TimeoutExpired:
-                        if select.select([control], [], [], 0)[0] and not control.recv(1):
-                            return None
-                        if time.monotonic() > deadline:
-                            raise RuntimeError('离线识别超时')
-            finally:
-                if process.poll() is None:
-                    process.kill()
-            if process.returncode:
-                raise RuntimeError('离线识别失败，请检查 Voxtype 和模型')
-            header, sep, text = out.decode().partition('\n\n')
-            if not sep or 'Processing ' not in header or not text.strip():
-                raise RuntimeError('未识别到语音或 Voxtype 输出格式不兼容')
-            return text.strip()
+    # No network or model discovery in the recognition path.
+    with subprocess.Popen([WORKER, ROOT, name, language], stdin=subprocess.PIPE,
+                          stdout=subprocess.PIPE) as process:
+        deadline = time.monotonic() + 120
+        try:
+            while True:
+                try:
+                    out, _ = process.communicate(input=audio, timeout=.15)
+                    break
+                except subprocess.TimeoutExpired:
+                    audio = None
+                    if select.select([control], [], [], 0)[0] and not control.recv(1):
+                        return None
+                    if time.monotonic() > deadline:
+                        raise RuntimeError('离线识别超时')
+        finally:
+            if process.poll() is None:
+                process.kill()
+        if process.returncode:
+            raise RuntimeError('离线识别失败，请检查 Finput 语音模型')
+        text = out.decode().strip()
+        if not text:
+            raise RuntimeError('未检测到语音')
+        return text
 
 
 def main():
-    if sys.argv[1:] == ['--check']:
+    if sys.argv[1:] and sys.argv[1].startswith('--'):
         try:
-            print(check())
-        except RuntimeError as error:
+            manage()
+        except (OSError, RuntimeError, tarfile.TarError) as error:
             sys.exit(str(error))
         return
     with socket.socket(fileno=0) as control:
