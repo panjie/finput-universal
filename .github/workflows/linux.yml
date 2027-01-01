@@ -31,16 +31,21 @@ jobs:
             bash scripts/package-arch.sh
             bash packaging/arch/verify.sh build/arch.*/*.pkg.tar.zst
           '
-      - name: Prepare source release
+      - name: Prepare Linux release assets
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
-          git -c safe.directory="$GITHUB_WORKSPACE" archive --prefix=finput/ --format=tar.gz -o finput-source.tar.gz HEAD
-          sha256sum finput-source.tar.gz > SHA256SUMS
+          mkdir -p release-assets stage-prefix
+          pkg=$(ls build/arch.*/*.pkg.tar.zst | head -n1)
+          cp "$pkg" release-assets/
+          tar --zstd -xf "$pkg" -C stage-prefix usr
+          tar -czf release-assets/finput-linux-x86_64.tar.gz -C stage-prefix/usr bin lib share
+          (cd release-assets && sha256sum *.tar.gz *.pkg.tar.zst > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         if: startsWith(github.ref, 'refs/tags/v')
         with:
-          name: Finput-source
+          name: Finput-linux-x86_64
           path: |
-            finput-source.tar.gz
-            SHA256SUMS
+            release-assets/finput-linux-x86_64.tar.gz
+            release-assets/*.pkg.tar.zst
+            release-assets/SHA256SUMS
           if-no-files-found: error

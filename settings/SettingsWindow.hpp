@@ -74,7 +74,11 @@ private:
   void buildWordsPage();
 
   void rebuildAppRulesList();
-  void showStatusDialog();
+  void openUpdateDialog();
+  void startBackgroundUpdateCheck();
+  void applyUpdateIndicator();
+  QString updateHelperPath() const;
+  QString installedVersion() const;
   void applyTheme();
   void syncWindowEffect();
   void retranslateUi();
@@ -95,11 +99,26 @@ private:
   QWidget *windowEffectOverlay = nullptr;
   std::vector<ui::NavRailButton *> navButtons;
   QPushButton *versionBtn = nullptr;
+  QLabel *versionLabel = nullptr;
+  QWidget *updateDot = nullptr;
+  QLabel *updateBadgeLabel = nullptr;
+  struct UpdateInfo {
+    bool checked = false;
+    bool hasUpdate = false;
+    bool canSelfUpdate = false;
+    QString currentVersion;
+    QString latestVersion;
+    QString releaseNotes;
+    QString releaseUrl;
+    QString assetName;
+    qint64 assetSize = 0;
+  };
+  UpdateInfo latestUpdate;
+  QProcess *bgUpdateProc = nullptr;
   QLabel *sectionTitle = nullptr;
   QLabel *sectionDesc = nullptr;
   QScrollArea *scroller = nullptr;
   QStackedWidget *pages = nullptr;
-  QLabel *statusLabel = nullptr;
 
   // Tracked themed & translatable controls
   struct ToggleBinding {

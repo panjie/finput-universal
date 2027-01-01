@@ -164,20 +164,19 @@ voice="$HOME/.local/opt/finput/bin/finput-voice"
 
 ### 用户级自动更新
 
-仅适用于使用 `omarchy-fcitx5.service` 的 `~/.local/opt/finput` 完整安装。系统包继续通过包管理器升级。默认关闭。需保留 Git、完整构建和测试依赖、支持 `mv --exchange` 的 coreutils 和文件系统，以及原始的 `build/full-input` 资源目录。
+仅适用于使用 `omarchy-fcitx5.service` 的 `~/.local/opt/finput` 用户级安装。系统包继续通过包管理器升级。默认关闭。更新直接拉取 GitHub 上 `panjie/finput-universal` 的**正式 Release** 预构建包（`finput-linux-x86_64.tar.gz` 或 `fcitx5-finput-*-x86_64.pkg.tar.zst`）并校验 `SHA256SUMS`，不再下载源码在本机编译，也不依赖 Git、CMake 或本地 `full-input` 目录。
 
-点击设置底部「设置自动更新」并选择完整资源目录，或在源码根目录按需运行下列命令。
+按需从终端运行下列命令即可检查、执行或启用定时自动更新：
 
 ```bash
 updater="$HOME/.local/opt/finput/bin/finput-update"
 "$updater" check
-"$updater" enable --data "$PWD/build/full-input"
+"$updater" run
+"$updater" enable
 systemctl --user list-timers finput-update.timer
 journalctl --user -u finput-update.service
 ```
 
-每天本地时间 04:00 起随机延迟至多 20 分钟，错过后在用户服务恢复时补跑。只跟踪 GitHub 上 panjie/finput-universal 的更高版本 `v主.次.补丁` 标签。下载后核对标签引用是否变化，未验证发布者签名。启用意味着信任该仓库发布的源码及构建脚本以当前用户权限执行。
+每天本地时间 04:00 起随机延迟至多 20 分钟，错过后在用户服务恢复时补跑。只跟踪 GitHub 上 `panjie/finput-universal` 的更高版本正式 Release（忽略 Draft 与 Pre-release），下载预构建包并校验 SHA-256 后安全解包至同文件系统暂存目录，检查可执行文件与语言模型就绪后原子切换。设置、沉浸编辑或听写进程仍在运行时会跳过本次更新。替换安装目录时会短暂重启 Fcitx5，启动检查失败会自动回滚到旧版。个人配置和学习目录保持独立。
 
-更新器使用本地资源编译并运行 CTest，检查四个模型。设置、沉浸编辑或听写进程仍在运行时会跳过本次更新。替换安装目录时会短暂重启 Fcitx5，启动检查失败会尝试恢复旧版。个人配置和学习目录保持独立。成功后日志中的 `Backup` 给出旧版完整路径，备份会占用磁盘空间。
-
-停用可点击「停用自动更新」或运行 `"$updater" disable`。手动恢复时关闭设置、听写和沉浸编辑，运行 `"$updater" rollback --backup "$HOME/.local/opt/.finput-backup-XXXXXXXX"`，将示例路径换成日志记录的可信备份路径。回滚会停用定时器。
+停用可运行 `"$updater" disable`。手动恢复时关闭设置、听写和沉浸编辑，运行 `"$updater" rollback --backup "$HOME/.local/opt/.finput-backup-XXXXXXXX"`，将示例路径换成日志记录的可信备份路径。回滚会停用定时器。

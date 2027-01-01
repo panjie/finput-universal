@@ -249,16 +249,39 @@ SettingsWindow::SettingsWindow(std::filesystem::path configPath,
 
   railLayout->addStretch(1);
 
-  versionBtn = new QPushButton("v0.1.0", rail);
+  versionBtn = new QPushButton(rail);
   versionBtn->setObjectName("VersionButton");
   versionBtn->setCursor(Qt::PointingHandCursor);
+  {
+    auto *vLay = new QHBoxLayout(versionBtn);
+    vLay->setContentsMargins(8, 5, 8, 5);
+    vLay->setSpacing(0);
+    versionLabel = new QLabel(installedVersion(), versionBtn);
+    versionLabel->setObjectName("VersionLabel");
+    updateDot = new QWidget(versionBtn);
+    updateDot->setFixedSize(7, 7);
+    updateDot->setStyleSheet("background-color: #FF4D4F; border-radius: 3px;");
+    updateDot->hide();
+    updateBadgeLabel = new QLabel(versionBtn);
+    updateBadgeLabel->setObjectName("UpdateBadgeText");
+    updateBadgeLabel->hide();
+    vLay->addWidget(versionLabel, 0, Qt::AlignVCenter);
+    vLay->addSpacing(7);
+    vLay->addWidget(updateDot, 0, Qt::AlignVCenter);
+    vLay->addSpacing(5);
+    vLay->addWidget(updateBadgeLabel, 0, Qt::AlignVCenter);
+    vLay->addStretch(1);
+    versionBtn->setFixedHeight(28);
+  }
+  retranslators.push_back([this](bool) { applyUpdateIndicator(); });
 #ifdef _WIN32
   connect(versionBtn, &QPushButton::clicked, this, [] {
     QProcess::startDetached(windowsHelper(), {"--native"});
   });
 #else
   connect(versionBtn, &QPushButton::clicked, this,
-          &SettingsWindow::showStatusDialog);
+          &SettingsWindow::openUpdateDialog);
+  QTimer::singleShot(500, this, &SettingsWindow::startBackgroundUpdateCheck);
 #endif
   railLayout->addWidget(versionBtn);
 
@@ -299,78 +322,6 @@ SettingsWindow::SettingsWindow(std::filesystem::path configPath,
   scroller->setWidget(pages);
   surfaceLayout->addWidget(scroller, 1);
 
-  // Subtle status footer (auto-save confirmation + reset)
-  auto *footerRow = new QHBoxLayout();
-  footerRow->setContentsMargins(0, 10, 0, 0);
-  footerRow->setSpacing(10);
-  statusLabel = new QLabel(surface);
-  statusLabel->setObjectName("StatusText");
-  auto *resetBtn = new QPushButton(surface);
-  resetBtn->setObjectName("HeaderActionButton");
-  resetBtn->setCursor(Qt::PointingHandCursor);
-  connect(resetBtn, &QPushButton::clicked, this,
-          &SettingsWindow::resetToDefaults);
-  retranslators.push_back(
-      [resetBtn](bool ja) { resetBtn->setText(ui::trUi("ResetDefaults", ja)); });
-
-  footerRow->addWidget(statusLabel, 1);
-#ifndef _WIN32
-  const QString updater = QCoreApplication::applicationDirPath() + "/finput-update";
-  if (QFileInfo(updater).isExecutable() &&
-      QCoreApplication::applicationDirPath() == QDir::homePath() + "/.local/opt/finput/bin") {
-    auto *updates = new QPushButton(surface);
-    updates->setObjectName("HeaderActionButton");
-    auto enabled = [] {
-      return QFileInfo::exists(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
-                               + "/systemd/user/timers.target.wants/finput-update.timer");
-    };
-    auto refresh = [updates, enabled](bool ja) {
-      updates->setText(enabled() ? (ja ? "自動更新を停止" : "停用自动更新")
-                                 : (ja ? "自動更新を設定" : "设置自动更新"));
-    };
-    retranslators.push_back(refresh);
-    connect(updates, &QPushButton::clicked, this, [this, updater, updates, enabled, refresh] {
-      QStringList args;
-      if (enabled()) {
-        args << "disable";
-      } else {
-        const auto prompt = japanese
-            ? tr("毎日 GitHub の panjie/finput-universal の正式タグを確認し、ソースをビルド・検証して Fcitx5 を再起動します。次に full-input ディレクトリを選択してください。")
-            : tr("每天检查 GitHub 上 panjie/finput-universal 的正式版本标签，下载源码并在本机编译。测试通过后替换用户安装并重启 Fcitx5。继续后请选择已准备好的 full-input 目录。");
-        if (QMessageBox::question(this, updates->text(), prompt,
-                                  QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
-          return;
-        auto dir = QFileDialog::getExistingDirectory(this, "Finput · full-input");
-        if (dir.isEmpty())
-          return;
-        args << "enable" << "--data" << dir;
-      }
-      auto *job = new QProcess(this);
-      updates->setEnabled(false);
-      auto finish = [this, updates, refresh, job](bool ok) {
-        updates->setEnabled(true);
-        refresh(japanese);
-        if (!ok)
-          QMessageBox::warning(this, "Finput", job->readAllStandardError().isEmpty()
-              ? job->errorString() : (japanese ? tr("設定に失敗しました。モデルと systemd を確認してください。")
-                                              : tr("设置失败，请检查完整模型目录和 systemd 用户服务。")));
-        job->deleteLater();
-      };
-      connect(job, &QProcess::finished, this, [finish](int code, QProcess::ExitStatus state) {
-        finish(code == 0 && state == QProcess::NormalExit);
-      });
-      connect(job, &QProcess::errorOccurred, this, [finish](QProcess::ProcessError error) {
-        if (error == QProcess::FailedToStart)
-          finish(false);
-      });
-      job->start(updater, args);
-    });
-    footerRow->addWidget(updates);
-  }
-#endif
-  footerRow->addWidget(resetBtn, 0);
-  surfaceLayout->addLayout(footerRow);
-
   rootLayout->addWidget(surface, 1);
   setCentralWidget(root);
 
@@ -402,6 +353,11 @@ SettingsWindow::SettingsWindow(std::filesystem::path configPath,
 
 SettingsWindow::~SettingsWindow() {
   stopLearnedProc();
+  if (bgUpdateProc && bgUpdateProc->state() != QProcess::NotRunning) {
+    bgUpdateProc->terminate();
+    if (!bgUpdateProc->waitForFinished(300))
+      bgUpdateProc->kill();
+  }
   if (voiceJob && voiceJob->state() != QProcess::NotRunning) {
     voiceJob->terminate();
     if (!voiceJob->waitForFinished(500))
@@ -3139,7 +3095,6 @@ void SettingsWindow::syncUiFromSettings() {
 void SettingsWindow::reloadFromDisk() {
   settings = loadSettings(path);
   syncUiFromSettings();
-  statusLabel->setText(ui::trUi("SavedLive", japanese));
 }
 
 void SettingsWindow::resetToDefaults() {
@@ -3184,75 +3139,506 @@ static bool saveWindowsProfile(const std::filesystem::path &path,
 void SettingsWindow::saveNow() {
   std::string err;
 #ifdef _WIN32
-  if (saveWindowsProfile(path, settings, &err)) {
+  const bool ok = saveWindowsProfile(path, settings, &err);
 #else
-  if (saveSettings(path, settings, &err)) {
+  const bool ok = saveSettings(path, settings, &err);
 #endif
-    statusLabel->setText(
-        QString("%1 · %2")
-            .arg(ui::trUi("SavedLive", japanese),
-                 QTime::currentTime().toString("HH:mm:ss")));
+  if (!ok)
+    qWarning("Finput: failed to save settings: %s", err.c_str());
+}
+
+QString SettingsWindow::updateHelperPath() const {
+  if (const auto env = qEnvironmentVariable("FINPUT_UPDATE"); !env.isEmpty())
+    return env;
+  const QString sibling = QCoreApplication::applicationDirPath() + "/finput-update";
+  if (QFileInfo(sibling).isExecutable())
+    return sibling;
+  const QString installed = QDir::homePath() + "/.local/opt/finput/bin/finput-update";
+  if (QFileInfo(installed).isExecutable())
+    return installed;
+  return sibling;
+}
+
+QString SettingsWindow::installedVersion() const {
+  auto readFirstLine = [](const QString &filePath) -> QString {
+    QFile f(filePath);
+    if (!f.open(QIODevice::ReadOnly))
+      return {};
+    const QString line = QString::fromUtf8(f.readLine()).trimmed();
+    return line.startsWith('v') ? line : (line.isEmpty() ? QString() : "v" + line);
+  };
+  const QString appDir = QCoreApplication::applicationDirPath();
+  for (const QString &cand : {
+           QDir(appDir).absoluteFilePath("../.finput-release"),
+           QDir(appDir).absoluteFilePath("../share/finput/finput-version"),
+           QDir::homePath() + "/.local/opt/finput/.finput-release",
+           QDir::homePath() + "/.local/opt/finput/share/finput/finput-version",
+           QStringLiteral("/usr/share/finput/finput-version"),
+       }) {
+    if (const QString v = readFirstLine(cand); !v.isEmpty())
+      return v;
+  }
+  return QStringLiteral("v0.1.0");
+}
+
+void SettingsWindow::applyUpdateIndicator() {
+  if (!versionBtn || !updateDot || !updateBadgeLabel)
+    return;
+  const bool hasUpdate = latestUpdate.checked && latestUpdate.hasUpdate;
+  updateDot->setVisible(hasUpdate);
+  updateBadgeLabel->setText(ui::trUi("UpdateAvailableShort", japanese));
+  updateBadgeLabel->setVisible(hasUpdate);
+  if (hasUpdate) {
+    versionBtn->setToolTip(
+        ui::trUi("UpdateAvailableTooltip", japanese).arg(latestUpdate.latestVersion));
   } else {
-    statusLabel->setText(
-        QString("保存失败：%1").arg(QString::fromStdString(err)));
+    versionBtn->setToolTip(ui::trUi("CheckForUpdates", japanese));
   }
 }
 
-void SettingsWindow::showStatusDialog() {
-  QDialog dlg(this);
-  dlg.setWindowTitle(ui::trUi("ModelStatusTitle", japanese));
-  dlg.setStyleSheet(styleSheet());
-  dlg.resize(440, 260);
-  auto *vl = new QVBoxLayout(&dlg);
-  vl->setContentsMargins(20, 18, 20, 18);
-  vl->setSpacing(12);
-
-  auto *title = new QLabel("Finput Universal v0.1.0", &dlg);
-  title->setObjectName("GroupHeading");
-  vl->addWidget(title);
-
-  auto *info = new QLabel(
-      QString("配置文件：%1\n用户数据：%2")
-          .arg(QString::fromStdU16String(path.u16string()),
-               QDir::home().filePath(".local/share/finput/profile")),
-      &dlg);
-  info->setObjectName("RowHint");
-  info->setWordWrap(true);
-  info->setTextInteractionFlags(Qt::TextSelectableByMouse);
-  vl->addWidget(info);
-
-  auto *modelLbl = new QLabel("正在检测语言模型与 Fcitx5 状态…", &dlg);
-  modelLbl->setObjectName("RowTitle");
-  modelLbl->setWordWrap(true);
-  vl->addWidget(modelLbl, 1);
-
-  auto *proc = new QProcess(&dlg);
-  connect(proc, &QProcess::finished, &dlg,
-          [modelLbl, proc](int code, QProcess::ExitStatus) {
-            QString out =
-                QString::fromUtf8(proc->readAllStandardOutput()).trimmed();
-            QProcess imProc;
-            imProc.start("fcitx5-remote", {"-n"});
-            imProc.waitForFinished(500);
-            QString im =
-                QString::fromUtf8(imProc.readAllStandardOutput()).trimmed();
-            modelLbl->setText(
-                QString("模型检查 (%1)：%2\n当前 Fcitx5 输入法：%3")
-                    .arg(code == 0 ? "就绪" : "部分未就绪",
-                         out.isEmpty() ? "未返回" : out,
-                         im.isEmpty() ? "无焦点" : im));
+void SettingsWindow::startBackgroundUpdateCheck() {
+#ifndef _WIN32
+  if (QGuiApplication::platformName() == "offscreen" ||
+      qEnvironmentVariable("FINPUT_DISABLE_UPDATE_CHECK") == "1")
+    return;
+  const QString helper = updateHelperPath();
+  if (!QFileInfo(helper).isExecutable())
+    return;
+  if (bgUpdateProc && bgUpdateProc->state() != QProcess::NotRunning)
+    return;
+  bgUpdateProc = new QProcess(this);
+  connect(bgUpdateProc, &QProcess::finished, this,
+          [this](int code, QProcess::ExitStatus exitStatus) {
+            auto *proc = bgUpdateProc;
+            bgUpdateProc = nullptr;
+            if (!proc)
+              return;
+            if (code == 0 && exitStatus == QProcess::NormalExit) {
+              const auto doc = QJsonDocument::fromJson(proc->readAllStandardOutput());
+              if (doc.isObject()) {
+                const auto obj = doc.object();
+                latestUpdate.checked = true;
+                latestUpdate.hasUpdate = obj.value("has_update").toBool();
+                latestUpdate.canSelfUpdate = obj.value("can_self_update").toBool();
+                latestUpdate.currentVersion = obj.value("current_version").toString();
+                latestUpdate.latestVersion = obj.value("latest_version").toString();
+                latestUpdate.releaseNotes = obj.value("release_notes").toString();
+                latestUpdate.releaseUrl = obj.value("release_url").toString();
+                latestUpdate.assetName = obj.value("asset_name").toString();
+                latestUpdate.assetSize = obj.value("asset_size").toInteger();
+                applyUpdateIndicator();
+              }
+            }
+            proc->deleteLater();
           });
-  proc->start(findFinputCli(), {"--models"});
+  connect(bgUpdateProc, &QProcess::errorOccurred, this, [this](QProcess::ProcessError) {
+    if (bgUpdateProc) {
+      bgUpdateProc->deleteLater();
+      bgUpdateProc = nullptr;
+    }
+  });
+  bgUpdateProc->start(helper, {"check", "--json"});
+#endif
+}
 
-  auto *closeBtn = new QPushButton("关闭", &dlg);
-  closeBtn->setObjectName("TintButton");
-  connect(closeBtn, &QPushButton::clicked, &dlg, &QDialog::accept);
-  auto *btnRow = new QHBoxLayout();
-  btnRow->addStretch(1);
-  btnRow->addWidget(closeBtn);
-  vl->addLayout(btnRow);
+void SettingsWindow::openUpdateDialog() {
+  if (voiceDownloading || voiceImporting)
+    return;
+  if (bgUpdateProc && bgUpdateProc->state() != QProcess::NotRunning) {
+    bgUpdateProc->terminate();
+    bgUpdateProc->deleteLater();
+    bgUpdateProc = nullptr;
+  }
+
+  const QString helper = updateHelperPath();
+  const QString curVer = installedVersion().mid(1);
+  auto formatBytes = [](qint64 bytes) -> QString {
+    if (bytes <= 0)
+      return {};
+    if (bytes >= 1024LL * 1024LL)
+      return QString("%1 MB").arg(double(bytes) / (1024.0 * 1024.0), 0, 'f', 1);
+    if (bytes >= 1024LL)
+      return QString("%1 KB").arg(double(bytes) / 1024.0, 0, 'f', 0);
+    return QString("%1 B").arg(bytes);
+  };
+
+  QDialog dlg(this);
+  dlg.setWindowTitle(ui::trUi("UpdateDialogTitle", japanese));
+  dlg.setStyleSheet(styleSheet());
+  dlg.setFixedWidth(468);
+
+  auto *root = new QVBoxLayout(&dlg);
+  root->setContentsMargins(24, 20, 24, 20);
+  root->setSpacing(0);
+
+  auto *heading = new QLabel(&dlg);
+  heading->setObjectName("UpdateHeading");
+  heading->setWordWrap(true);
+  root->addWidget(heading);
+
+  auto *versionLine = new QLabel(&dlg);
+  versionLine->setObjectName("RowHint");
+  versionLine->setWordWrap(true);
+  versionLine->setContentsMargins(0, 4, 0, 0);
+  root->addWidget(versionLine);
+
+  auto *metaPill = new QLabel(&dlg);
+  metaPill->setObjectName("UpdateMetaPill");
+  metaPill->setWordWrap(true);
+  metaPill->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Preferred);
+  metaPill->hide();
+  auto *metaWrap = new QVBoxLayout();
+  metaWrap->setContentsMargins(0, 12, 0, 0);
+  metaWrap->addWidget(metaPill, 0, Qt::AlignLeft);
+  root->addLayout(metaWrap);
+
+  auto *notesCard = new QFrame(&dlg);
+  notesCard->setObjectName("PanelCard");
+  auto *notesLay = new QVBoxLayout(notesCard);
+  notesLay->setContentsMargins(12, 10, 12, 10);
+  auto *notesBox = new QPlainTextEdit(notesCard);
+  notesBox->setReadOnly(true);
+  notesBox->setFrameShape(QFrame::NoFrame);
+  notesBox->setStyleSheet("background: transparent; border: none; font-size: 12.5px;");
+  notesBox->setMaximumHeight(190);
+  notesLay->addWidget(notesBox);
+  notesCard->hide();
+  auto *notesWrap = new QVBoxLayout();
+  notesWrap->setContentsMargins(0, 12, 0, 0);
+  notesWrap->addWidget(notesCard);
+  root->addLayout(notesWrap);
+
+  auto *progressWrap = new QWidget(&dlg);
+  auto *progLay = new QVBoxLayout(progressWrap);
+  progLay->setContentsMargins(0, 14, 0, 0);
+  progLay->setSpacing(6);
+  auto *progressStatus = new QLabel(progressWrap);
+  progressStatus->setObjectName("RowHint");
+  progressStatus->setWordWrap(true);
+  auto *progressBar = new QProgressBar(progressWrap);
+  progressBar->setObjectName("UpdateProgressBar");
+  progressBar->setTextVisible(false);
+  progLay->addWidget(progressStatus);
+  progLay->addWidget(progressBar);
+  progressWrap->hide();
+  root->addWidget(progressWrap);
+
+  auto *errorLabel = new QLabel(&dlg);
+  errorLabel->setObjectName("UpdateErrorText");
+  errorLabel->setWordWrap(true);
+  errorLabel->setContentsMargins(0, 10, 0, 0);
+  errorLabel->hide();
+  root->addWidget(errorLabel);
+
+  auto *actions = new QHBoxLayout();
+  actions->setContentsMargins(0, 18, 0, 0);
+  actions->setSpacing(8);
+  actions->addStretch(1);
+  auto *secondaryBtn = new QPushButton(&dlg);
+  secondaryBtn->setObjectName("TintButton");
+  secondaryBtn->setCursor(Qt::PointingHandCursor);
+  auto *primaryBtn = new QPushButton(&dlg);
+  primaryBtn->setObjectName("PrimaryButton");
+  primaryBtn->setCursor(Qt::PointingHandCursor);
+  primaryBtn->setDefault(true);
+  actions->addWidget(secondaryBtn);
+  actions->addWidget(primaryBtn);
+  root->addLayout(actions);
+
+  QProcess *proc = nullptr;
+  bool busy = false;
+  bool downloading = false;
+  bool cancelRequested = false;
+  bool launchApplyOnClose = false;
+  QString stagedDir;
+
+  auto renderChecking = [&] {
+    heading->setText(ui::trUi("UpdateChecking", japanese));
+    versionLine->setText(ui::trUi("UpdateCurrentVersion", japanese).arg(curVer));
+    metaPill->hide();
+    notesCard->hide();
+    errorLabel->hide();
+    progressWrap->show();
+    progressBar->setRange(0, 0);
+    progressStatus->setText(ui::trUi("UpdateCheckingDetail", japanese));
+    primaryBtn->hide();
+    secondaryBtn->setText(ui::trUi("UpdateCancel", japanese));
+    secondaryBtn->setEnabled(true);
+    dlg.adjustSize();
+  };
+
+  auto renderResult = [&](const UpdateInfo &info) {
+    errorLabel->hide();
+    progressWrap->hide();
+    progressBar->setRange(0, 100);
+    if (!info.hasUpdate) {
+      heading->setText(ui::trUi("UpdateUpToDate", japanese));
+      const QString v = info.currentVersion.isEmpty() ? curVer : info.currentVersion;
+      versionLine->setText(ui::trUi("UpdateCurrentVersion", japanese).arg(v));
+      metaPill->hide();
+      notesCard->hide();
+      secondaryBtn->setText(ui::trUi("UpdateClose", japanese));
+      secondaryBtn->setEnabled(true);
+      primaryBtn->setText(ui::trUi("UpdateRecheck", japanese));
+      primaryBtn->setEnabled(true);
+      primaryBtn->show();
+      dlg.adjustSize();
+      return;
+    }
+
+    heading->setText(ui::trUi("UpdateFound", japanese).arg(info.latestVersion));
+    const QString fromVer = info.currentVersion.isEmpty() ? curVer : info.currentVersion;
+    versionLine->setText(QString("v%1  →  v%2").arg(fromVer, info.latestVersion));
+    if (!info.canSelfUpdate) {
+      metaPill->setText(ui::trUi("UpdateManualHint", japanese));
+      metaPill->show();
+      primaryBtn->setText(ui::trUi("UpdateOpenDownload", japanese));
+    } else {
+      const QString sz = formatBytes(info.assetSize);
+      metaPill->setText(sz.isEmpty()
+                            ? ui::trUi("UpdateMetaPackageNoSize", japanese).arg(info.assetName)
+                            : ui::trUi("UpdateMetaPackage", japanese).arg(info.assetName, sz));
+      metaPill->show();
+      primaryBtn->setText(ui::trUi("UpdateNow", japanese));
+    }
+    if (!info.releaseNotes.trimmed().isEmpty()) {
+      notesBox->setPlainText(info.releaseNotes.trimmed());
+      notesCard->show();
+    } else {
+      notesCard->hide();
+    }
+    secondaryBtn->setText(ui::trUi("UpdateLater", japanese));
+    secondaryBtn->setEnabled(true);
+    primaryBtn->setEnabled(true);
+    primaryBtn->show();
+    dlg.adjustSize();
+  };
+
+  auto renderError = [&](const QString &msg, bool retryCheck) {
+    progressWrap->hide();
+    progressBar->setRange(0, 100);
+    errorLabel->setText(msg);
+    errorLabel->show();
+    secondaryBtn->setText(ui::trUi("UpdateClose", japanese));
+    secondaryBtn->setEnabled(true);
+    primaryBtn->setText(ui::trUi(retryCheck ? "UpdateRetry" : "UpdateRetryInstall", japanese));
+    primaryBtn->setEnabled(true);
+    primaryBtn->show();
+    dlg.adjustSize();
+  };
+
+  auto startCheck = [&] {
+    if (busy)
+      return;
+    if (!QFileInfo(helper).isExecutable()) {
+      renderError(ui::trUi("UpdateCheckFailed", japanese).arg("finput-update not found"), true);
+      return;
+    }
+    busy = true;
+    downloading = false;
+    cancelRequested = false;
+    renderChecking();
+    proc = new QProcess(&dlg);
+    connect(proc, &QProcess::finished, &dlg,
+            [&](int code, QProcess::ExitStatus exitStatus) {
+              auto *p = proc;
+              proc = nullptr;
+              busy = false;
+              const bool wasCancelled = cancelRequested || code == 130;
+              cancelRequested = false;
+              if (!p)
+                return;
+              const QByteArray out = p->readAllStandardOutput();
+              const QString err = QString::fromUtf8(p->readAllStandardError()).trimmed();
+              p->deleteLater();
+              if (wasCancelled) {
+                renderError(ui::trUi("UpdateCancelled", japanese), true);
+                return;
+              }
+              if (code != 0 || exitStatus != QProcess::NormalExit) {
+                renderError(
+                    ui::trUi("UpdateCheckFailed", japanese)
+                        .arg(err.isEmpty() ? QString::number(code) : err),
+                    true);
+                return;
+              }
+              const auto doc = QJsonDocument::fromJson(out);
+              if (!doc.isObject()) {
+                renderError(ui::trUi("UpdateCheckFailed", japanese).arg("Invalid response"), true);
+                return;
+              }
+              const auto obj = doc.object();
+              latestUpdate.checked = true;
+              latestUpdate.hasUpdate = obj.value("has_update").toBool();
+              latestUpdate.canSelfUpdate = obj.value("can_self_update").toBool();
+              latestUpdate.currentVersion = obj.value("current_version").toString();
+              latestUpdate.latestVersion = obj.value("latest_version").toString();
+              latestUpdate.releaseNotes = obj.value("release_notes").toString();
+              latestUpdate.releaseUrl = obj.value("release_url").toString();
+              latestUpdate.assetName = obj.value("asset_name").toString();
+              latestUpdate.assetSize = obj.value("asset_size").toInteger();
+              applyUpdateIndicator();
+              renderResult(latestUpdate);
+            });
+    connect(proc, &QProcess::errorOccurred, &dlg, [&](QProcess::ProcessError error) {
+      if (error == QProcess::FailedToStart && proc) {
+        const QString err = proc->errorString();
+        proc->deleteLater();
+        proc = nullptr;
+        busy = false;
+        renderError(ui::trUi("UpdateCheckFailed", japanese).arg(err), true);
+      }
+    });
+    proc->start(helper, {"check", "--json"});
+  };
+
+  auto startStage = [&] {
+    if (busy)
+      return;
+    busy = true;
+    downloading = true;
+    cancelRequested = false;
+    stagedDir.clear();
+    errorLabel->hide();
+    progressWrap->show();
+    progressBar->setRange(0, 100);
+    progressBar->setValue(0);
+    progressStatus->setText(ui::trUi("UpdatePreparing", japanese));
+    primaryBtn->hide();
+    secondaryBtn->setText(ui::trUi("UpdateCancel", japanese));
+    secondaryBtn->setEnabled(true);
+    dlg.adjustSize();
+
+    proc = new QProcess(&dlg);
+    connect(proc, &QProcess::readyReadStandardOutput, &dlg, [&] {
+      if (!proc)
+        return;
+      const auto lines = QString::fromUtf8(proc->readAllStandardOutput())
+                             .split('\n', Qt::SkipEmptyParts);
+      for (const auto &raw : lines) {
+        const auto parts = raw.trimmed().split(' ', Qt::SkipEmptyParts);
+        if (parts.size() < 2 || parts[0] != "PROGRESS")
+          continue;
+        const QString phase = parts[1];
+        if (phase == "downloading" && parts.size() >= 5) {
+          const int pct = std::clamp(parts[2].toInt(), 0, 100);
+          const qint64 done = parts[3].toLongLong();
+          const qint64 total = parts[4].toLongLong();
+          progressBar->setRange(0, 100);
+          progressBar->setValue(pct);
+          if (total > 0) {
+            progressStatus->setText(ui::trUi("UpdateDownloadingSize", japanese)
+                                        .arg(latestUpdate.assetName, formatBytes(done),
+                                             formatBytes(total)));
+          } else {
+            progressStatus->setText(
+                ui::trUi("UpdateDownloading", japanese).arg(latestUpdate.assetName).arg(pct));
+          }
+        } else if (phase == "verifying") {
+          progressBar->setRange(0, 0);
+          progressStatus->setText(ui::trUi("UpdateVerifying", japanese));
+        } else if (phase == "extracting") {
+          progressBar->setRange(0, 0);
+          progressStatus->setText(ui::trUi("UpdateExtracting", japanese));
+        } else if (phase == "ready" && parts.size() >= 3) {
+          stagedDir = raw.trimmed().section(' ', 2);
+          progressBar->setRange(0, 0);
+          progressStatus->setText(ui::trUi("UpdateApplying", japanese));
+        }
+      }
+    });
+    connect(proc, &QProcess::finished, &dlg,
+            [&](int code, QProcess::ExitStatus exitStatus) {
+              auto *p = proc;
+              proc = nullptr;
+              busy = false;
+              downloading = false;
+              const bool wasCancelled = cancelRequested || code == 130;
+              cancelRequested = false;
+              if (!p)
+                return;
+              const QString err = QString::fromUtf8(p->readAllStandardError()).trimmed();
+              p->deleteLater();
+              if (wasCancelled) {
+                renderResult(latestUpdate);
+                renderError(ui::trUi("UpdateDownloadCancelled", japanese), false);
+                return;
+              }
+              if (code != 0 || exitStatus != QProcess::NormalExit || stagedDir.isEmpty()) {
+                renderResult(latestUpdate);
+                renderError(
+                    ui::trUi("UpdateInstallFailed", japanese)
+                        .arg(err.isEmpty() ? QString::number(code) : err),
+                    false);
+                return;
+              }
+              launchApplyOnClose = true;
+              dlg.accept();
+            });
+    connect(proc, &QProcess::errorOccurred, &dlg, [&](QProcess::ProcessError error) {
+      if (error == QProcess::FailedToStart && proc) {
+        const QString err = proc->errorString();
+        proc->deleteLater();
+        proc = nullptr;
+        busy = false;
+        downloading = false;
+        renderResult(latestUpdate);
+        renderError(ui::trUi("UpdateInstallFailed", japanese).arg(err), false);
+      }
+    });
+    proc->start(helper, {"stage", "--progress"});
+  };
+
+  connect(secondaryBtn, &QPushButton::clicked, &dlg, [&] {
+    if (busy && proc) {
+      cancelRequested = true;
+      secondaryBtn->setEnabled(false);
+      proc->terminate();
+      return;
+    }
+    dlg.reject();
+  });
+
+  connect(primaryBtn, &QPushButton::clicked, &dlg, [&] {
+    if (busy)
+      return;
+    if (!latestUpdate.checked || !latestUpdate.hasUpdate) {
+      startCheck();
+      return;
+    }
+    if (!latestUpdate.canSelfUpdate) {
+      if (!latestUpdate.releaseUrl.isEmpty())
+        QDesktopServices::openUrl(QUrl(latestUpdate.releaseUrl));
+      dlg.accept();
+      return;
+    }
+    startStage();
+  });
+
+  connect(&dlg, &QDialog::finished, &dlg, [&] {
+    if (proc && proc->state() != QProcess::NotRunning) {
+      cancelRequested = true;
+      proc->terminate();
+      if (!proc->waitForFinished(400))
+        proc->kill();
+    }
+  });
+
+  QTimer::singleShot(0, &dlg, [&] {
+    if (latestUpdate.checked && latestUpdate.hasUpdate)
+      renderResult(latestUpdate);
+    else
+      startCheck();
+  });
 
   dlg.exec();
+
+  if (launchApplyOnClose && !stagedDir.isEmpty()) {
+    saveNow();
+    QProcess::startDetached(
+        helper, {"apply", "--staged", stagedDir, "--relaunch", QCoreApplication::applicationFilePath()});
+    close();
+  }
 }
 
 } // namespace finput

@@ -11,6 +11,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QKeyEvent>
+#include <QLabel>
 #include <QListWidget>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -229,9 +230,11 @@ collectgarbage("collect")
 )lua";
   finput::SettingsWindow win(cfg);
 
-  // Verify all 8 Windows-replica pages switch cleanly.
+  // Verify all 8 Windows-replica pages switch cleanly and no redundant bottom footer exists.
   for (int i = 0; i < 8; ++i)
     win.selectPage(i);
+  check(win.findChild<QLabel *>("StatusText") == nullptr,
+        "redundant bottom status footer removed");
 
   auto *words = win.findChild<QListWidget *>();
   auto *remove = words ? words->parentWidget()->findChild<QPushButton *>("DangerButton") : nullptr;

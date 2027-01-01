@@ -549,6 +549,47 @@ QString buildWindowStyleSheet(const Palette &p) {
       background-color: %8;
       border-radius: 2px;
     }
+    QProgressBar#UpdateProgressBar {
+      background-color: %11;
+      border: none;
+      border-radius: 3px;
+      min-height: 6px;
+      max-height: 6px;
+    }
+    QProgressBar#UpdateProgressBar::chunk {
+      background-color: %8;
+      border-radius: 3px;
+    }
+    QLabel#UpdateHeading {
+      color: %2;
+      font-size: 20px;
+      font-weight: 600;
+      background: transparent;
+    }
+    QLabel#UpdateMetaPill {
+      background-color: %11;
+      color: %8;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    QLabel#UpdateErrorText {
+      color: %14;
+      font-size: 12.5px;
+      background: transparent;
+    }
+    QLabel#VersionLabel {
+      color: %5;
+      font-size: 12px;
+      background: transparent;
+    }
+    QLabel#UpdateBadgeText {
+      color: %16;
+      font-size: 11px;
+      font-weight: 500;
+      background: transparent;
+    }
     QFrame#VoiceStatusBadge {
       background-color: %11;
       border: none;
@@ -575,7 +616,8 @@ QString buildWindowStyleSheet(const Palette &p) {
            p.onAccent.name(),     // %12
            rgba(softGrip),        // %13
            p.danger.name(),       // %14
-           p.dangerTint.name());  // %15
+           p.dangerTint.name(),   // %15
+           p.railMark.name());    // %16
 }
 
 QString trUi(std::string_view key, bool ja) {
@@ -893,6 +935,42 @@ QString trUi(std::string_view key, bool ja) {
           {"SavedLive", {"已保存 · 实时生效", "保存済み · 即時反映"}},
           {"ResetDefaults", {"恢复默认", "既定に戻す"}},
           {"ModelStatusTitle", {"模型与运行状态", "モデルと稼働状況"}},
+          {"CheckForUpdates", {"检查更新", "アップデートを確認"}},
+          {"UpdateAvailableShort", {"有新版本", "更新あり"}},
+          {"UpdateAvailableTooltip",
+           {"发现新版本 v%1，点击查看并更新", "新しいバージョン v%1 があります（クリックして更新）"}},
+          {"UpdateDialogTitle", {"检查更新", "アップデート"}},
+          {"UpdateChecking", {"正在检查更新…", "アップデートを確認しています…"}},
+          {"UpdateCheckingDetail",
+           {"正在连接 GitHub 获取正式版本信息…", "GitHub から最新リリース情報を取得しています…"}},
+          {"UpdateCurrentVersion", {"当前版本：v%1", "現在のバージョン：v%1"}},
+          {"UpdateUpToDate", {"已是最新版本", "最新のバージョンです"}},
+          {"UpdateFound", {"发现新版本 v%1", "新しいバージョン v%1 が利用可能です"}},
+          {"UpdateRecheck", {"重新检查", "再確認"}},
+          {"UpdateNow", {"立即更新", "今すぐ更新"}},
+          {"UpdateOpenDownload", {"打开下载页面", "ダウンロードページを開く"}},
+          {"UpdateLater", {"稍后再说", "あとで"}},
+          {"UpdateClose", {"关闭", "閉じる"}},
+          {"UpdateCancel", {"取消", "キャンセル"}},
+          {"UpdateRetry", {"重试", "再試行"}},
+          {"UpdateRetryInstall", {"重试更新", "もう一度更新"}},
+          {"UpdateCancelled", {"已取消检查。", "確認をキャンセルしました。"}},
+          {"UpdateDownloadCancelled", {"已取消下载。", "ダウンロードをキャンセルしました。"}},
+          {"UpdateCheckFailed", {"检查更新失败：%1", "アップデートの確認に失敗しました：%1"}},
+          {"UpdateInstallFailed", {"下载或校验失败：%1", "ダウンロードまたは検証に失敗しました：%1"}},
+          {"UpdateManualHint",
+           {"此版本请前往 GitHub 发布页下载安装",
+            "このバージョンは GitHub リリースページから更新してください"}},
+          {"UpdateMetaPackage",
+           {"GitHub 正式发布 · %1 · 约 %2", "GitHub 公式リリース · %1 · 約 %2"}},
+          {"UpdateMetaPackageNoSize",
+           {"GitHub 正式发布 · %1", "GitHub 公式リリース · %1"}},
+          {"UpdatePreparing", {"正在准备下载更新…", "アップデートのダウンロードを準備しています…"}},
+          {"UpdateDownloading", {"正在下载 %1… %2%", "%1 をダウンロード中… %2%"}},
+          {"UpdateDownloadingSize", {"正在下载 %1… %2 / %3", "%1 をダウンロード中… %2 / %3"}},
+          {"UpdateVerifying", {"正在校验安装包完整性…", "パッケージの整合性を検証しています…"}},
+          {"UpdateExtracting", {"正在解包并验证更新…", "パッケージを展開して検証しています…"}},
+          {"UpdateApplying", {"正在应用更新并重启输入法…", "アップデートを適用して再起動しています…"}},
       };
 
   auto it = table.find(key);
