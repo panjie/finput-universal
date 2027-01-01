@@ -409,6 +409,8 @@ class Addon final : public InputMethodEngine {
       display(ic, s, {});
       return false;
     }
+    if (op == Op::CommitLetters && !r->handled)
+      return false; // Preserve the current preedit and candidate selection.
     display(ic, s, *r);
     return r->handled;
   }
@@ -646,7 +648,10 @@ class Addon final : public InputMethodEngine {
         return;
       }
       if (tap && (caps || pair || (shift && english))) {
-        toggle(ic, s, !caps && !pair);
+        const bool englishTap = shift && !pair;
+        if (!s.composing ||
+            (englishTap && dispatch(ic, s, Op::CommitLetters)))
+          toggle(ic, s, englishTap);
         if (caps)
           event.filterAndAccept();
         else
@@ -708,7 +713,9 @@ class Addon final : public InputMethodEngine {
     bool candidate = (plain && (caps || (shift && english))) ||
                      (pair && !key.states().testAny(KeyStates(KeyState::Ctrl) |
                                                     KeyState::Super));
-    s.tap = candidate && !s.composing ? sym : FcitxKey_None;
+    s.tap = candidate && (!s.composing || (shift && !pair && !s.caps))
+                ? sym
+                : FcitxKey_None;
     s.pressed = now;
     if (caps)
       event.filterAndAccept();

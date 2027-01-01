@@ -373,12 +373,27 @@ int main(int argc, char **argv) try {
   press(FcitxKey_Multi_key, true);
   check(instance.inputMethod(&c) == "finput", "Caps tap");
   type(c, "nihao");
+  press(FcitxKey_Shift_R);
+  check(c.commit == "Ａ" && instance.inputMethod(&c) == "finput",
+        "Shift down waits for a possible chord");
+  press(FcitxKey_Shift_R, true);
+  check(c.commit == "Ａnihao" && instance.inputMethod(&c) == "finput-en" &&
+            !send(c, Key(FcitxKey_a)),
+        "Shift commits original letters and enables English passthrough");
+  press(FcitxKey_Shift_L);
+  press(FcitxKey_Shift_L, true);
+  check(instance.inputMethod(&c) == "finput", "Shift returns to Chinese");
+  type(c, "ni'hao");
+  press(FcitxKey_Shift_L);
+  press(FcitxKey_Shift_L, true);
+  check(c.commit == "Ａnihao" && instance.inputMethod(&c) == "finput",
+        "Shift leaves input with a syllable separator intact");
   press(FcitxKey_Shift_L);
   press(FcitxKey_Multi_key);
   press(FcitxKey_exclam);
   press(FcitxKey_Multi_key, true);
   press(FcitxKey_Shift_L, true);
-  check(c.commit == "Ａ你好！" && instance.inputMethod(&c) == "finput",
+  check(c.commit == "Ａnihao你好！" && instance.inputMethod(&c) == "finput",
         "full width after pending candidate");
   c.focusOut();
   std::ofstream(getenv("FINPUT_CONFIG"))

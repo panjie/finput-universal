@@ -33,7 +33,7 @@
 | 中文拼音选词 | 键入 nihao，按空格确认「你好」 |
 | 中日文切换 | 组合为空时轻按 CapsLock（可选 Ctrl+;、Ctrl+J、Alt+Shift） |
 | 日文变换 | 键入 nihongo，空格预览，回车确认「日本語」 |
-| 英文透传及返回 | 组合为空时轻按 Shift（可选 Ctrl+'） |
+| 英文透传及返回 | 轻按 Shift（可选 Ctrl+'）。有待上屏的纯英文字母时，轻按 Shift 会原样上屏并切到英文 |
 | 取消当前输入 | Esc |
 | 删除当前高亮词的学习记录 | 打开候选窗，选中目标，按 Ctrl+D。已自定义为翻页键时优先翻页 |
 
@@ -45,7 +45,7 @@
 
 开启个人学习后，应用偏好使用 Windows 兼容的进程文件名 16 位十六进制标识，旧版 Linux 学习标识继续用于查找，并在选词时合并迁移。未提供应用名时仅使用通用学习。输入框支持前后文时，每次开始组合最多读取选区前 64 个和选区后 6 个字符用于本地排序，跳过选区内容。密码或敏感输入框不读取前后文，并清除当前组合。
 
-默认使用 CapsLock 切换中日文、Shift 轻按切换英文并返回，也可选 Ctrl+;、Ctrl+J、Alt+Shift 或 Ctrl+'。轻按判定小于 500 毫秒。选择 CapsLock 后也识别此桌面的 Multi_key，按住 CapsLock 和 Shift 再输入可打印 ASCII 键可以输出全角字符，已有候选时先选中当前项。系统或应用截获的按键无法由 Finput 处理。CustomHotkey 可在配置文件里指定 F8 或 Ctrl+Shift+J 等快捷键。未更改桌面键盘映射。
+默认使用 CapsLock 切换中日文、Shift 轻按切换英文并返回，也可选 Ctrl+;、Ctrl+J、Alt+Shift 或 Ctrl+'。轻按判定小于 500 毫秒。例如，中文模式下输入 `nihao` 后单独轻按 Shift，松开时会立即上屏 `nihao` 并切到英文，再轻按一次 Shift 返回中文。选择 CapsLock 后也识别此桌面的 Multi_key，按住 CapsLock 和 Shift 再输入可打印 ASCII 键可以输出全角字符，已有候选时先选中当前项。系统或应用截获的按键无法由 Finput 处理。CustomHotkey 可在配置文件里指定 F8 或 Ctrl+Shift+J 等快捷键。未更改桌面键盘映射。
 
 ## 验证记录
 

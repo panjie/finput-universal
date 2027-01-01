@@ -345,7 +345,7 @@ Result Engine::process(Request req) {
     if (req.op == Op::Reset || req.op == Op::Select ||
         req.op == Op::SelectAbsolute || req.op == Op::State ||
         req.op == Op::Grid || req.op == Op::SegmentHit ||
-        req.op == Op::MoveCaret)
+        req.op == Op::MoveCaret || req.op == Op::CommitLetters)
       return result;
     auto id = api->create_session();
     if (!id || !api->select_schema(id, req.language == Language::Japanese
@@ -364,7 +364,16 @@ Result Engine::process(Request req) {
   const bool japanese = session.language == Language::Japanese;
   result.japanese = japanese;
 
-  if (req.op == Op::Reset) {
+  if (req.op == Op::Reset || req.op == Op::CommitLetters) {
+    if (req.op == Op::CommitLetters) {
+      // Preedit may contain converted text or syllable separators.
+      const char *input = api->get_input(id);
+      constexpr auto letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      if (!input || !*input || input[std::strspn(input, letters)])
+        return result;
+      result.commit = input;
+      result.handled = true;
+    }
     api->clear_composition(id);
     api->set_property(id, "finput_surrounding_context", "");
     api->set_property(id, "finput_right_context", "");

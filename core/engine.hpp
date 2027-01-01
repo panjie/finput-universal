@@ -20,7 +20,8 @@ enum class Op : uint32_t {
   GridKey,
   SelectAbsolute,
   SegmentHit,
-  MoveCaret
+  MoveCaret,
+  CommitLetters
 };
 enum CandidateMark : uint8_t {
   NoMark = 0,
