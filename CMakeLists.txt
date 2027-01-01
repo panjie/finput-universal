@@ -274,6 +274,8 @@ if(BUILD_TESTING AND Qt6Widgets_FOUND)
       ${DBUS_RUN_SESSION} -- $<TARGET_FILE:popup-test> --gnome-position)
   endif()
   add_test(NAME popup COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/isolated.py $<TARGET_FILE:popup-test>)
+  add_test(NAME candidates-display COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/isolated.py
+    ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/candidates_display.py $<TARGET_FILE:finput-candidates>)
 endif()
 
 # Fcitx exposes its input-method object via a version-specific C++ wrapper.

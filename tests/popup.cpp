@@ -1,9 +1,11 @@
 #include "CandidateWindow.hpp"
 #include "VoiceOverlayWindow.hpp"
+#include "desktop.hpp"
 #include <QDBusVirtualObject>
 #include <algorithm>
 #include <iostream>
 #include <stdexcept>
+#include <sys/un.h>
 #include <unistd.h>
 using namespace finput;
 void check(bool ok, const char *why) {
@@ -21,6 +23,48 @@ int main(int argc, char **argv) try {
     setenv("QT_QPA_PLATFORM", "offscreen", 1);
   else
     setenv("QT_IM_MODULE", "compose", 1);
+  if (!live && !position) {
+    // $DISPLAY names an X server only while something listens on it.
+    unsetenv("DISPLAY");
+    check(!xDisplayReachable(), "no $DISPLAY");
+    setenv("DISPLAY", "", 1);
+    check(!xDisplayReachable(), "empty $DISPLAY");
+    setenv("DISPLAY", ":abc", 1);
+    check(!xDisplayReachable(), "malformed $DISPLAY");
+    setenv("DISPLAY", "localhost:0", 1);
+    check(xDisplayReachable(), "remote $DISPLAY is not probed");
+    // Listen on the abstract socket of a display number nobody else uses.
+    int server = -1;
+    std::string display, name;
+    for (int number = 240; server < 0; ++number) {
+      const std::string path = "/tmp/.X11-unix/X" + std::to_string(number);
+      if (!access(path.c_str(), F_OK))
+        continue;
+      name = std::string(1, '\0') + path;
+      sockaddr_un address{};
+      address.sun_family = AF_UNIX;
+      std::memcpy(address.sun_path, name.data(), name.size());
+      server = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+      if (::bind(server, reinterpret_cast<sockaddr *>(&address),
+                 offsetof(sockaddr_un, sun_path) + name.size()) == 0 &&
+          ::listen(server, 16) == 0) {
+        display = ":" + std::to_string(number);
+        break;
+      }
+      close(server);
+      server = -1;
+    }
+    check(server >= 0 && !display.empty(), "free display number");
+    setenv("DISPLAY", display.c_str(), 1);
+    check(xDisplayReachable(), "abstract X socket is reachable");
+    setenv("DISPLAY", ("unix:" + display.substr(1)).c_str(), 1);
+    check(xDisplayReachable(), "unix host is local");
+    setenv("DISPLAY", (display + ".0").c_str(), 1);
+    check(xDisplayReachable(), "screen suffix is ignored");
+    close(server);
+    check(!xDisplayReachable(), "closed X socket is unreachable");
+    unsetenv("DISPLAY");
+  }
   QApplication app(argc, argv);
   for (double scale : {1., 1.25, 1.5, 1.6, 2.}) {
     QRect left(-1280, -240, 1280, 720), right(0, 0, 1920, 1080);
