@@ -43,6 +43,10 @@ GNOME Wayland 下，同时支持客户端候选面板和相对光标坐标的输
 
 运行 `finput-gnome --theme` 可启用 RPM 随附的「Finput 青绿」圆角主题。主题应用于当前用户的 Fcitx5 客户端和经典候选面板，也会影响使用这些面板的其他输入法。已打开的应用如仍显示旧主题，可关闭后重新打开。Finput 自绘窗口的多行布局、动画、主题手势和语言图标不适用于客户端面板。
 
+**已知限制：客户端面板不支持多行候选。** 设置中的候选行数（`CandidateLines`）只在 Finput 自绘候选窗里生效。客户端面板收到的是整页候选和横排、竖排方向；Fcitx5 的候选列表接口不提供每行个数，面板会自行把整页排完。例如设置每行 5 个、2 行时，每页 10 个候选的数量正确，但横排显示为一行 10 个，竖排显示为一列 10 个，不会换成两行或两列。Fcitx5 面板主题的圆角和字体不受影响，它们是 Fcitx5 面板开放的外观配置，而排列方式由面板内部决定。需要多行布局时，请按下一节让 Finput 自绘候选窗。
+
+**已知限制：Finput 设置里的主题和配色不改变客户端面板。** 深浅色、配色和季节特效只作用于 Finput 自绘候选窗和听写悬浮窗。客户端面板读取的是 Fcitx5 的主题，需要在 Fcitx5 配置工具的「经典用户界面」中修改主题、深色主题和字体；本机可选 `default`、`default-dark` 和 `finput`，修改后对所有使用 Fcitx5 面板的输入法生效。
+
 XWayland 应用提供全局坐标时保留自绘候选窗。若想让支持客户端面板的应用也使用自绘窗口，可在启动 Fcitx5 时设置 `FINPUT_GNOME_PANEL=custom`，例如 `FINPUT_GNOME_PANEL=custom fcitx5 -rd`。自绘窗口要求 XWayland 且 `QT_QPA_PLATFORM` 未指定或为 xcb。只有相对坐标时，可用 `gnome-extensions enable finput-position@finput` 启用 RPM 随附的 GNOME 50 扩展提供窗口原点，无法定位时显示在屏幕下方。无 XWayland 时回退到 Fcitx5 面板。
 
 GNOME Shell 搜索框等界面可能需要 [Kimpanel 扩展](https://fcitx-im.org/wiki/Using_Fcitx_5_on_Wayland#GNOME)。听写悬浮窗在有 XWayland 且未指定 Qt 平台时优先使用 X11，纯 Wayland 下位置由桌面决定。

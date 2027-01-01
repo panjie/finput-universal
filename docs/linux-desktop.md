@@ -85,6 +85,8 @@ systemctl --user start omarchy-fcitx5.service
 
 GNOME Wayland 优先使用支持相对坐标的客户端候选面板，无需扩展。下文的自绘样式、手势和图标仅适用于独立候选窗。参见 [Fedora GNOME 安装与检查](linux-packages.md#fedora-gnome-wayland)。
 
+已知限制：GNOME Wayland 的客户端面板只能把整页候选排成一行或一列。设置里选了多行（例如每行 5 个、2 行）时，横排会显示为一行 10 个，不会换行。多行布局只在独立候选窗中生效。Finput 设置里的主题和配色同样只作用于独立候选窗和听写悬浮窗，客户端面板的外观需要在 Fcitx5 配置工具的「经典用户界面」中修改。详见 [GNOME 候选窗](linux-packages.md#gnome-候选窗)。
+
 在本机已有的 `~/.local/opt/finput` 安装上，从项目根目录运行 `./scripts/update-candidates.sh`。脚本使用 `build/desktop`，编译、运行相关测试并暂存 4 个二进制文件、14 个 Lua 脚本和桌面注册文件，再备份旧版，停止并恢复 `omarchy-fcitx5.service`。不更改个人配置、学习库、词库或其他输入法。仅试装可用 `--stage`，回退使用 `./scripts/update-candidates.sh --rollback <脚本打印的备份目录>`。打开中的设置窗口需要关闭再打开。
 
 - Qt 6 Widgets 编译独立进程 `finput-candidates`，Wayland 使用 LayerShellQt。候选卡与设置预览共用 `settings/CandidateCard.cpp`，预览的点阵背景及示例输入句子不属于弹窗。最多 3 行或 3 列，每行或每列最多 9 个。实际数量取决于当前页可用候选。
