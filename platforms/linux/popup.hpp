@@ -18,7 +18,8 @@ enum class Action : int32_t {
   Paint,
   SegmentHit,
   MoveCaret,
-  DismissIcon
+  DismissIcon,
+  ThemeGesture
 };
 struct Feedback {
   uint64_t serial;

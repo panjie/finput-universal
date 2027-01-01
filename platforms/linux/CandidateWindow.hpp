@@ -243,8 +243,10 @@ class Popup final : public QRasterWindow {
     bool dark = settings.theme == "Dark" ||
                 (settings.theme == "System" && ui::isSystemDark());
     auto themesDir = userThemesDir(path);
-    themesStamp = ui::themesDirStamp(themesDir);
-    themeRuntime.sync(settings, themesDir, dark);
+    // During composition the refresh timer already checks asset changes.
+    if (!timer.isActive())
+      themesStamp = ui::themesDirStamp(themesDir);
+    themeRuntime.sync(settings, themesDir, dark, themesStamp);
     scheme = ui::effectiveColorScheme(settings.colorScheme, settings.colorSeed);
     effect = themeRuntime.seasonalEffect();
     pal = themeRuntime.palette();
@@ -302,6 +304,14 @@ class Popup final : public QRasterWindow {
   void receive() {
     char buf[packetLimit + sizeof(Anchor)];
     auto n = transfer(socket.socket(), buf, sizeof buf, false);
+    if (n == sizeof(Feedback)) {
+      Feedback gesture{};
+      memcpy(&gesture, buf, sizeof gesture);
+      if (gesture.action == Action::ThemeGesture && gesture.serial == anchor.serial &&
+          anchor.placement == Placement::Native && card)
+        applyGesture(true);
+      return;
+    }
     if (n < ssize_t(sizeof(Anchor)) || n > ssize_t(sizeof buf)) {
       QCoreApplication::quit();
       return;
@@ -400,10 +410,19 @@ class Popup final : public QRasterWindow {
       return;
     if (!right && card->hitTarget(local).kind != ui::CardHitKind::None)
       return;
+    applyGesture(right);
+  }
+  void applyGesture(bool right) {
+    auto path = defaultSettingsPath();
+    if (settingsFileStamp(path) != stamp)
+      refresh();
     if (themeRuntime.handlesDoubleClick(right) &&
         themeRuntime.applyDoubleClick(right, settings)) {
-      auto path = defaultSettingsPath();
-      saveSettings(path, settings);
+      if (!saveSettings(path, settings)) {
+        settings = loadSettings(path);
+        refresh();
+        return;
+      }
       stamp = settingsFileStamp(path);
       refresh();
     }
@@ -485,12 +504,12 @@ public:
     connect(&timer, &QTimer::timeout, this, [this] {
       locate();
       auto path = defaultSettingsPath();
-      if (stamp != settingsFileStamp(path) ||
-          themesStamp != ui::themesDirStamp(userThemesDir(path)) ||
+      auto previousStamp = std::exchange(themesStamp, ui::themesDirStamp(userThemesDir(path)));
+      if (stamp != settingsFileStamp(path) || previousStamp != themesStamp ||
           ui::effectiveColorScheme(settings.colorScheme, settings.colorSeed) !=
               scheme ||
-          ui::resolveSeasonalEffect(settings.effectId, settings.effectSeed) !=
-              effect)
+          (!settings.reduceMotion && !themeRuntime.effectPlugin() &&
+           ui::resolveSeasonalEffect(settings.effectId, settings.effectSeed) != effect))
         refresh();
     });
     connect(&windowInfo, &QProcess::finished, this, [this] {

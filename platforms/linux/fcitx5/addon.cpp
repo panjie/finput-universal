@@ -1,5 +1,6 @@
 #include "unicode.hpp"
 #include "immersive.hpp"
+#include "voice.hpp"
 #include <sys/socket.h>
 #include "channel.hpp"
 #include "popupclient.hpp"
@@ -199,6 +200,7 @@ void snapshot(InputContext *ic, Request &req, bool learning) {
 } // namespace
 class Addon final : public InputMethodEngine {
   Instance &instance;
+  VoiceSession voice{instance};
   Channel channel;
   std::filesystem::path settingsPath = defaultSettingsPath();
   Settings settings;
@@ -569,6 +571,14 @@ class Addon final : public InputMethodEngine {
     if (sensitive(ic) || !active(ic))
       return;
     refreshSettings();
+    auto &state = *ic->propertyFor(&states);
+    if (voice.handle(event, settings, state.composing,
+                     state.language == Language::Japanese ? "ja" :
+                     state.language == Language::English ? "en" : "zh")) {
+      state.clearKeys();
+      event.filterAndAccept();
+      return;
+    }
     if (settings.switchShortcut != "CapsLock" &&
         settings.switchShortcut != "Alt+Shift" &&
         settings.englishShortcut != "Shift")
@@ -692,6 +702,10 @@ public:
           if (!s.composing)
             popup.showMode(ic, s.language);
         }));
+    for (auto type : {EventType::InputContextFocusOut, EventType::InputContextSwitchInputMethod,
+                      EventType::InputContextReset})
+      watchers.emplace_back(instance.watchEvent(type, EventWatcherPhase::PreInputMethod,
+          [this](Event &e) { voice.cancel(static_cast<InputContextEvent &>(e).inputContext()); }));
     watchers.emplace_back(instance.watchEvent(
         EventType::InputContextFocusIn, EventWatcherPhase::PostInputMethod,
         [this](Event &e) {
@@ -705,6 +719,7 @@ public:
         EventWatcherPhase::PostInputMethod, [this](Event &e) {
           auto ic = static_cast<InputContextEvent &>(e).inputContext();
           if (sensitive(ic)) {
+            voice.cancel(ic);
             auto &s = *ic->propertyFor(&states);
             if (!s.composing && !active(ic))
               return;

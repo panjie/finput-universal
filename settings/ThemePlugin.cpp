@@ -853,13 +853,14 @@ uint64_t themesDirStamp(const fs::path &themesDir) {
   auto mix = [&](uint64_t v) {
     hash = (hash ^ v) * 1099511628211ULL;
   };
-  for (const auto &entry : fs::directory_iterator(themesDir, ec)) {
-    if (!entry.is_directory())
+  // Changes to scripts, shaders and nested assets need not touch theme.json.
+  fs::recursive_directory_iterator it(themesDir, fs::directory_options::skip_permission_denied, ec);
+  for (; !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
+    if (it->is_symlink(ec) || !it->is_regular_file(ec))
       continue;
-    auto manifest = entry.path() / "theme.json";
-    mix(settingsFileStamp(manifest));
-    for (unsigned char c : entry.path().filename().string())
+    for (unsigned char c : it->path().generic_string())
       mix(c);
+    mix(settingsFileStamp(it->path()));
   }
   return hash;
 }
@@ -970,8 +971,8 @@ bool uninstallThemePlugin(const std::string &pluginId, const fs::path &themesDir
 }
 
 void ThemeRuntime::sync(const Settings &settings, const fs::path &themesDir,
-                        bool dark) {
-  uint64_t stamp = themesDirStamp(themesDir);
+                        bool dark, std::optional<uint64_t> knownStamp) {
+  uint64_t stamp = knownStamp ? *knownStamp : themesDirStamp(themesDir);
   if (themesDir != cachedThemesDir || stamp != cachedDirStamp) {
     cachedThemesDir = themesDir;
     cachedDirStamp = stamp;
@@ -982,7 +983,7 @@ void ThemeRuntime::sync(const Settings &settings, const fs::path &themesDir,
   std::ostringstream key;
   key << settings.colorScheme << '|' << settings.colorSeed << '|'
       << settings.effectId << '|' << settings.effectSeed << '|' << dark << '|'
-      << stamp;
+      << stamp << '|' << settings.reduceMotion;
   for (const auto &[pid, om] : settings.themeOptions) {
     key << ';' << pid << ':';
     for (const auto &[ok, ov] : om)
@@ -993,6 +994,7 @@ void ThemeRuntime::sync(const Settings &settings, const fs::path &themesDir,
     return;
   activeKey = std::move(nextKey);
   activeDark = dark;
+  reduced = settings.reduceMotion;
   rebuildRuntime(settings, dark);
 }
 
@@ -1040,7 +1042,7 @@ void ThemeRuntime::rebuildRuntime(const Settings &settings, bool dark) {
     }
 
     // Load theme Lua overlay if enabled
-    if (activeTheme->overlayEnabled(saved)) {
+    if (!reduced && activeTheme->overlayEnabled(saved)) {
       fs::path full;
       if (safeRelativePath(activeTheme->directory,
                            activeTheme->overlayScriptFile, full)) {
@@ -1058,6 +1060,10 @@ void ThemeRuntime::rebuildRuntime(const Settings &settings, bool dark) {
     resolvedPal = buildPalette(effScheme, dark);
   }
 
+  if (reduced) {
+    builtInEffect = SeasonalEffect::None;
+    return;
+  }
   if (activeEffectPlugin) {
     builtInEffect = SeasonalEffect::None;
     const auto it = settings.themeOptions.find(activeEffectPlugin->id);
@@ -1090,14 +1096,16 @@ bool ThemeRuntime::hasWindowEffect() const {
 }
 
 int ThemeRuntime::animationIntervalMs() const {
-  int fps = 30;
+  // Slow surfaces have their own cache. Do not slow every overlay to
+  // the refresh rate of the most expensive shader.
+  int fps = builtInEffect == SeasonalEffect::None ? 0 : 30;
   if (shader && activeTheme)
-    fps = std::min(fps, activeTheme->surfaceFps);
+    fps = std::max(fps, activeTheme->surfaceFps);
   if (themeOverlay && activeTheme)
-    fps = std::min(fps, activeTheme->overlayFps);
+    fps = std::max(fps, activeTheme->overlayFps);
   if (effectOverlay && activeEffectPlugin)
-    fps = std::min(fps, activeEffectPlugin->overlayFps);
-  return std::clamp(int(std::lround(1000.0 / std::clamp(fps, 1, 60))), 16, 200);
+    fps = std::max(fps, activeEffectPlugin->overlayFps);
+  return std::clamp(int(std::lround(1000.0 / std::clamp(fps, 1, 60))), 16, 1000);
 }
 
 int ThemeRuntime::windowAnimationIntervalMs() const {
@@ -1147,18 +1155,21 @@ QMargins ThemeRuntime::outerMargins(bool dark) const {
 }
 
 bool ThemeRuntime::applyDoubleClick(bool right, Settings &settings) const {
-  if (!activeTheme)
+  auto *plugin = themePlugin();
+  if (!plugin || !plugin->gestureOption(right))
+    plugin = effectPlugin();
+  if (!plugin)
     return false;
-  const auto *opt = activeTheme->gestureOption(right);
+  const auto *opt = plugin->gestureOption(right);
   if (!opt)
     return false;
-  auto it = settings.themeOptions.find(activeTheme->id);
+  auto it = settings.themeOptions.find(plugin->id);
   const auto *saved = it != settings.themeOptions.end() ? &it->second : nullptr;
-  std::string cur = activeTheme->optionValue(opt->key, saved);
+  std::string cur = plugin->optionValue(opt->key, saved);
   std::string next = opt->nextValue(cur);
   if (next == cur)
     return false;
-  settings.themeOptions[activeTheme->id][opt->key] = next;
+  settings.themeOptions[plugin->id][opt->key] = next;
   return true;
 }
 
@@ -1167,9 +1178,11 @@ bool ThemeRuntime::renderSurface(QPainter &p, const QRectF &cardRect,
                                  double timeSec) {
   if (!shader || !shader->valid())
     return false;
+  if (reduced)
+    timeSec = 0;
   constexpr int kSurfW = 144, kSurfH = 64;
   if (shaderImage.isNull() || lastSurfaceTime < 0.0 ||
-      std::abs(timeSec - lastSurfaceTime) >= 0.025) {
+      std::abs(timeSec - lastSurfaceTime) >= 0.95 / std::clamp(activeTheme->surfaceFps, 1, 60)) {
     finputTheme::ShaderUniforms u;
     u.width = float(kSurfW);
     u.height = float(kSurfH);

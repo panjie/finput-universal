@@ -7,6 +7,7 @@ Finput Universal 是中日英输入法。Linux 使用 Fcitx5，Windows x64 使�
 
 - [Windows 构建、打包与验证](docs/windows.md)
 - [Linux 安装与桌面验证](docs/linux-desktop.md)
+- [Linux 离线听写、主题特效与自动更新](docs/linux-desktop.md#离线听写主题特效与自动更新)
 - [Arch Linux 本地打包与 AUR 发布（`fcitx5-finput-git`）](docs/arch-package.md)
 
 ## Linux 本地构建与试用

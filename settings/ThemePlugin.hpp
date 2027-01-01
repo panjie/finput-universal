@@ -149,6 +149,7 @@ class ThemeRuntime {
 
   std::string activeKey;
   bool activeDark = false;
+  bool reduced = false;
   Palette resolvedPal;
   std::optional<ThemePlugin> activeTheme;
   std::optional<ThemePlugin> activeEffectPlugin;
@@ -171,7 +172,7 @@ public:
   ThemeRuntime() = default;
 
   void sync(const Settings &settings, const std::filesystem::path &themesDir,
-            bool dark);
+            bool dark, std::optional<uint64_t> knownStamp = {});
 
   const std::vector<ThemePlugin> &plugins() const { return catalog; }
   const Palette &palette() const { return resolvedPal; }
@@ -202,12 +203,16 @@ public:
   double overhangHeight() const;
   bool hasShadow(bool dark) const;
   QMargins outerMargins(bool dark) const;
-  bool wantsAnimation() const { return hasSurfaceShader() || hasAnyOverlay(); }
+  bool resourcesChanged(const std::filesystem::path &dir) const {
+    return dir != cachedThemesDir || themesDirStamp(dir) != cachedDirStamp;
+  }
+  bool wantsAnimation() const { return !reduced && (hasSurfaceShader() || hasAnyOverlay()); }
   int animationIntervalMs() const;
   int windowAnimationIntervalMs() const;
 
   bool handlesDoubleClick(bool right) const {
-    return activeTheme && activeTheme->gestureOption(right) != nullptr;
+    return (activeTheme && activeTheme->gestureOption(right)) ||
+           (activeEffectPlugin && activeEffectPlugin->gestureOption(right));
   }
   bool applyDoubleClick(bool right, Settings &settings) const;
 

@@ -83,10 +83,11 @@ int main(int argc, char **argv) try {
     usleep(600000);
     return 0;
   }
+  bool voice = argc == 2 && std::string_view(argv[1]) == "voice";
   bool immersive = argc == 2 && std::string_view(argv[1]) == "immersive";
   if (getenv("FINPUT_TEST_PEER"))
     return mockPopup();
-  if (argc == 2 && !immersive) {
+  if (argc == 2 && !immersive && !voice) {
     std::ofstream(getenv("FINPUT_CONFIG"))
         << R"({"CandidateLines":2,"PageSize":7})";
     setenv("FINPUT_TEST_PEER", argv[1], 1);
@@ -180,7 +181,7 @@ int main(int argc, char **argv) try {
     return 0;
   }
   a.focusIn();
-  if (argc == 2 && !immersive) {
+  if (argc == 2 && !immersive && !voice) {
     type(a, "shi");
     auto list = a.inputPanel().candidateList();
     check(list && list->size() == 14, "fallback before popup handshake");
@@ -292,6 +293,9 @@ int main(int argc, char **argv) try {
   instance.inputMethodManager().setGroup(group);
   std::ofstream(getenv("FINPUT_CONFIG"))
       << R"({"DefaultInputLanguage":"zh","AppInputModes":{"FINPUT-TEST.exe":"ja"}})";
+  if (voice)
+    std::ofstream(getenv("FINPUT_CONFIG"))
+        << R"({"AppInputModes":{"FINPUT-TEST.exe":"ja"},"VoiceEnabled":true,"VoiceHoldKey":"F9","VoiceToggleKey":"F10","VoiceLanguage":"follow"})";
   Context c(instance.inputContextManager());
   c.focusIn();
   check(instance.inputMethod(&c) == "finput-ja", "app overrides default");
@@ -299,6 +303,33 @@ int main(int argc, char **argv) try {
     KeyEvent key(&c, Key(sym), release);
     c.keyEvent(key);
   };
+  if (voice) {
+    instance.setCurrentInputMethod(&c, "finput-ja", false);
+    auto &loop = instance.eventLoop();
+    std::vector<std::unique_ptr<EventSourceTime>> events;
+    auto later = [&](int ms, auto fn) {
+      events.emplace_back(loop.addTimeEvent(CLOCK_MONOTONIC, now(CLOCK_MONOTONIC) + ms * 1000,
+          1000, [fn](auto *, auto) { fn(); return false; }));
+    };
+    press(FcitxKey_F9);
+    later(400, [&] { press(FcitxKey_F9, true); });
+    later(900, [&] { press(FcitxKey_F10); });
+    later(1300, [&] { press(FcitxKey_F10); });
+    later(1800, [&] { press(FcitxKey_F9); });
+    later(2100, [&] { press(FcitxKey_Escape); press(FcitxKey_F9, true); });
+    later(2500, [&] { press(FcitxKey_F9); });
+    later(2800, [&] { c.focusOut(); b.focusIn(); });
+    later(3100, [&] {
+      b.focusOut();
+      c.setCapabilityFlags(CapabilityFlag::Password);
+      c.focusIn();
+      press(FcitxKey_F9);
+    });
+    later(3500, [&] { loop.exit(); });
+    loop.exec();
+    check(c.commit == "テストテスト", "voice hold, toggle, escape and focus checks");
+    return 0;
+  }
   if (immersive) {
     setenv("FINPUT_SETTINGS", argv[0], 1);
     const auto signal = std::string(getenv("HOME")) + "/submit";

@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Offline dictation helper. The Fcitx addon owns the control socket on fd 0."""
+import os
+from pathlib import Path
+import select
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import wave
+
+RATE = 16000
+LIMIT = RATE * 2 * 120
+
+
+def model():
+    directory = Path(os.getenv('XDG_DATA_HOME') or Path.home() / '.local/share') / 'voxtype/models'
+    for name in ('small', 'base', 'large-v3-turbo', 'medium', 'tiny', 'large-v3'):
+        if (directory / f'ggml-{name}.bin').is_file():
+            return name
+    raise RuntimeError('未找到多语种 Whisper 模型，请在 Voxtype 安装 small')
+
+
+def check():
+    for tool in ('pw-record', 'voxtype'):
+        if not shutil.which(tool):
+            raise RuntimeError(f'缺少 {tool}')
+    return model()
+
+
+def capture(control):
+    with subprocess.Popen(['pw-record', '--raw', '--rate', str(RATE), '--channels', '1',
+                           '--format', 's16', '-'], stdout=subprocess.PIPE) as recorder:
+        audio = bytearray()
+        deadline = time.monotonic() + 120
+        try:
+            while len(audio) < LIMIT and time.monotonic() < deadline:
+                ready, _, _ = select.select([control, recorder.stdout], [], [], 1)
+                if control in ready:
+                    if control.recv(1) != b'S':
+                        return None
+                    break
+                if recorder.stdout in ready:
+                    chunk = os.read(recorder.stdout.fileno(), 8192)
+                    if not chunk:
+                        raise RuntimeError('无法录音，请检查 PipeWire 和麦克风')
+                    audio.extend(chunk)
+        finally:
+            recorder.terminate()
+            try:
+                recorder.wait(timeout=1)
+            except subprocess.TimeoutExpired:
+                recorder.kill()
+        if len(audio) < RATE // 2:
+            raise RuntimeError('录音过短或没有音频输入')
+        # Avoid transcribing silence as a spurious phrase.
+        if not any(abs(sample) >= 96 for sample in memoryview(audio)[:len(audio) & ~1].cast('h')):
+            raise RuntimeError('未检测到声音')
+        return audio[:LIMIT]
+
+
+def recognize(control, audio, language, name):
+    # The WAV exists only in an anonymous memory file. Ignore the user's
+    # Voxtype config and overrides, including any remote transcription mode.
+    with tempfile.TemporaryDirectory() as tmp, os.fdopen(os.memfd_create('speech.wav'), 'w+b') as stream:
+        with wave.open(stream, 'wb') as wav:
+            wav.setparams((1, 2, RATE, 0, 'NONE', ''))
+            wav.writeframes(audio)
+        stream.flush()
+        config = Path(tmp) / 'local.toml'
+        config.write_text('[whisper]\n')
+        env = {k: v for k, v in os.environ.items() if not k.startswith('VOXTYPE_')}
+        cmd = ['voxtype', '--config', str(config), '--source', 'local', '--local-engine',
+               'whisper', '--model', name, '--language', language, '-q', 'transcribe',
+               f'/proc/self/fd/{stream.fileno()}']
+        with subprocess.Popen(cmd, stdout=subprocess.PIPE, env=env,
+                              pass_fds=(stream.fileno(),)) as process:
+            deadline = time.monotonic() + 120
+            try:
+                while True:
+                    try:
+                        out, _ = process.communicate(timeout=.15)
+                        break
+                    except subprocess.TimeoutExpired:
+                        if select.select([control], [], [], 0)[0] and not control.recv(1):
+                            return None
+                        if time.monotonic() > deadline:
+                            raise RuntimeError('离线识别超时')
+            finally:
+                if process.poll() is None:
+                    process.kill()
+            if process.returncode:
+                raise RuntimeError('离线识别失败，请检查 Voxtype 和模型')
+            header, sep, text = out.decode().partition('\n\n')
+            if not sep or 'Processing ' not in header or not text.strip():
+                raise RuntimeError('未识别到语音或 Voxtype 输出格式不兼容')
+            return text.strip()
+
+
+def main():
+    if sys.argv[1:] == ['--check']:
+        try:
+            print(check())
+        except RuntimeError as error:
+            sys.exit(str(error))
+        return
+    with socket.socket(fileno=0) as control:
+        try:
+            name = check()
+            audio = capture(control)
+            if audio is None:
+                return
+            text = recognize(control, audio, sys.argv[1], name)
+            if text:
+                control.sendall(b'T' + text.encode())
+        except (OSError, ValueError, RuntimeError) as error:
+            try:
+                control.sendall(b'E' + str(error).encode()[:512])
+            except OSError:
+                pass
+
+
+if __name__ == '__main__':
+    main()

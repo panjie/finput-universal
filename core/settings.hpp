@@ -15,6 +15,7 @@ struct Settings {
   std::string theme = "System";          // "System" | "Light" | "Dark"
   std::string colorScheme = "Green";     // Green, Indigo, Wisteria, Sakura, Amber, Ink
   int colorSeed = 0;
+  bool reduceMotion = false;
   std::string effectId = "";             // "" | "None" | seasonal or plugin id
   int effectSeed = 0;
   std::map<std::string, std::map<std::string, std::string>> themeOptions;

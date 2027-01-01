@@ -46,6 +46,23 @@ struct NativePopup::Impl {
     x = wl_fixed_to_int(px);
     y = wl_fixed_to_int(py);
   }
+  uint32_t lastRight = 0;
+  uint64_t lastSerial = 0;
+  int lastX = 0, lastY = 0;
+  void rightClick(uint32_t time) {
+    if (!over)
+      return;
+    if (lastRight && time - lastRight <= 400 && lastSerial == frame.feedback.serial &&
+        std::abs(x - lastX) <= 5 && std::abs(y - lastY) <= 5) {
+      lastRight = 0;
+      action({frame.feedback.serial, Action::ThemeGesture, 1});
+      return;
+    }
+    lastRight = time;
+    lastSerial = frame.feedback.serial;
+    lastX = x;
+    lastY = y;
+  }
   void click() {
     if (!over)
       return;
@@ -80,8 +97,10 @@ struct NativePopup::Impl {
         .motion = [](void *d, wl_pointer *, uint32_t, wl_fixed_t x,
                      wl_fixed_t y) { static_cast<Impl *>(d)->position(x, y); },
         .button =
-            [](void *d, wl_pointer *, uint32_t, uint32_t, uint32_t button,
+            [](void *d, wl_pointer *, uint32_t, uint32_t time, uint32_t button,
                uint32_t state) {
+              if (button == BTN_RIGHT && state == WL_POINTER_BUTTON_STATE_PRESSED)
+                static_cast<Impl *>(d)->rightClick(time);
               if (button == BTN_LEFT &&
                   state == WL_POINTER_BUTTON_STATE_PRESSED)
                 static_cast<Impl *>(d)->click();

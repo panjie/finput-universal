@@ -2,7 +2,11 @@
 
 更新于 2027-01-01，上海时区。面向下一位接手开发的 AI。用户使用中文交流。
 
-## 最新进展（2027-01-01 P2 桌面兼容性与可靠性）
+## 最新进展（2027-01-01 Linux 听写、特效和更新）
+
+[使用与回滚](linux-desktop.md#离线听写主题特效与自动更新)。完整资源 21/21、精简资源 17/17。隔离 Sway 下用录音样本和真实 Whisper small 验证两组默认快捷键，物理麦克风待验。更新器通过本地标签仓库、替身服务和真实目录交换测试，尚未通过线上新版标签升级。
+
+## P2 桌面兼容性与可靠性（2027-01-01）
 
 完整资源 19/19、精简资源 15/15、更新包 12/12。暂存目录 `build/desktop/candidate-update.04CJ9HdL`，未安装。修复候选窗跨屏重定位、双屏沉浸窗口开错屏、插件退出期间编辑器仍在运行时注册定时器导致的崩溃。更新脚本增加并发锁、备份校验及新增文件回退。已加 Linux 和 Windows 标签构建检查，远端未运行。
 
@@ -236,9 +240,7 @@ omarchy plugin validate ~/.config/omarchy/plugins/panjie.finput
   - 运行期选项（`api->set_option` 热生效）：`CandidateRerank`、`PersonalLearning`、`Association`、`Completion`、`EnglishMixed`、`UppercaseConversion`、`NumericAssociation`、`Emoji`、`VvRawMode`、`ContinuousPunctuation`、`AutoPairSymbols`、`Simplification`、`ChineseCorrection`、`ChineseDirectSymbols`、`FullShape`、`JapaneseDirectSelect`、`JapaneseCorrection`、`JapaneseDirectSymbols`、以及日语四项模糊音（清浊音/长音/促音/拗音）。
   - 快捷键（`addon.cpp` 热生效）：`SwitchShortcut`、`EnglishShortcut`。
   - 方案级配置（`Engine::syncSchemaBuild` 毫秒级增量编译热生效）：`PageSize` × `CandidateLines`（1–9）、`PrevPage` / `NextPage`、中文模糊拼音（平翘舌/鼻边音/前后鼻音）、中日文 `CustomWords`。
-- **仅持久化到 `finput_settings.json`（UI 已完整复刻，Linux 后端尚未实现，请勿宣称已生效）**：
-  - 离线语音输入（`Voice*`）与沉浸编辑全屏信纸窗口（`Immersive*`）
-  - 第三方 `.finput-theme` 插件与四季特效渲染
+  - Linux 支持离线听写最终上屏、沉浸编辑、主题插件及特效。
 
 ## 7. 验证范围、性能基线与剩余工作
 
@@ -255,6 +257,6 @@ omarchy plugin validate ~/.config/omarchy/plugins/panjie.finput
 1. **对齐 Windows 输入质量回归**：迁移 `~/dev/finput/tests/engine/` 中的中日文 TSV、排序与学习用例到本仓库自动化测试，固定词库与初始学习状态，重点核实 vv 混输、日文分段、上下文与个性化学习。
 2. **排查 XWayland 漏首字与跨应用矩阵验证**：定位 XWayland XTest 10 ms 间隔偶发漏首字问题，并系统验证 Chrome、VS Code / 编辑器、foot 等真实应用中的预编辑、候选定位、密码框和顶栏切换体验。
 3. **提高可靠性与可重复部署**：补充 worker 异常退出、超时、首键冷启动与长句测试；编写面向用户前缀 `~/.local/opt/finput` 的一键安装/更新/回滚脚本（统一管理二进制、Fcitx5 符号链接、systemd drop-in、`.desktop` 与 Omarchy 顶栏插件同步）；核对全部第三方许可声明。
-4. **按需补齐 Linux 设置后端与跨平台解耦**：如用户有需求，可继续实现离线语音/沉浸编辑或自定义候选窗主题；跨平台适配（macOS / Windows 共享核心）前先解耦 `core/model` 的 Linux `mmap` 与 `platforms/linux/` IPC。
+4. **按需补齐 Linux 设置后端与跨平台解耦**：继续验证真实麦克风和原生候选窗手势。跨平台适配（macOS / Windows 共享核心）前先解耦 `core/model` 的 Linux `mmap` 与 `platforms/linux/` IPC。
 
 补充阅读：[README](../README.md) · [原始路线图](implementation-plan.md) · [完整资源构建](full-data.md) · [桌面安装与使用](linux-desktop.md)。若规划与本机事实不同，以源码、当前配置及复测结果为准。

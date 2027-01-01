@@ -78,6 +78,7 @@ void testRoundTripAndLegacy(const fs::path &dir) {
   s.japaneseFuzzyGeminate = true;
   s.japaneseFuzzyYoon = true;
   s.customWords = "zh xinghe 星河\nja hoshizora 星空";
+  s.reduceMotion = true;
   s.voiceEnabled = true;
   s.voiceLanguage = "ja";
   s.voiceOutputMode = "live";
@@ -306,6 +307,32 @@ collectgarbage("collect")
             finput::ui::SeasonalEffect::None,
         "resolve Random seed yields active seasonal effect");
 
+  {
+    auto folder = dir / "example-effects";
+    std::string error;
+    check(finput::ui::installThemePackage("star-tide.finput-theme", folder, nullptr, &error),
+          ("install Star Tide " + error).c_str());
+    finput::Settings prefs;
+    prefs.effectId = "star-tide";
+    finput::ui::ThemeRuntime runtime;
+    runtime.sync(prefs, folder, true);
+    check(runtime.hasWindowEffect() && runtime.handlesDoubleClick(true) &&
+              runtime.applyDoubleClick(true, prefs), "effect gesture without custom palette");
+    check(prefs.themeOptions["star-tide"]["warm"] == "1", "toggle amber stars");
+    auto render = [&](double t) {
+      QImage image(480, 100, QImage::Format_ARGB32_Premultiplied);
+      image.fill(Qt::transparent);
+      QPainter painter(&image);
+      runtime.renderOverlay(painter, image.rect(), image.rect(), 8, "background", true, false, t);
+      painter.end();
+      return image;
+    };
+    auto first = render(0);
+    check(first != render(2), "Star Tide changes with time");
+    runtime.sync(prefs, folder, true);
+    check(first != render(0), "Star Tide option changes color");
+  }
+
   // Custom .finput-theme plugin: shader + Lua overlay + variants + options +
   // double-click gesture + ZIP export/install + sandbox rejection + uninstall
   {
@@ -427,6 +454,16 @@ collectgarbage("collect")
               rt.themePlugin()->swatchColors(true)[0] == QColor("#0B1020") &&
               rt.themePlugin()->swatchColors(true)[1] == QColor("#00F5D4"),
           "multi-stop swatchColors preserves full gradient stops");
+
+    ts.reduceMotion = true;
+    rt.sync(ts, themesDir, true);
+    check(rt.hasSurfaceShader() && !rt.wantsAnimation() && !rt.hasWindowEffect(),
+          "reduced motion retains shader without animation");
+    ts.reduceMotion = false;
+    std::ofstream(rt.themePlugin()->directory / "overlay.lua", std::ios::app) << "\n-- change";
+    check(rt.resourcesChanged(themesDir), "Lua hot reload without editing manifest");
+    rt.sync(ts, themesDir, true);
+    check(rt.hasLuaOverlay() && rt.wantsAnimation(), "resume plugin animations");
 
     // Render CandidateCard with custom theme shader + Lua overlay + prompt + accentSelection
     finput::ui::CardOptions co;

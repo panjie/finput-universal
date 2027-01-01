@@ -133,3 +133,38 @@ bash tests/headless.sh outputs xwayland_input immersive_dual
 `bash scripts/update-candidates.sh --stage` 仅构建、测试并暂存。安装或回滚时会对备份目录加锁，备份中记录文件校验值及本次更新前不存在的数据文件。回滚时先校验新格式备份，损坏则在停止服务前退出。旧备份没有缺失清单时保留额外数据文件。仅使用自己生成且信任的备份。校验值用于发现损坏，无法证明来源。
 
 `bash tests/rollback.sh` 使用临时安装前缀和模拟服务管理器，覆盖服务启动失败后的自动恢复、显式回滚、清理新增文件和拒绝已损坏备份。此测试不改变系统服务或 MIME 关联。
+
+## 离线听写、主题特效与自动更新
+
+### 离线听写
+
+在设置的「语音输入」页启用，默认关闭。需要 PipeWire 的 `pw-record`、Voxtype（验证版本 1.4.5）和本地多语种 Whisper 模型。先用 Voxtype 准备模型，例如 `~/.local/share/voxtype/models/ggml-small.bin`。设置了 `XDG_DATA_HOME` 时用该目录替代 `~/.local/share`。运行 `~/.local/opt/finput/bin/finput-voice --check` 检查程序和模型文件，不打开麦克风。
+
+- 按住右 Alt 说话，松开识别。也可以按 Ctrl+Alt+空格开始，再按一次结束。与桌面快捷键冲突时可在设置中改键。
+- 单次最长 120 秒。录音在内存中传递，调用本机 Whisper，完成后一次性上屏。支持自动检测、跟随输入模式或指定中、日、英。
+- Esc、切换输入框或开始普通输入会取消听写。输入法正在组词时不启动，应用标为密码或敏感的输入框不触发。
+- `bash tests/headless.sh voice_input` 用 ffmpeg 将 ALSA 测试音频送入隔离桌面，使用本地 small 模型，验证 Qt 输入框收到文本。此测试不检查麦克风权限、音量或设备选择。
+
+### 主题与特效
+
+在「外观与语言」点击「安装星潮」，选择星潮特效后可调节速度和琥珀色。双击候选窗右键可切换配色，主题自身绑定同一手势时优先。修改已安装插件的脚本或着色器后可热加载。开启「减少动态效果」保留配色与静态背景，停用粒子和脚本动画。
+
+### 用户级自动更新
+
+仅适用于使用 `omarchy-fcitx5.service` 的 `~/.local/opt/finput` 完整安装。系统包继续通过包管理器升级。默认关闭。需保留 Git、完整构建和测试依赖、支持 `mv --exchange` 的 coreutils 和文件系统，以及原始的 `build/full-input` 资源目录。
+
+点击设置底部「设置自动更新」并选择完整资源目录，或在源码根目录按需运行下列命令。
+
+```bash
+updater="$HOME/.local/opt/finput/bin/finput-update"
+"$updater" check
+"$updater" enable --data "$PWD/build/full-input"
+systemctl --user list-timers finput-update.timer
+journalctl --user -u finput-update.service
+```
+
+每天本地时间 04:00 起随机延迟至多 20 分钟，错过后在用户服务恢复时补跑。只跟踪 GitHub 上 panjie/finput-universal 的更高版本 `v主.次.补丁` 标签。下载后核对标签引用是否变化，未验证发布者签名。启用意味着信任该仓库发布的源码及构建脚本以当前用户权限执行。
+
+更新器使用本地资源编译并运行 CTest，检查四个模型。设置、沉浸编辑或听写进程仍在运行时会跳过本次更新。替换安装目录时会短暂重启 Fcitx5，启动检查失败会尝试恢复旧版。个人配置和学习目录保持独立。成功后日志中的 `Backup` 给出旧版完整路径，备份会占用磁盘空间。
+
+停用可点击「停用自动更新」或运行 `"$updater" disable`。手动恢复时关闭设置、听写和沉浸编辑，运行 `"$updater" rollback --backup "$HOME/.local/opt/.finput-backup-XXXXXXXX"`，将示例路径换成日志记录的可信备份路径。回滚会停用定时器。

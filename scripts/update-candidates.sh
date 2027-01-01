@@ -5,8 +5,9 @@ cd "$(dirname "$0")/.."
 prefix="$HOME/.local/opt/finput"
 build="$PWD/build/desktop"
 service=omarchy-fcitx5.service
-files=(bin/finput-cli bin/finput-settings bin/finput-candidates lib/fcitx5/libfinput.so)
+files=(bin/finput-cli bin/finput-voice bin/finput-update bin/finput-settings bin/finput-candidates lib/fcitx5/libfinput.so)
 data_files=(
+  share/finput/finput-version share/finput/themes/star-tide.finput-theme
   share/finput/lua/finput_{context,memory,user,words,zh_mixed,ja_mixed,zh_lm,zh_correction,ja_lm,japanese,raw,segments,studio_decode,punctuation}.lua
   share/applications/finput-settings.desktop share/mime/packages/finput-theme.xml
 )
@@ -19,7 +20,7 @@ esac
 if [[ $mode != --rollback ]]; then
   grep -Fxq "CMAKE_INSTALL_PREFIX:PATH=$prefix" "$build/CMakeCache.txt"
   cmake --build "$build" --parallel 4
-  ctest --test-dir "$build" -R '^(rollback|worker|fcitx|settings|management|immersive-addon|mode-icons|popup|popup-addon|sentences|ranking|learning)$' --output-on-failure
+  ctest --test-dir "$build" -R '^(auto-update|voice|rollback|worker|fcitx|settings|management|immersive-addon|mode-icons|popup|popup-addon|sentences|ranking|learning)$' --output-on-failure
   source_dir=$(mktemp -d "$build/candidate-update.XXXXXXXX")
   cmake --install "$build" --prefix "$source_dir" --component candidate-update
   for file in "${files[@]}"; do test -x "$source_dir/$file"; done
@@ -42,7 +43,7 @@ exec 9>"$backups/.update.lock"
 flock -n 9 || { echo "Another Finput update is running" >&2; exit 1; }
 backup=$(mktemp -d "$backups/candidates-XXXXXXXX")
 for file in "${files[@]}"; do
-  if [[ $file != bin/finput-candidates ]]; then
+  if [[ $file != bin/finput-candidates && $file != bin/finput-voice && $file != bin/finput-update ]]; then
     test -x "$prefix/$file"
     test -x "$source_dir/$file"
   fi
@@ -69,7 +70,7 @@ replace_files() {
     if [[ -f $source/$file ]]; then
       install -m755 "$source/$file" "$prefix/$file.new.$$" || return 1
       mv -f "$prefix/$file.new.$$" "$prefix/$file" || return 1
-    elif [[ $file == bin/finput-candidates ]]; then
+    elif [[ $file == bin/finput-candidates || $file == bin/finput-voice || $file == bin/finput-update ]]; then
       rm -f "$prefix/$file" || return 1
     else
       return 1

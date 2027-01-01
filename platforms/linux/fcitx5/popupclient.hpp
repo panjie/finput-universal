@@ -64,8 +64,12 @@ class PopupClient {
             auto *target = instance.inputContextManager().findByUUID(owner);
             if (target && target->hasFocus() && f.serial == serial &&
                 !target->capabilityFlags().testAny(
-                    fcitx::CapabilityFlag::PasswordOrSensitive))
-              action(target, f);
+                    fcitx::CapabilityFlag::PasswordOrSensitive)) {
+              if (f.action == Action::ThemeGesture && icon == ModeIcon::None)
+                transfer(fd, &f, sizeof f, true, MSG_DONTWAIT);
+              else
+                action(target, f);
+            }
           }))
         return false;
       placement = Placement::Native;

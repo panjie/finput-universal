@@ -18,6 +18,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMimeData>
+#include <QMessageBox>
 #include <QSlider>
 #include <QPainter>
 #include <QLineEdit>
@@ -309,6 +310,60 @@ SettingsWindow::SettingsWindow(std::filesystem::path configPath,
       [resetBtn](bool ja) { resetBtn->setText(ui::trUi("ResetDefaults", ja)); });
 
   footerRow->addWidget(statusLabel, 1);
+#ifndef _WIN32
+  const QString updater = QCoreApplication::applicationDirPath() + "/finput-update";
+  if (QFileInfo(updater).isExecutable() &&
+      QCoreApplication::applicationDirPath() == QDir::homePath() + "/.local/opt/finput/bin") {
+    auto *updates = new QPushButton(surface);
+    updates->setObjectName("HeaderActionButton");
+    auto enabled = [] {
+      return QFileInfo::exists(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
+                               + "/systemd/user/timers.target.wants/finput-update.timer");
+    };
+    auto refresh = [updates, enabled](bool ja) {
+      updates->setText(enabled() ? (ja ? "自動更新を停止" : "停用自动更新")
+                                 : (ja ? "自動更新を設定" : "设置自动更新"));
+    };
+    retranslators.push_back(refresh);
+    connect(updates, &QPushButton::clicked, this, [this, updater, updates, enabled, refresh] {
+      QStringList args;
+      if (enabled()) {
+        args << "disable";
+      } else {
+        const auto prompt = japanese
+            ? tr("毎日 GitHub の panjie/finput-universal の正式タグを確認し、ソースをビルド・検証して Fcitx5 を再起動します。次に full-input ディレクトリを選択してください。")
+            : tr("每天检查 GitHub 上 panjie/finput-universal 的正式版本标签，下载源码并在本机编译。测试通过后替换用户安装并重启 Fcitx5。继续后请选择已准备好的 full-input 目录。");
+        if (QMessageBox::question(this, updates->text(), prompt,
+                                  QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
+          return;
+        auto dir = QFileDialog::getExistingDirectory(this, "Finput · full-input");
+        if (dir.isEmpty())
+          return;
+        args << "enable" << "--data" << dir;
+      }
+      auto *job = new QProcess(this);
+      updates->setEnabled(false);
+      auto finish = [this, updates, refresh, job](bool ok) {
+        updates->setEnabled(true);
+        refresh(japanese);
+        if (!ok)
+          QMessageBox::warning(this, "Finput", job->readAllStandardError().isEmpty()
+              ? job->errorString() : (japanese ? tr("設定に失敗しました。モデルと systemd を確認してください。")
+                                              : tr("设置失败，请检查完整模型目录和 systemd 用户服务。")));
+        job->deleteLater();
+      };
+      connect(job, &QProcess::finished, this, [finish](int code, QProcess::ExitStatus state) {
+        finish(code == 0 && state == QProcess::NormalExit);
+      });
+      connect(job, &QProcess::errorOccurred, this, [finish](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart)
+          finish(false);
+      });
+      job->start(updater, args);
+    });
+    footerRow->addWidget(updates);
+  }
+#endif
   footerRow->addWidget(resetBtn, 0);
   surfaceLayout->addLayout(footerRow);
 
@@ -326,6 +381,19 @@ SettingsWindow::SettingsWindow(std::filesystem::path configPath,
 
   reloadFromDisk();
   selectPage(0);
+  auto *watch = new QTimer(this);
+  connect(watch, &QTimer::timeout, this, [this] {
+    if (!isVisible() || isMinimized() ||
+        !themeRuntime.resourcesChanged(userThemesDir(path)))
+      return;
+    applyTheme();
+    rebuildThemeSwatches();
+    rebuildThemeOptionsPanel();
+    rebuildThemePluginsList();
+    retranslateUi();
+    updatePreviews();
+  });
+  watch->start(1000);
 }
 
 SettingsWindow::~SettingsWindow() { stopLearnedProc(); }
@@ -423,6 +491,10 @@ ui::ToggleSwitch *SettingsWindow::addToggleRow(QVBoxLayout *panelLayout,
         member == &Settings::japaneseDirectSelect) {
       jaStandardKeys->setVisible(!checked);
       jaDirectKeys->setVisible(checked);
+    }
+    if (member == &Settings::reduceMotion) {
+      applyTheme();
+      updatePreviews();
     }
     if (member == &Settings::horizontal) {
       retranslateUi();
@@ -921,6 +993,9 @@ void SettingsWindow::buildAppearancePage() {
     card->addLayout(row);
   }
 
+  addDivider(card);
+  addToggleRow(card, "ReduceMotion", "ReduceMotionHint", &Settings::reduceMotion);
+
   // Dynamic Theme Plugin Options Section (shown only when active theme/effect declares options)
   themeOptionsSection = new QWidget();
   auto *optWrap = new QVBoxLayout(themeOptionsSection);
@@ -957,6 +1032,22 @@ void SettingsWindow::buildAppearancePage() {
   };
   connect(openDirBtn, &QPushButton::clicked, this, openThemesFolder);
   hdrRow->addWidget(plugHeading, 1);
+#ifndef _WIN32
+  auto sample = QCoreApplication::applicationDirPath() + "/../share/finput/themes/star-tide.finput-theme";
+  if (!QFileInfo::exists(sample))
+    sample = QCoreApplication::applicationDirPath() + "/star-tide.finput-theme";
+  if (QFileInfo::exists(sample)) {
+    auto *tide = new QPushButton();
+    tide->setObjectName("HeaderActionButton");
+    retranslators.push_back([tide](bool ja) {
+      tide->setText(ja ? QStringLiteral("星の潮を追加") : QStringLiteral("安装星潮"));
+    });
+    connect(tide, &QPushButton::clicked, this, [this, sample] {
+      importThemeFromFile(sample);
+    });
+    hdrRow->addWidget(tide);
+  }
+#endif
   hdrRow->addWidget(importBtn, 0);
   hdrRow->addWidget(openDirBtn, 0);
   vl->addLayout(hdrRow);
@@ -1487,41 +1578,38 @@ void SettingsWindow::buildVoicePage() {
   });
   modelCard->addWidget(models);
 #else
-  auto addModelRow = [&](const QString &name, const QString &spec,
-                         const QString &summary) {
-    auto *row = new QHBoxLayout();
-    row->setContentsMargins(0, 8, 0, 8);
-    auto *col = new QVBoxLayout();
-    col->setSpacing(4);
-    auto *top = new QHBoxLayout();
-    top->setSpacing(8);
-    auto *nLbl = new QLabel(name);
-    nLbl->setObjectName("RowTitle");
-    auto *specLbl = new QLabel(spec);
-    specLbl->setObjectName("SpecTag");
-    auto *badge = new QLabel();
-    badge->setObjectName("StatusBadge");
-    retranslators.push_back(
-        [badge](bool ja) { badge->setText(ui::trUi("VoiceLinuxNote", ja)); });
-    top->addWidget(nLbl);
-    top->addWidget(specLbl);
-    top->addWidget(badge);
-    top->addStretch(1);
-    auto *sumLbl = new QLabel(summary);
-    sumLbl->setObjectName("RowHint");
-    sumLbl->setWordWrap(true);
-    col->addLayout(top);
-    col->addWidget(sumLbl);
-    row->addLayout(col, 1);
-    modelCard->addLayout(row);
+  auto *info = new QLabel();
+  info->setObjectName("RowHint");
+  info->setWordWrap(true);
+  modelCard->addWidget(info);
+  auto *rescan = new QPushButton();
+  rescan->setObjectName("HeaderActionButton");
+  modelCard->addWidget(rescan, 0, Qt::AlignLeft);
+  auto scan = [info, rescan](bool ja) {
+    const auto dir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
+                     + "/voxtype/models/";
+    QString model;
+    for (auto name : {"small", "base", "large-v3-turbo", "medium", "tiny", "large-v3"})
+      if (QFileInfo::exists(dir + "ggml-" + name + ".bin")) {
+        model = name;
+        break;
+      }
+    QStringList missing;
+    for (auto exe : {"pw-record", "voxtype", "python3"})
+      if (QStandardPaths::findExecutable(exe).isEmpty())
+        missing << exe;
+    if (model.isEmpty())
+      missing << "ggml-small.bin";
+    QString status = missing.isEmpty()
+        ? "Whisper · " + model
+        : (ja ? QStringLiteral("不足  ") : QStringLiteral("缺少  ")) + missing.join(" · ");
+    info->setText(status + "\n" + dir + "\n" +
+        (ja ? QStringLiteral("録音終了後にまとめて入力します。最長120秒。フォーカスを外すと取り消します。")
+            : QStringLiteral("本地识别，结束后一次上屏。最长 120 秒，失焦或按 Esc 取消。")));
+    rescan->setText(ja ? QStringLiteral("再検出") : QStringLiteral("重新检测"));
   };
-
-  addModelRow("SenseVoice-Small (int8)", "CPU · ~164 MB",
-              "中 / 日 / 英 / 粤 / 韩 · Silero VAD");
-  addDivider(modelCard);
-  addModelRow("Qwen3-ASR", "高精度多语",
-              "中 / 日 / 英 / 多方言 · 支持热词");
-
+  retranslators.push_back(scan);
+  connect(rescan, &QPushButton::clicked, this, [this, scan] { scan(japanese); });
 #endif
   makeGroupHeading(vl, "VoiceTrigger", 18);
   QVBoxLayout *trigCard = nullptr;
@@ -1595,6 +1683,7 @@ void SettingsWindow::buildVoicePage() {
                {"ja", "ja"},
                {"en", "en"}},
               [this](const QString &v) { settings.voiceLanguage = v.toStdString(); });
+#ifdef _WIN32
   addDivider(trigCard);
   addComboRow(trigCard, "VoiceOutputMode", nullptr, voiceOutputCombo,
               {{"live", "live"}, {"segment", "segment"}, {"final", "final"}},
@@ -1627,12 +1716,14 @@ void SettingsWindow::buildVoicePage() {
                 settings.voiceIdleUnloadMinutes = v.toInt();
               });
 
+#endif
   retranslators.push_back([this](bool ja) {
     voiceLangCombo->setItemText(0, ui::trUi("VoiceLangAuto", ja));
     voiceLangCombo->setItemText(1, ui::trUi("VoiceLangFollow", ja));
     voiceLangCombo->setItemText(2, ui::trUi("VoiceLangZh", ja));
     voiceLangCombo->setItemText(3, ui::trUi("VoiceLangJa", ja));
     voiceLangCombo->setItemText(4, ui::trUi("VoiceLangEn", ja));
+#ifdef _WIN32
     voiceOutputCombo->setItemText(0, ui::trUi("VoiceLive", ja));
     voiceOutputCombo->setItemText(1, ui::trUi("VoiceSegment", ja));
     voiceOutputCombo->setItemText(2, ui::trUi("VoiceFinal", ja));
@@ -1642,6 +1733,7 @@ void SettingsWindow::buildVoicePage() {
     voiceIdleCombo->setItemText(1, ui::trUi("VoiceIdle10", ja));
     voiceIdleCombo->setItemText(2, ui::trUi("VoiceIdle30", ja));
     voiceIdleCombo->setItemText(3, ui::trUi("VoiceIdleNever", ja));
+#endif
   });
 
   vl->addStretch(1);
@@ -2442,11 +2534,13 @@ void SettingsWindow::syncUiFromSettings() {
   setComboData(voiceToggleCombo,
                QString::fromStdString(settings.voiceToggleKey));
   setComboData(voiceLangCombo, QString::fromStdString(settings.voiceLanguage));
+#ifdef _WIN32
   setComboData(voiceOutputCombo,
                QString::fromStdString(settings.voiceOutputMode));
   setComboData(voicePosCombo,
                QString::fromStdString(settings.voiceOverlayPosition));
   setComboData(voiceIdleCombo, QString::number(settings.voiceIdleUnloadMinutes));
+#endif
 
   immFontCombo->setCurrentText(QString::fromStdString(settings.immersiveFont));
   int isIdx = immSizeCombo->findData(settings.immersiveFontSize);

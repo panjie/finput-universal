@@ -609,7 +609,8 @@ QString trUi(std::string_view key, bool ja) {
           {"VoiceIdle10", {"10 分钟", "10 分"}},
           {"VoiceIdle30", {"30 分钟", "30 分"}},
           {"VoiceIdleNever", {"不自动释放", "解放しない"}},
-          {"VoiceLinuxNote", {"Linux 适配中", "Linux 準備中"}},
+          {"ReduceMotion", {"减少动态效果", "視覚効果を減らす"}},
+          {"ReduceMotionHint", {"保留主题配色和静态背景，关闭粒子与脚本动画。", "配色と背景を維持し、粒子やスクリプトの動きを停止します。"}},
 
           {"Immersive", {"沉浸编辑", "没入編集"}},
           {"ImmersiveDescription",
