@@ -67,4 +67,4 @@ paru -S fcitx5-finput-git
 
 ## 自动构建和发布检查
 
-[Linux 工作流](../.github/workflows/linux.yml) 在针对仓库的 PR、main 推送、v 开头的标签和手动触发时，在 Arch 容器中验证 AUR 元数据、构建完整资源、运行 makepkg 与 CTest，并在临时根目录重装和卸载软件包。标签构建仅上传源码归档及 SHA-256，含第三方资源的本地二进制包不会上传。[Windows 工作流](../.github/workflows/windows.yml) 支持手动和 v 标签触发，上传安装器及校验文件。两者都不会自动创建公开 Release 或推送 AUR。
+[Linux 工作流](../.github/workflows/linux.yml) 在针对仓库的 PR、main 推送、v 开头的标签和手动触发时，在 Arch 容器中验证 AUR 元数据、构建完整资源、运行 makepkg 与 CTest，并在临时根目录重装和卸载软件包。标签构建上传 Arch 安装包、Linux tar.gz 及 SHA-256。另有 [Ubuntu 和 Fedora 打包检查](linux-packages.md)。[Windows 工作流](../.github/workflows/windows.yml) 支持手动和 v 标签触发，上传安装器及校验文件。两者都不会自动创建公开 Release 或推送 AUR。

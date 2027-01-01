@@ -592,7 +592,7 @@ class Addon final : public InputMethodEngine {
       if (available(s.language) &&
           instance.inputMethod(ic) != method(s.language)) {
         instance.setCurrentInputMethod(ic, method(s.language), false);
-      } else if (!popup.showMode(ic, s.language))
+      } else if (!popup.showMode(ic, s.language) && instance.inputMethodEntry(ic))
         instance.showInputMethodInformation(ic);
     }
   }

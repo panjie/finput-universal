@@ -49,3 +49,34 @@ jobs:
             release-assets/*.pkg.tar.zst
             release-assets/SHA256SUMS
           if-no-files-found: error
+
+  distro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - format: deb
+            target: ubuntu-26.04-amd64
+          - format: rpm
+            target: fedora-44-x86_64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Prepare verified models and dictionaries
+        run: python3 tools/full.py --download
+      - name: Build and verify in separate containers
+        run: bash scripts/package-container.sh ${{ matrix.format }}
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        with:
+          name: Finput-${{ matrix.target }}
+          path: |
+            build/${{ matrix.format }}.*/fcitx5-finput*.${{ matrix.format }}
+            build/${{ matrix.format }}.*/SHA256SUMS
+          if-no-files-found: error
