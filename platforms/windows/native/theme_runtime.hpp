@@ -1,7 +1,7 @@
 #pragma once
 #include "theme_lua.hpp"
 #include "theme_pack.hpp"
-#include "theme_shader.hpp"
+#include "theme/shader.hpp"
 #include <cmath>
 #include <cstring>
 #include <string>

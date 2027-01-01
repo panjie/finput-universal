@@ -1,4 +1,5 @@
 #include "SettingsWindow.hpp"
+#include "PlatformBackend.hpp"
 #include <QApplication>
 #include <QComboBox>
 #include <QCoreApplication>
@@ -46,11 +47,6 @@
 #include <algorithm>
 
 namespace finput {
-#ifdef _WIN32
-static QString windowsHelper() {
-  return QDir(QCoreApplication::applicationDirPath()).absoluteFilePath("../Finput.Settings.exe");
-}
-#endif
 
 namespace {
 
@@ -274,15 +270,15 @@ SettingsWindow::SettingsWindow(std::filesystem::path configPath,
     versionBtn->setFixedHeight(28);
   }
   retranslators.push_back([this](bool) { applyUpdateIndicator(); });
-#ifdef _WIN32
-  connect(versionBtn, &QPushButton::clicked, this, [] {
-    QProcess::startDetached(windowsHelper(), {"--native"});
-  });
-#else
-  connect(versionBtn, &QPushButton::clicked, this,
-          &SettingsWindow::openUpdateDialog);
-  QTimer::singleShot(500, this, &SettingsWindow::startBackgroundUpdateCheck);
-#endif
+  if (platform::usesNativeUpdater()) {
+    connect(versionBtn, &QPushButton::clicked, this, [] {
+      platform::openNativeUpdater();
+    });
+  } else {
+    connect(versionBtn, &QPushButton::clicked, this,
+            &SettingsWindow::openUpdateDialog);
+    QTimer::singleShot(500, this, &SettingsWindow::startBackgroundUpdateCheck);
+  }
   railLayout->addWidget(versionBtn);
 
   rootLayout->addWidget(rail);
@@ -576,17 +572,14 @@ void SettingsWindow::buildInputPage() {
     switchCombo->addItem("Ctrl+;", "Ctrl+;");
     switchCombo->addItem("Ctrl+J", "Ctrl+J");
     switchCombo->addItem("Alt+Shift", "Alt+Shift");
-#ifndef _WIN32
-    switchCombo->addItem("None", "None");
-#endif
+    if (platform::supportsSwitchNone())
+      switchCombo->addItem("None", "None");
     connect(switchCombo, &QComboBox::currentIndexChanged, this, [this](int i) {
       if (loading || i < 0)
         return;
       settings.switchShortcut = switchCombo->itemData(i).toString().toStdString();
       settings.hotkey = settings.switchShortcut;
-#ifdef _WIN32
-      settings.customHotkey = settings.switchShortcut == "Ctrl+;" ? "Ctrl+;" : "";
-#endif
+      platform::onSwitchShortcutChanged(settings);
       saveNow();
     });
     retranslators.push_back([this, lbl](bool ja) {
@@ -609,12 +602,12 @@ void SettingsWindow::buildInputPage() {
     englishCombo = new QComboBox();
     englishCombo->setMinimumWidth(140);
     englishCombo->addItem("Shift", "Shift");
-#ifdef _WIN32
-    englishCombo->setEnabled(false);
-#else
-    englishCombo->addItem("Ctrl+'", "Ctrl+'");
-    englishCombo->addItem("None", "None");
-#endif
+    if (!platform::supportsEnglishShortcutSelection()) {
+      englishCombo->setEnabled(false);
+    } else {
+      englishCombo->addItem("Ctrl+'", "Ctrl+'");
+      englishCombo->addItem("None", "None");
+    }
     connect(englishCombo, &QComboBox::currentIndexChanged, this,
             [this](int i) {
               if (loading || i < 0)
@@ -1548,10 +1541,7 @@ void SettingsWindow::refreshVoiceIcons() {
 }
 
 void SettingsWindow::refreshVoiceStatus() {
-#ifdef _WIN32
-  return;
-#else
-  if (voiceModels.empty())
+  if (platform::usesNativeVoiceManager() || voiceModels.empty())
     return;
   const bool anyBusy = voiceDownloading || voiceImporting;
   bool probeOk = false;
@@ -1682,12 +1672,10 @@ void SettingsWindow::refreshVoiceStatus() {
   if (!anyBusy && !hasPwRecord && voiceFeedbackLabel && voiceFeedbackLabel->text().isEmpty()) {
     showVoiceFeedback(ui::trUi("VoiceMissingPwRecord", japanese));
   }
-#endif
 }
 
 void SettingsWindow::startVoiceDownload(const QString &modelId, bool force) {
-#ifndef _WIN32
-  if (voiceDownloading || voiceImporting || !voiceJob)
+  if (platform::usesNativeVoiceManager() || voiceDownloading || voiceImporting || !voiceJob)
     return;
   voiceDownloading = true;
   voiceCancelRequested = false;
@@ -1705,15 +1693,10 @@ void SettingsWindow::startVoiceDownload(const QString &modelId, bool force) {
   if (force)
     args.append("--force");
   voiceJob->start(voiceHelperPath(), args);
-#else
-  (void)modelId;
-  (void)force;
-#endif
 }
 
 void SettingsWindow::startVoiceImport() {
-#ifndef _WIN32
-  if (voiceDownloading || voiceImporting || !voiceJob)
+  if (platform::usesNativeVoiceManager() || voiceDownloading || voiceImporting || !voiceJob)
     return;
   const QString folder =
       QFileDialog::getExistingDirectory(this, ui::trUi("VoiceImport", japanese));
@@ -1769,12 +1752,10 @@ void SettingsWindow::startVoiceImport() {
     }
   }
   voiceJob->start(voiceHelperPath(), {"--import-dir", folder, "--model", selected, "--progress"});
-#endif
 }
 
 void SettingsWindow::selectVoiceModel(const QString &modelId) {
-#ifndef _WIN32
-  if (voiceDownloading || voiceImporting)
+  if (platform::usesNativeVoiceManager() || voiceDownloading || voiceImporting)
     return;
   QProcess proc;
   proc.start(voiceHelperPath(), {"--select", modelId});
@@ -1782,14 +1763,10 @@ void SettingsWindow::selectVoiceModel(const QString &modelId) {
                   proc.exitCode() == 0;
   showVoiceFeedback(ok ? QString() : ui::trUi("VoiceSwitchFailed", japanese));
   refreshVoiceStatus();
-#else
-  (void)modelId;
-#endif
 }
 
 void SettingsWindow::deleteVoiceModel(const QString &modelId) {
-#ifndef _WIN32
-  if (voiceDownloading || voiceImporting)
+  if (platform::usesNativeVoiceManager() || voiceDownloading || voiceImporting)
     return;
   QProcess proc;
   proc.start(voiceHelperPath(), {"--delete", modelId});
@@ -1813,9 +1790,6 @@ void SettingsWindow::deleteVoiceModel(const QString &modelId) {
     saveNow();
   }
   showVoiceFeedback(ui::trUi("VoiceDeleteDone", japanese));
-#else
-  (void)modelId;
-#endif
 }
 
 void SettingsWindow::buildVoicePage() {
@@ -1832,35 +1806,35 @@ void SettingsWindow::buildVoicePage() {
     modelHeading->setText(ui::trUi("VoiceModel", ja));
   });
   modelHeader->addWidget(modelHeading, 1, Qt::AlignVCenter);
-#ifndef _WIN32
-  voiceImportBtn = new QPushButton();
-  voiceImportBtn->setObjectName("HeaderActionButton");
-  voiceImportBtn->setFixedHeight(28);
-  voiceImportBtn->setCursor(Qt::PointingHandCursor);
-  retranslators.push_back([this](bool ja) {
-    voiceImportBtn->setText(ui::trUi("VoiceImport", ja));
-    voiceImportBtn->setToolTip(ui::trUi("VoiceImportHint", ja));
-  });
-  connect(voiceImportBtn, &QPushButton::clicked, this,
-          [this] { startVoiceImport(); });
-  modelHeader->addWidget(voiceImportBtn, 0, Qt::AlignVCenter);
-#endif
+  if (!platform::usesNativeVoiceManager()) {
+    voiceImportBtn = new QPushButton();
+    voiceImportBtn->setObjectName("HeaderActionButton");
+    voiceImportBtn->setFixedHeight(28);
+    voiceImportBtn->setCursor(Qt::PointingHandCursor);
+    retranslators.push_back([this](bool ja) {
+      voiceImportBtn->setText(ui::trUi("VoiceImport", ja));
+      voiceImportBtn->setToolTip(ui::trUi("VoiceImportHint", ja));
+    });
+    connect(voiceImportBtn, &QPushButton::clicked, this,
+            [this] { startVoiceImport(); });
+    modelHeader->addWidget(voiceImportBtn, 0, Qt::AlignVCenter);
+  }
   vl->addLayout(modelHeader);
 
   QVBoxLayout *modelCard = nullptr;
   makePanelCard(vl, modelCard, 2, 17);
 
-#ifdef _WIN32
-  auto *models = new QPushButton();
-  models->setObjectName("HeaderActionButton");
-  retranslators.push_back([models](bool ja) {
-    models->setText(ja ? QStringLiteral("音声モデルの管理") : QStringLiteral("管理语音模型"));
-  });
-  connect(models, &QPushButton::clicked, this, [] {
-    QProcess::startDetached(windowsHelper(), {"--native", "Voice"});
-  });
-  modelCard->addWidget(models);
-#else
+  if (platform::usesNativeVoiceManager()) {
+    auto *models = new QPushButton();
+    models->setObjectName("HeaderActionButton");
+    retranslators.push_back([models](bool ja) {
+      models->setText(ja ? QStringLiteral("音声モデルの管理") : QStringLiteral("管理语音模型"));
+    });
+    connect(models, &QPushButton::clicked, this, [] {
+      platform::openNativeVoiceManager();
+    });
+    modelCard->addWidget(models);
+  } else {
   voiceJob = new QProcess(this);
   voiceModels.clear();
   struct CatalogSeed {
@@ -2103,7 +2077,7 @@ void SettingsWindow::buildVoicePage() {
   });
 
   retranslators.push_back([this](bool) { refreshVoiceStatus(); });
-#endif
+  }
 
   makeGroupHeading(vl, "VoiceTrigger", 18);
   QVBoxLayout *trigCard = nullptr;
@@ -2620,17 +2594,17 @@ void SettingsWindow::buildWordsPage() {
   wordImportStatus->setWordWrap(true);
   card->addWidget(wordImportStatus);
 
-#ifdef _WIN32
-  auto *manage = new QPushButton();
-  manage->setObjectName("HeaderActionButton");
-  retranslators.push_back([manage](bool ja) {
-    manage->setText(ja ? QStringLiteral("学習済みユーザー辞書") : QStringLiteral("管理已学习自造词"));
-  });
-  connect(manage, &QPushButton::clicked, this, [] {
-    QProcess::startDetached(windowsHelper(), {"--native", "Words"});
-  });
-  vl->addWidget(manage);
-#else
+  if (platform::usesNativeWordsManager()) {
+    auto *manage = new QPushButton();
+    manage->setObjectName("HeaderActionButton");
+    retranslators.push_back([manage](bool ja) {
+      manage->setText(ja ? QStringLiteral("学習済みユーザー辞書") : QStringLiteral("管理已学习自造词"));
+    });
+    connect(manage, &QPushButton::clicked, this, [] {
+      platform::openNativeWordsManager();
+    });
+    vl->addWidget(manage);
+  } else {
   // Learned / Assembled User Words Management Card
   auto *learnedHeading = new QLabel();
   learnedHeading->setObjectName("GroupHeading");
@@ -2720,8 +2694,7 @@ void SettingsWindow::buildWordsPage() {
                                        : QStringLiteral("删除所选"));
         });
   }
-
-#endif
+  }
   retranslators.push_back([hint, importBtn, importHint](bool ja) {
     hint->setText(ui::trUi("WordHint", ja));
     importBtn->setText(ui::trUi("ImportWords", ja));
@@ -3098,35 +3071,9 @@ void SettingsWindow::closeEvent(QCloseEvent *event) {
   QMainWindow::closeEvent(event);
 }
 
-#ifdef _WIN32
-static bool saveWindowsProfile(const std::filesystem::path &path,
-                               const Settings &settings, std::string *error) {
-  const auto installed = std::filesystem::path(windowsHelper().toStdWString())
-                             .lexically_normal().parent_path() / "profile" / "finput_settings.json";
-  if (path.lexically_normal() != installed)
-    return saveSettings(path, settings, error);
-  QTemporaryDir temp;
-  if (!temp.isValid()) {
-    *error = temp.errorString().toStdString();
-    return false;
-  }
-  auto patch = temp.filePath("preferences.json");
-  if (!saveSettings(std::filesystem::path(patch.toStdWString()), settings, error))
-    return false;
-  if (QProcess::execute(windowsHelper(), {"--apply-qt", patch}) == 0)
-    return true;
-  *error = "Finput.Settings.exe could not apply the Windows profile";
-  return false;
-}
-#endif
-
 void SettingsWindow::saveNow() {
   std::string err;
-#ifdef _WIN32
-  const bool ok = saveWindowsProfile(path, settings, &err);
-#else
-  const bool ok = saveSettings(path, settings, &err);
-#endif
+  const bool ok = platform::saveSettingsFile(path, settings, &err);
   if (!ok)
     qWarning("Finput: failed to save settings: %s", err.c_str());
 }
@@ -3162,7 +3109,11 @@ QString SettingsWindow::installedVersion() const {
     if (const QString v = readFirstLine(cand); !v.isEmpty())
       return v;
   }
+#ifdef FINPUT_VERSION
+  return QStringLiteral("v" FINPUT_VERSION);
+#else
   return QStringLiteral("v0.1.0");
+#endif
 }
 
 void SettingsWindow::applyUpdateIndicator() {
@@ -3181,7 +3132,8 @@ void SettingsWindow::applyUpdateIndicator() {
 }
 
 void SettingsWindow::startBackgroundUpdateCheck() {
-#ifndef _WIN32
+  if (platform::usesNativeUpdater())
+    return;
   if (QGuiApplication::platformName() == "offscreen" ||
       qEnvironmentVariable("FINPUT_DISABLE_UPDATE_CHECK") == "1")
     return;
@@ -3222,7 +3174,6 @@ void SettingsWindow::startBackgroundUpdateCheck() {
     }
   });
   bgUpdateProc->start(helper, {"check", "--json"});
-#endif
 }
 
 void SettingsWindow::openUpdateDialog() {

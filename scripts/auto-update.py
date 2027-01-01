@@ -214,6 +214,9 @@ def current():
     sibling_ver = Path(__file__).resolve().parents[1] / 'share/finput/finput-version'
     if sibling_ver.is_file():
         return sibling_ver.read_text().strip()
+    ver_file = ROOT / 'VERSION'
+    if ver_file.is_file():
+        return 'v' + ver_file.read_text().strip().lstrip('v')
     cmake = ROOT / 'CMakeLists.txt'
     if cmake.is_file():
         match = re.search(r'project\(finput VERSION ([0-9.]+)', cmake.read_text())

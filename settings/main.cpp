@@ -1,10 +1,4 @@
-#ifndef _WIN32
-#include "ImmersiveWindow.hpp"
-#include <QWindow>
-#else
-#include <QProcess>
-#include <QDir>
-#endif
+#include "PlatformBackend.hpp"
 #include "SettingsWindow.hpp"
 #include "ThemePlugin.hpp"
 #include <QApplication>
@@ -20,7 +14,13 @@ int main(int argc, char **argv) {
   QApplication app(argc, argv);
   app.setApplicationName("finput-settings");
   app.setApplicationDisplayName("Finput · 设置");
-  app.setApplicationVersion("0.1.0");
+  app.setApplicationVersion(
+#ifdef FINPUT_VERSION
+      QStringLiteral(FINPUT_VERSION)
+#else
+      QStringLiteral("0.1.0")
+#endif
+  );
   app.setDesktopFileName("finput-settings");
 
   QCommandLineParser parser;
@@ -53,11 +53,7 @@ int main(int argc, char **argv) {
       "[file...]");
   parser.process(app);
 
-  auto path = finput::defaultSettingsPath();
-#ifdef _WIN32
-  path = QFileInfo(app.applicationDirPath()).filesystemFilePath().parent_path()
-         / "profile" / "finput_settings.json";
-#endif
+  auto path = finput::platform::defaultSettingsFile(app.applicationDirPath());
   if (parser.isSet(configOpt))
     path = QFileInfo(parser.value(configOpt)).filesystemFilePath();
 
@@ -84,39 +80,9 @@ int main(int argc, char **argv) {
   }
 
   if (parser.isSet(immersiveOpt)) {
-#ifdef _WIN32
-    return QProcess::startDetached(
-        QDir(app.applicationDirPath()).absoluteFilePath("../Finput.Settings.exe"),
-        {"--immersive"}) ? 0 : 1;
-#else
-    int fd = parser.isSet(commitFdOpt) ? parser.value(commitFdOpt).toInt() : -1;
-    finput::ImmersiveWindow imm(std::move(path), fd);
-    QObject::connect(&imm, &finput::ImmersiveWindow::dispatched, &app, &QApplication::quit);
-    if (parser.isSet(renderOpt)) {
-      imm.resize(1280, 960);
-      imm.show();
-      const QString outFile = parser.value(renderOpt);
-      QTimer::singleShot(120, &imm, [&imm, &app, outFile]() {
-        QPixmap shot = imm.grab();
-        shot.save(outFile);
-        app.quit();
-      });
-    } else if (app.platformName().startsWith("wayland") && app.screens().size() > 1) {
-      // Let the compositor place the editor on the focused output before
-      // requesting fullscreen. An unmapped Qt window can target the primary.
-      imm.show();
-      QObject::connect(imm.windowHandle(), &QWindow::activeChanged, &imm, [&imm] {
-        if (imm.windowHandle()->isActive() && !imm.isFullScreen())
-          QTimer::singleShot(60, &imm, [&imm] {
-            if (imm.isVisible() && imm.isActiveWindow())
-              imm.showFullScreen();
-          });
-      });
-    } else {
-      imm.showFullScreen();
-    }
-    return app.exec();
-#endif
+    const int fd = parser.isSet(commitFdOpt) ? parser.value(commitFdOpt).toInt() : -1;
+    const QString outFile = parser.isSet(renderOpt) ? parser.value(renderOpt) : QString();
+    return finput::platform::runImmersiveMode(app, std::move(path), fd, outFile);
   }
 
   finput::SettingsWindow win(std::move(path));

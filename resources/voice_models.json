@@ -1,0 +1,121 @@
+{
+  "release_base_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/",
+  "runtime_version": "v2.0.4",
+  "vad": {
+    "url": "asr-models/silero_vad.onnx",
+    "file": "silero_vad.onnx",
+    "size": 643854,
+    "sha256": "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6"
+  },
+  "runtimes": {
+    "linux-x64": {
+      "dir": "runtime-2.0.4",
+      "url": "v2.0.4/sherpa-onnx-v2.0.4-linux-x64-shared-no-tts-lib.tar.bz2",
+      "sha256": "dcf27991f0c4becbc631087df6bb7459ebd9a87cbf7d92d5fbd4c77a7ba61293",
+      "files": {
+        "libonnxruntime.so": {
+          "size": 27026609,
+          "sha256": "4b3607aebd1784b26b6f9b20e4bd974c7ab8287043e4d095cb7d2cb40b5e566e"
+        },
+        "libsherpa-onnx-c-api.so": {
+          "size": 7299880,
+          "sha256": "a01f09f095921f3c920d4ab9034d91a8517970741eac6e818fbb8385ce921a3f"
+        }
+      }
+    },
+    "win-x64": {
+      "url": "v2.0.4/sherpa-onnx-v2.0.4-win-x64-shared-MT-Release-lib.tar.bz2",
+      "sha256": "895a0160132486804490370626028fc97eac9c2fa3fcf6284b838ebbe4d15050",
+      "files": {
+        "sherpa-onnx-c-api.dll": {
+          "size": 5864960,
+          "sha256": "31e8f5556639c8688dee865499f7684f40751bf4b7ffbc506bfdd5d1181991e4"
+        },
+        "onnxruntime.dll": {
+          "size": 17799168,
+          "sha256": "7f66f939a881baf4f46a2216496798edf4a1429878b646d12674aa62f27d8a25"
+        },
+        "onnxruntime_providers_shared.dll": {
+          "size": 104960,
+          "sha256": "551d0e1fe4c227d8542314ba718d52f4379e0c7bfe729a37c59833a884e27b4d"
+        }
+      }
+    },
+    "win-arm64": {
+      "url": "v2.0.4/sherpa-onnx-v2.0.4-win-arm64-shared-MT-Release-lib.tar.bz2",
+      "sha256": "e8da283ed187faa322fe2037822e1cb91f37a78d83e31adb1d1961b8ab52a528",
+      "files": {
+        "sherpa-onnx-c-api.dll": {
+          "size": 5853184,
+          "sha256": "e5f294adf0ebbf12792d07cab130425d59dbc720cb5da6d36c3d3e16334bd918"
+        },
+        "onnxruntime.dll": {
+          "size": 17635328,
+          "sha256": "968d081836cad9af537105f59e34d4997bca2ce6d78ff39d3e47660620e8a642"
+        },
+        "onnxruntime_providers_shared.dll": {
+          "size": 104448,
+          "sha256": "05fb0cc694b0671db544e77c55c3736d13be850b8b4045145e982e072e6f938f"
+        }
+      }
+    }
+  },
+  "models": [
+    {
+      "id": "sense-voice-small-int8",
+      "name": "SenseVoice-Small",
+      "spec_tag": "int8",
+      "download_mb": 164,
+      "url": "asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2",
+      "sha256": "7d1efa2138a65b0b488df37f8b89e3d91a60676e416f515b952358d83dfd347e",
+      "subdir_hints": ["sense-voice", "sense-voice-small-int8"],
+      "probe_files": ["model.int8.onnx"],
+      "files": {
+        "model.int8.onnx": {
+          "size": 239233841,
+          "sha256": "c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51"
+        },
+        "tokens.txt": {
+          "size": 315894,
+          "sha256": "f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc"
+        }
+      }
+    },
+    {
+      "id": "qwen3-asr-0.6b-int8",
+      "name": "Qwen3-ASR-0.6B",
+      "spec_tag": "int8",
+      "download_mb": 847,
+      "url": "asr-models/sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25.tar.bz2",
+      "sha256": "393f8a14e2f5fb96746aaab342997a40641001fbd5bf9592a080a8329178ee96",
+      "subdir_hints": ["qwen3-asr", "qwen3-asr-0.6b-int8", "tokenizer"],
+      "probe_files": ["decoder.int8.onnx", "conv_frontend.onnx", "tokenizer_config.json"],
+      "files": {
+        "conv_frontend.onnx": {
+          "size": 44148281,
+          "sha256": "d22dc4423e0940e49884e903d2ea2f7e5567c14fc1aed97e4e26d6b8f208ef9e"
+        },
+        "encoder.int8.onnx": {
+          "size": 182491662,
+          "sha256": "60748d3e6744a57c9c91e1b17424a6c2990567e8adceb0783940c03ed98fa9d9"
+        },
+        "decoder.int8.onnx": {
+          "size": 755914231,
+          "sha256": "4f6885be5959ae26af3089d38ee7972c5fafbeeb1cf8d5e76eab6d8b61ca5771"
+        },
+        "tokenizer/merges.txt": {
+          "size": 1671853,
+          "sha256": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5"
+        },
+        "tokenizer/tokenizer_config.json": {
+          "size": 12487,
+          "sha256": "4942d005604266809309cabc9f4e9cb89ce855d59b14681fdc0e1cc62ea26c4c"
+        },
+        "tokenizer/vocab.json": {
+          "size": 2776833,
+          "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+        }
+      }
+    }
+  ]
+}

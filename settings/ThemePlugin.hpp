@@ -2,7 +2,7 @@
 #include "SeasonalEffect.hpp"
 #include "Theme.hpp"
 #include "ThemeLua.hpp"
-#include "ThemeShader.hpp"
+#include "theme/shader.hpp"
 #include "settings.hpp"
 #include <QColor>
 #include <QImage>

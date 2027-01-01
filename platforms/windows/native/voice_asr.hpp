@@ -1,6 +1,6 @@
 #pragma once
 #include "common.hpp"
-#include "../third_party/sherpa-onnx-c-api.h"
+#include "sherpa-onnx-c-api.h"
 #include <algorithm>
 #include <atomic>
 #include <cmath>

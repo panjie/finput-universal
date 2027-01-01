@@ -12,6 +12,29 @@ home = Path.home()
 if home.parent != Path(tempfile.gettempdir()) or os.environ.get("FINPUT_CONFIG") != str(home / "settings.json"):
     raise RuntimeError("Run via CTest with an isolated HOME")
 
+repo_root = Path(sys.argv[2]).resolve().parents[2]
+manifest_path = repo_root / 'resources/voice_models.json'
+os.environ['FINPUT_VOICE_MODELS'] = str(manifest_path)
+
+# 0. Verify canonical voice_models.json stays in lockstep with Windows VoiceAssets.cs.
+manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+win_assets = (repo_root / 'platforms/windows/settings/VoiceAssets.cs').read_text(encoding='utf-8').lower()
+assert manifest['runtime_version'].lower() in win_assets
+assert manifest['vad']['sha256'].lower() in win_assets
+assert str(manifest['vad']['size']) in win_assets
+for rt_key in ('win-x64', 'win-arm64'):
+    rt = manifest['runtimes'][rt_key]
+    assert rt['sha256'].lower() in win_assets, rt_key
+    for fname, info in rt['files'].items():
+        assert info['sha256'].lower() in win_assets, f'{rt_key}:{fname}'
+        assert str(info['size']) in win_assets, f'{rt_key}:{fname}'
+for model in manifest['models']:
+    assert model['id'].lower() in win_assets, model['id']
+    assert model['sha256'].lower() in win_assets, model['id']
+    for fname, info in model['files'].items():
+        assert info['sha256'].lower() in win_assets, f"{model['id']}:{fname}"
+        assert str(info['size']) in win_assets, f"{model['id']}:{fname}"
+
 helper = home / 'finput-voice'
 shutil.copy2(sys.argv[2], helper)
 assets = runpy.run_path(str(helper))

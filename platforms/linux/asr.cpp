@@ -3,7 +3,7 @@
 //   (SenseVoice-Small & Qwen3-ASR-0.6B, Silero VAD, live/segment/final output modes,
 //   real-time 16-band spectrum overlay, sound cues, post-processing, voice commands, idle unload).
 // - Legacy one-shot CLI mode (`<root> <model> <lang>`): preserved for direct invocation.
-#include "../windows/third_party/sherpa-onnx-c-api.h"
+#include "sherpa-onnx-c-api.h"
 #include "model/zh_lm.hpp"
 #include "settings.hpp"
 #include "voice_audio.hpp"
@@ -1569,7 +1569,7 @@ class VoiceDaemon {
         }
         const bool qwen = asr.activeModelKind() == VoiceModelKind::Qwen3Asr06B;
         if (task.postProcess || qwen)
-          lexicon.ensureLoaded(dataDir, configPath, profileDir);
+          loadLinuxVoiceLexicon(lexicon, dataDir, configPath, profileDir);
         asr.setHotwords(qwen ? lexicon.customHotwordsCsv(128, task.language, task.activeJapanese)
                              : std::string{});
         asr.resetVad(true);

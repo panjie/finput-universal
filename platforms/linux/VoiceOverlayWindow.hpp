@@ -1,6 +1,8 @@
 #pragma once
 #include "ThemePlugin.hpp"
 #include "settings.hpp"
+#include "voice/overlay_spec.hpp"
+#include "voice/spectrum.hpp"
 #include <QColor>
 #include <QCursor>
 #include <QElapsedTimer>
@@ -41,10 +43,11 @@ enum class VoiceOverlayState {
 };
 
 class VoiceOverlayWindow final : public QRasterWindow {
-  static constexpr size_t kSpectrumBands = 16;
-  static constexpr int kAnimIntervalMs = 16;
-  static constexpr qreal kMargin = 14.0;
-  static constexpr qreal kPillHeight = 46.0;
+  using Spec = voice::OverlaySpec;
+  static constexpr size_t kSpectrumBands = voice::kSpectrumBands;
+  static constexpr int kAnimIntervalMs = Spec::kAnimIntervalMs;
+  static constexpr qreal kMargin = Spec::kMarginDip;
+  static constexpr qreal kPillHeight = Spec::kPillHeightDip;
 
   Settings settings;
   uint64_t settingsStamp = 0;
@@ -97,9 +100,7 @@ class VoiceOverlayWindow final : public QRasterWindow {
   }
 
   static qreal easeOutCubic(qreal t) {
-    t = std::clamp(t, 0.0, 1.0);
-    const qreal inv = 1.0 - t;
-    return 1.0 - inv * inv * inv;
+    return static_cast<qreal>(Spec::easeOutCubic(static_cast<float>(t)));
   }
 
   QFont mainFont() const {
@@ -251,11 +252,13 @@ class VoiceOverlayWindow final : public QRasterWindow {
       layer->setDesiredSize(sz);
       if (isTop) {
         layer->setAnchors(LayerShellQt::Window::AnchorTop);
-        const int topMargin = std::max(0, int(std::lround(22.0 - kMargin - m.overhangPad + slideOffset)));
+        const int topMargin = std::max(
+            0, int(std::lround(Spec::kTopEdgeOffsetDip - kMargin - m.overhangPad + slideOffset)));
         layer->setMargins(QMargins(0, topMargin, 0, 0));
       } else {
         layer->setAnchors(LayerShellQt::Window::AnchorBottom);
-        const int bottomMargin = std::max(0, int(std::lround(26.0 - kMargin - slideOffset)));
+        const int bottomMargin =
+            std::max(0, int(std::lround(Spec::kBottomEdgeOffsetDip - kMargin - slideOffset)));
         layer->setMargins(QMargins(0, 0, 0, bottomMargin));
       }
       if (!isVisible())
@@ -269,8 +272,9 @@ class VoiceOverlayWindow final : public QRasterWindow {
     if (out) {
       const QRect work = out->availableGeometry();
       const int winX = work.left() + (work.width() - m.totalW) / 2;
-      const int baseY = isTop ? work.top() + int(std::lround(22.0 - kMargin - m.overhangPad))
-                              : work.bottom() - m.totalH - int(std::lround(26.0 - kMargin));
+      const int baseY =
+          isTop ? work.top() + int(std::lround(Spec::kTopEdgeOffsetDip - kMargin - m.overhangPad))
+                : work.bottom() - m.totalH - int(std::lround(Spec::kBottomEdgeOffsetDip - kMargin));
       const int winY = baseY + int(std::lround(slideOffset));
       setPosition(winX, winY);
     }
@@ -286,14 +290,14 @@ class VoiceOverlayWindow final : public QRasterWindow {
     const qint64 now = clock.elapsed();
     qreal slideOffset = 0.0;
     if (fadingOut) {
-      const qreal t = qreal(now - fadeStartMs) / 170.0;
+      const qreal t = qreal(now - fadeStartMs) / qreal(Spec::kFadeOutMs);
       if (t >= 1.0) {
         hideImmediate();
         return;
       }
       slideOffset = (position == "top" ? -6.0 : 6.0) * t;
     } else {
-      const qreal t = qreal(now - stateStartMs) / 140.0;
+      const qreal t = qreal(now - stateStartMs) / qreal(Spec::kFadeInMs);
       const qreal eased = easeOutCubic(t);
       slideOffset = (position == "top" ? -8.0 : 8.0) * (1.0 - eased);
     }
@@ -321,10 +325,10 @@ class VoiceOverlayWindow final : public QRasterWindow {
 
     qreal alpha = 1.0;
     if (fadingOut) {
-      const qreal t = qreal(now - fadeStartMs) / 170.0;
+      const qreal t = qreal(now - fadeStartMs) / qreal(Spec::kFadeOutMs);
       alpha = std::clamp(1.0 - easeOutCubic(t), 0.0, 1.0);
     } else {
-      const qreal t = qreal(now - stateStartMs) / 140.0;
+      const qreal t = qreal(now - stateStartMs) / qreal(Spec::kFadeInMs);
       alpha = easeOutCubic(t);
     }
 
@@ -342,8 +346,9 @@ class VoiceOverlayWindow final : public QRasterWindow {
                                    : QColor::fromRgbF(0.851, 0.467, 0.024);
 
     const bool inReadyBurst = m.isRec && readyBurstMs > 0 && now >= readyBurstMs &&
-                              (now - readyBurstMs) < 380;
-    const qreal readyBurstT = inReadyBurst ? qreal(now - readyBurstMs) / 380.0 : 1.0;
+                              static_cast<uint64_t>(now - readyBurstMs) < Spec::kReadyBurstMs;
+    const qreal readyBurstT =
+        inReadyBurst ? qreal(now - readyBurstMs) / qreal(Spec::kReadyBurstMs) : 1.0;
     const double timeSec = double(now % 600000LL) * 0.001;
 
     // 1. Ambient outer glow rings strictly following Finput's active color theme
@@ -513,8 +518,8 @@ class VoiceOverlayWindow final : public QRasterWindow {
       const qreal availW = std::max<qreal>(60.0, contentRight - contentLeft);
       const qreal barPitch = availW / qreal(kSpectrumBands);
       const qreal barW = std::clamp<qreal>(barPitch * 0.52, 2.2, 4.2);
-      const qreal maxBarH = 28.0;
-      const qreal minBarH = 4.0;
+      const qreal maxBarH = Spec::kMaxBarHDip;
+      const qreal minBarH = Spec::kMinBarHDip;
       p.setPen(Qt::NoPen);
       for (size_t i = 0; i < kSpectrumBands; ++i) {
         const qreal wave = 0.03 + 0.025 * std::sin(timeSec * 4.5 + double(i) * 0.55);
@@ -699,12 +704,12 @@ public:
     tick();
   }
 
-  void showPreview(const QString &text, int durationMs = 950) {
+  void showPreview(const QString &text, int durationMs = Spec::kDefaultPreviewMs) {
     setState(VoiceOverlayState::Preview, text);
     autoHideTimer.start(durationMs);
   }
 
-  void showNotice(const QString &text, int durationMs = 2400) {
+  void showNotice(const QString &text, int durationMs = Spec::kDefaultNoticeMs) {
     setState(VoiceOverlayState::Notice, text);
     autoHideTimer.start(durationMs);
   }

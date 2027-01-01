@@ -1,6 +1,6 @@
 #pragma once
 #include "theme_pack.hpp"
-#include "theme_shader.hpp"
+#include "theme/shader.hpp"
 #include <d2d1_1.h>
 #include <dwrite.h>
 #include <wincodec.h>

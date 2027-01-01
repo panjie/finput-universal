@@ -24,7 +24,7 @@ set_target_properties(${FINPUT_TIP_TARGET} FinputTheme PROPERTIES PREFIX "")
 foreach(target ${FINPUT_TIP_TARGET} FinputTheme FinputEngine finput-register)
   set_target_properties(${target} PROPERTIES CXX_STANDARD 17)
   target_compile_definitions(${target} PRIVATE _WIN32_WINNT=0x0A00 NOMINMAX)
-  target_include_directories(${target} PRIVATE "${model}" "${PROJECT_SOURCE_DIR}/core" third_party assets)
+  target_include_directories(${target} PRIVATE "${model}" "${PROJECT_SOURCE_DIR}/core" "${PROJECT_SOURCE_DIR}/third_party/sherpa-onnx" third_party assets)
   target_link_options(${target} PRIVATE -static -Wl,--no-insert-timestamp "-Wl,--image-base=${FINPUT_IMAGE_BASE}")
   target_link_libraries(${target} PRIVATE ole32 oleaut32 uuid gdi32 advapi32)
   if(NOT target STREQUAL "finput-register")
@@ -69,7 +69,8 @@ if(NOT FINPUT_WINDOWS_TIP32 STREQUAL "OFF")
     file(GLOB _tip32_headers CONFIGURE_DEPENDS
       "${CMAKE_CURRENT_SOURCE_DIR}/native/*.hpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/third_party/lua/*.h"
-      "${PROJECT_SOURCE_DIR}/core/composition.hpp")
+      "${PROJECT_SOURCE_DIR}/core/composition.hpp"
+      "${PROJECT_SOURCE_DIR}/core/theme/shader.hpp")
     if(CMAKE_HOST_WIN32)
       set(_tip32_env "${CMAKE_COMMAND}" -E env "--modify=PATH=path_list_prepend:${_tip32_bin_dir}")
     else()
@@ -134,9 +135,9 @@ option(FINPUT_WINDOWS_QT "Build the shared Qt settings frontend" ${CMAKE_HOST_WI
 if(FINPUT_WINDOWS_QT)
   set(ui "${PROJECT_SOURCE_DIR}/settings")
   add_executable(finput-settings WIN32 "${ui}/main.cpp" "${PROJECT_SOURCE_DIR}/core/settings.cpp"
-    native/settings.rc ${FINPUT_SETTINGS_SOURCES})
-  target_include_directories(finput-settings PRIVATE "${PROJECT_SOURCE_DIR}/core" assets)
-  target_compile_definitions(finput-settings PRIVATE NOMINMAX)
+    settings_backend.cpp native/settings.rc ${FINPUT_SETTINGS_SOURCES})
+  target_include_directories(finput-settings PRIVATE "${PROJECT_SOURCE_DIR}/core" "${ui}" assets)
+  target_compile_definitions(finput-settings PRIVATE NOMINMAX FINPUT_VERSION="${PROJECT_VERSION}")
   if(CMAKE_CROSSCOMPILING)
     set(FINPUT_QT_SYSROOT "" CACHE PATH "Extracted MSYS2 UCRT64 prefix")
     find_program(MOC_EXECUTABLE moc HINTS /usr/lib/qt6 REQUIRED)

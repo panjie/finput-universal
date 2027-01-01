@@ -1,5 +1,6 @@
 #pragma once
 #include "popup.hpp"
+#include "voice/overlay_spec.hpp"
 #include "voice_audio.hpp"
 #include <algorithm>
 #include <array>
@@ -43,9 +44,10 @@ enum class VoiceOverlayState {
 };
 
 class VoiceOverlayWindow {
+  using Spec = finput::voice::OverlaySpec;
   static constexpr UINT_PTR kAnimTimerId = 1;
   static constexpr UINT_PTR kAutoHideTimerId = 2;
-  static constexpr UINT kAnimIntervalMs = 16;
+  static constexpr UINT kAnimIntervalMs = static_cast<UINT>(Spec::kAnimIntervalMs);
   static constexpr UINT32 kSurfaceWidth = 144, kSurfaceHeight = 40;
 
   Ptr<ID2D1Factory> drawing;
@@ -115,9 +117,7 @@ class VoiceOverlayWindow {
   }
 
   static float easeOutCubic(float t) {
-    t = std::clamp(t, 0.f, 1.f);
-    const float inv = 1.f - t;
-    return 1.f - inv * inv * inv;
+    return Spec::easeOutCubic(t);
   }
 
   bool isDarkTheme() {
@@ -583,13 +583,15 @@ public:
     renderFrame();
   }
 
-  void showPreview(const std::wstring &text, UINT durationMs = 950) {
+  void showPreview(const std::wstring &text,
+                   UINT durationMs = static_cast<UINT>(Spec::kDefaultPreviewMs)) {
     setState(VoiceOverlayState::Preview, text);
     if (window)
       SetTimer(window, kAutoHideTimerId, durationMs, nullptr);
   }
 
-  void showNotice(const std::wstring &text, UINT durationMs = 2400) {
+  void showNotice(const std::wstring &text,
+                  UINT durationMs = static_cast<UINT>(Spec::kDefaultNoticeMs)) {
     setState(VoiceOverlayState::Notice, text);
     if (window)
       SetTimer(window, kAutoHideTimerId, durationMs, nullptr);
@@ -666,7 +668,7 @@ public:
     float alpha = 1.f;
     float slideOffsetDip = 0.f;
     if (fadingOut) {
-      const float t = static_cast<float>(now - fadeStartTick) / 170.f;
+      const float t = static_cast<float>(now - fadeStartTick) / Spec::kFadeOutMs;
       if (t >= 1.f) {
         hideImmediate();
         return true;
@@ -674,7 +676,7 @@ public:
       alpha = 1.f - easeOutCubic(t);
       slideOffsetDip = (position == L"top" ? -6.f : 6.f) * t;
     } else {
-      const float t = static_cast<float>(now - stateStartTick) / 140.f;
+      const float t = static_cast<float>(now - stateStartTick) / Spec::kFadeInMs;
       const float eased = easeOutCubic(t);
       alpha = eased;
       slideOffsetDip = (position == L"top" ? -8.f : 8.f) * (1.f - eased);
@@ -694,8 +696,8 @@ public:
       return false;
 
     const float scale = static_cast<float>(dpi) / 96.f;
-    const float margin = std::round(14.f * scale);
-    const float pillHeight = std::round(46.f * scale);
+    const float margin = std::round(Spec::kMarginDip * scale);
+    const float pillHeight = std::round(Spec::kPillHeightDip * scale);
 
     const bool isRec = renderState == VoiceOverlayState::RecordingHold ||
                        renderState == VoiceOverlayState::RecordingToggle;
@@ -757,9 +759,10 @@ public:
              : D2D1::ColorF(0.851f, 0.467f, 0.024f, 1.f);
 
     const bool inReadyBurst = isRec && readyBurstTick > 0 && now >= readyBurstTick &&
-                              (now - readyBurstTick) < 380ULL;
+                              (now - readyBurstTick) < static_cast<ULONGLONG>(Spec::kReadyBurstMs);
     const float readyBurstT =
-        inReadyBurst ? static_cast<float>(now - readyBurstTick) / 380.f : 1.f;
+        inReadyBurst ? static_cast<float>(now - readyBurstTick) / static_cast<float>(Spec::kReadyBurstMs)
+                     : 1.f;
 
     const float timeSec = static_cast<float>(now % 600000ULL) * 0.001f;
     const float pillRadius = pillHeight * 0.5f;
@@ -793,8 +796,9 @@ public:
     const int winX = work.left + (work.right - work.left - totalW) / 2;
     const int baseY =
         position == L"top"
-            ? work.top + static_cast<int>(std::lround(22.f * scale - margin))
-            : work.bottom - totalH - static_cast<int>(std::lround(26.f * scale - margin));
+            ? work.top + static_cast<int>(std::lround(Spec::kTopEdgeOffsetDip * scale - margin))
+            : work.bottom - totalH -
+                  static_cast<int>(std::lround(Spec::kBottomEdgeOffsetDip * scale - margin));
     const int winY = baseY + static_cast<int>(std::lround(slideOffsetDip * scale));
 
     if (!hasSurface || !drawSurfaceBackground(pillRect, dark, alpha, now)) {
@@ -1000,8 +1004,8 @@ public:
       const float availW = std::max(60.f * scale, contentRight - contentLeft);
       const float barPitch = availW / static_cast<float>(kSpectrumBands);
       const float barW = std::clamp(barPitch * 0.52f, 2.2f * scale, 4.2f * scale);
-      const float maxBarH = 28.f * scale;
-      const float minBarH = 4.0f * scale;
+      const float maxBarH = Spec::kMaxBarHDip * scale;
+      const float minBarH = Spec::kMinBarHDip * scale;
       for (size_t i = 0; i < kSpectrumBands; ++i) {
         const float wave = 0.03f + 0.025f * std::sin(timeSec * 4.5f + static_cast<float>(i) * 0.55f);
         const float energy = std::clamp(std::max(wave, displayLevels[i]), 0.f, 1.f);

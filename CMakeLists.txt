@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
-project(finput VERSION 0.1.0 LANGUAGES CXX)
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" FINPUT_VERSION LIMIT_COUNT 1)
+string(STRIP "${FINPUT_VERSION}" FINPUT_VERSION)
+project(finput VERSION ${FINPUT_VERSION} LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 include(GNUInstallDirs)
@@ -63,19 +65,20 @@ install(PROGRAMS scripts/auto-update.py DESTINATION ${CMAKE_INSTALL_BINDIR} RENA
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/finput-version" "v${PROJECT_VERSION}\n")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/finput-version" DESTINATION ${CMAKE_INSTALL_DATADIR}/finput COMPONENT candidate-update)
 add_executable(finput-asr platforms/linux/asr.cpp)
-target_include_directories(finput-asr PRIVATE core platforms/linux)
+target_include_directories(finput-asr PRIVATE core platforms/linux third_party/sherpa-onnx)
 target_compile_definitions(finput-asr PRIVATE
   FINPUT_DATA_DIR="${CMAKE_INSTALL_FULL_DATADIR}/finput"
   FINPUT_POPUP_PATH="${CMAKE_INSTALL_FULL_BINDIR}/finput-candidates")
 target_link_libraries(finput-asr PRIVATE finput-config PkgConfig::OPENCC PkgConfig::LUA ${CMAKE_DL_LIBS})
 install(TARGETS finput-asr RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT candidate-update)
-install(FILES resources/dicts/finput_zh_it.dict.yaml DESTINATION ${CMAKE_INSTALL_DATADIR}/finput COMPONENT candidate-update)
+install(FILES resources/dicts/finput_zh_it.dict.yaml resources/voice_models.json DESTINATION ${CMAKE_INSTALL_DATADIR}/finput COMPONENT candidate-update)
 configure_file(platforms/linux/finput-voice finput-voice COPYONLY)
+configure_file(resources/voice_models.json voice_models.json COPYONLY)
 install(PROGRAMS platforms/linux/finput-voice DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT candidate-update)
 target_link_libraries(finput PRIVATE Fcitx5::Core finput-channel finput-config)
 set(CONF platforms/linux/fcitx5)
 foreach(kind addon inputmethod)
-  configure_file(${CONF}/${kind}.conf share/fcitx5/${kind}/finput.conf COPYONLY)
+  configure_file(${CONF}/${kind}.conf share/fcitx5/${kind}/finput.conf @ONLY)
   install(FILES ${CMAKE_CURRENT_BINARY_DIR}/share/fcitx5/${kind}/finput.conf DESTINATION ${CMAKE_INSTALL_DATADIR}/fcitx5/${kind})
 endforeach()
 foreach(lang ja en)
@@ -172,11 +175,16 @@ endif()
 find_package(Qt6 COMPONENTS Widgets QUIET)
 pkg_check_modules(LIBZIP REQUIRED IMPORTED_TARGET libzip)
 if(Qt6Widgets_FOUND)
-  list(APPEND FINPUT_SETTINGS_SOURCES settings/ImmersiveWindow.cpp settings/ImmersiveWindow.hpp)
+  list(APPEND FINPUT_SETTINGS_SOURCES
+    settings/ImmersiveWindow.cpp
+    settings/ImmersiveWindow.hpp
+    platforms/linux/settings_backend.cpp)
   add_executable(finput-settings
     settings/main.cpp
     ${FINPUT_SETTINGS_SOURCES})
   set_target_properties(finput-settings PROPERTIES AUTOMOC ON)
+  target_include_directories(finput-settings PRIVATE settings)
+  target_compile_definitions(finput-settings PRIVATE FINPUT_VERSION="${PROJECT_VERSION}")
   target_link_libraries(finput-settings PRIVATE finput-config Qt6::Widgets PkgConfig::LUA PkgConfig::LIBZIP)
   install(TARGETS finput-settings RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT candidate-update)
   install(FILES platforms/linux/finput-settings.desktop
@@ -190,6 +198,7 @@ if(Qt6Widgets_FOUND)
       tests/settings.cpp
       ${FINPUT_SETTINGS_SOURCES})
     set_target_properties(settings-test PROPERTIES AUTOMOC ON)
+    target_compile_definitions(settings-test PRIVATE FINPUT_VERSION="${PROJECT_VERSION}")
     target_include_directories(settings-test PRIVATE settings)
     target_link_libraries(settings-test PRIVATE finput-core finput-config Qt6::Widgets PkgConfig::LUA PkgConfig::LIBZIP)
     add_dependencies(settings-test finput-data finput-cli)
