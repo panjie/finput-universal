@@ -26,6 +26,11 @@ elseif(FINPUT_PACKAGE_FORMAT STREQUAL "RPM")
   set(CPACK_RPM_PACKAGE_RELEASE_DIST ON)
   set(CPACK_RPM_PACKAGE_LICENSE "Apache-2.0 AND LicenseRef-Finput-Resources")
   set(CPACK_RPM_PACKAGE_REQUIRES "fcitx5, librime-lua, python3")
+  # Fedora splits the input method frontends per toolkit; without one of them
+  # Qt and GTK applications never hand keystrokes to Fcitx5. Qt5 stays a
+  # suggestion because it would pull a second Qt stack onto Qt 6 only systems.
+  set(CPACK_RPM_PACKAGE_RECOMMENDS "fcitx5-qt6, fcitx5-gtk3, fcitx5-gtk4")
+  set(CPACK_RPM_PACKAGE_SUGGESTS "fcitx5-qt5")
   set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
       /usr/lib64/fcitx5 /usr/share/fcitx5 /usr/share/fcitx5/addon
       /usr/share/fcitx5/inputmethod /usr/share/applications
