@@ -343,17 +343,48 @@ collectgarbage("collect")
         "resolve Random seed yields active seasonal effect");
 
   {
+    auto src = dir / "example-effect-src";
     auto folder = dir / "example-effects";
+    fs::remove_all(src);
+    fs::remove_all(folder);
+    fs::create_directories(src);
+    {
+      std::ofstream out(src / "theme.json");
+      out << R"({
+        "apiVersion": 1,
+        "id": "test-glow-effect",
+        "kind": "effect",
+        "version": "1.0.0",
+        "author": "Test",
+        "name": { "zh": "测试光效", "en": "Test Glow" },
+        "overlay": { "script": "overlay.lua", "layers": ["background", "window"], "fps": 30 },
+        "options": [
+          { "key": "warm", "type": "bool", "default": false, "doubleClick": "right",
+            "label": { "zh": "暖色" } }
+        ]
+      })";
+    }
+    {
+      std::ofstream out(src / "overlay.lua");
+      out << R"lua(
+function on_draw(ctx)
+  local warm = ctx.options and (ctx.options.warm == 1 or ctx.options.warm == true)
+  local x = 40 + math.floor(ctx.time * 40) % 200
+  local color = warm and 0xFFAA44 or 0x44CCFF
+  ctx:fillEllipse(x, 50, 12, 12, color, 0.9)
+end
+)lua";
+    }
     std::string error;
-    check(finput::ui::installThemePackage("star-tide.finput-theme", folder, nullptr, &error),
-          ("install Star Tide " + error).c_str());
+    check(finput::ui::installThemePackage(src, folder, nullptr, &error),
+          ("install synthetic effect " + error).c_str());
     finput::Settings prefs;
-    prefs.effectId = "star-tide";
+    prefs.effectId = "test-glow-effect";
     finput::ui::ThemeRuntime runtime;
     runtime.sync(prefs, folder, true);
     check(runtime.hasWindowEffect() && runtime.handlesDoubleClick(true) &&
               runtime.applyDoubleClick(true, prefs), "effect gesture without custom palette");
-    check(prefs.themeOptions["star-tide"]["warm"] == "1", "toggle amber stars");
+    check(prefs.themeOptions["test-glow-effect"]["warm"] == "1", "toggle warm option");
     auto render = [&](double t) {
       QImage image(480, 100, QImage::Format_ARGB32_Premultiplied);
       image.fill(Qt::transparent);
@@ -363,9 +394,9 @@ collectgarbage("collect")
       return image;
     };
     auto first = render(0);
-    check(first != render(2), "Star Tide changes with time");
+    check(first != render(2), "effect changes with time");
     runtime.sync(prefs, folder, true);
-    check(first != render(0), "Star Tide option changes color");
+    check(first != render(0), "effect option changes color");
   }
 
   // Custom .finput-theme plugin: shader + Lua overlay + variants + options +

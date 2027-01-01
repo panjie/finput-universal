@@ -999,22 +999,6 @@ void SettingsWindow::buildAppearancePage() {
   };
   connect(openDirBtn, &QPushButton::clicked, this, openThemesFolder);
   hdrRow->addWidget(plugHeading, 1);
-#ifndef _WIN32
-  auto sample = QCoreApplication::applicationDirPath() + "/../share/finput/themes/star-tide.finput-theme";
-  if (!QFileInfo::exists(sample))
-    sample = QCoreApplication::applicationDirPath() + "/star-tide.finput-theme";
-  if (QFileInfo::exists(sample)) {
-    auto *tide = new QPushButton();
-    tide->setObjectName("HeaderActionButton");
-    retranslators.push_back([tide](bool ja) {
-      tide->setText(ja ? QStringLiteral("星の潮を追加") : QStringLiteral("安装星潮"));
-    });
-    connect(tide, &QPushButton::clicked, this, [this, sample] {
-      importThemeFromFile(sample);
-    });
-    hdrRow->addWidget(tide);
-  }
-#endif
   hdrRow->addWidget(importBtn, 0);
   hdrRow->addWidget(openDirBtn, 0);
   vl->addLayout(hdrRow);

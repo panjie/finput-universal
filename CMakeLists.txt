@@ -225,18 +225,6 @@ if(BUILD_TESTING AND FINPUT_FULL_DATA
 endif()
 
 if(Qt6Widgets_FOUND)
-  set(star_tide "${CMAKE_BINARY_DIR}/star-tide.finput-theme")
-  set(star_src "${CMAKE_SOURCE_DIR}/resources/themes/star-tide")
-  add_custom_command(OUTPUT "${star_tide}"
-    COMMAND ${CMAKE_COMMAND} -E tar cf "${star_tide}" --format=zip theme.json overlay.lua
-    WORKING_DIRECTORY "${star_src}"
-    DEPENDS "${star_src}/theme.json" "${star_src}/overlay.lua" VERBATIM)
-  add_custom_target(star-tide ALL DEPENDS "${star_tide}")
-  add_dependencies(finput-settings star-tide)
-  if(TARGET settings-test)
-    add_dependencies(settings-test star-tide)
-  endif()
-  install(FILES "${star_tide}" DESTINATION ${CMAKE_INSTALL_DATADIR}/finput/themes COMPONENT candidate-update)
   qt6_add_resources(mode_icons resources/modes/icons.qrc)
   add_executable(finput-candidates ${mode_icons} platforms/linux/candidate.cpp settings/CandidateCard.cpp settings/SeasonalEffect.cpp settings/Theme.cpp settings/ThemeLua.cpp settings/ThemePlugin.cpp)
   target_include_directories(finput-candidates PRIVATE settings)
