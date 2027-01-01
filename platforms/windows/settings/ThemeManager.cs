@@ -111,6 +111,7 @@ namespace Finput
         public string SurfaceShaderFile = "";
         public int SurfaceFps = 30;
         public string OverlayScriptFile = "", OverlayEnabledBy = "";
+        public List<string> Platforms = new List<string>();
         public List<string> OverlayLayers = new List<string>();
         public int OverlayFps = 30;
         public double OverhangHeight = 0.0;
@@ -132,6 +133,15 @@ namespace Finput
         internal bool HasError { get { return !String.IsNullOrEmpty(Error); } }
         internal bool IsTheme { get { return String.Equals(Kind, "theme", StringComparison.OrdinalIgnoreCase) || String.Equals(Kind, "bundle", StringComparison.OrdinalIgnoreCase); } }
         internal bool IsEffect { get { return String.Equals(Kind, "effect", StringComparison.OrdinalIgnoreCase); } }
+
+        internal bool IsSupportedOnCurrentPlatform()
+        {
+            if (Platforms == null || Platforms.Count == 0) return true;
+            foreach (string p in Platforms)
+                if (String.Equals(p, "windows", StringComparison.OrdinalIgnoreCase))
+                    return true;
+            return false;
+        }
 
         internal bool IsScheduledOn(DateTime date)
         {
@@ -459,6 +469,7 @@ namespace Finput
                 var result = LoadPluginFromDirectory(dir, isBuiltIn);
                 if (result.Valid && result.Plugin != null)
                 {
+                    if (!result.Plugin.IsSupportedOnCurrentPlatform()) continue;
                     catalog.Add(result.Plugin);
                 }
                 else
@@ -556,6 +567,18 @@ namespace Finput
             plugin.Order = ReadInt(root, "order", isBuiltIn ? 100 : 1000);
             plugin.Names = ReadLocalizedMap(root, "name");
             plugin.Descriptions = ReadLocalizedMap(root, "description");
+            if (root.ContainsKey("platforms"))
+            {
+                var platList = root["platforms"] as System.Collections.IEnumerable;
+                if (platList != null && !(root["platforms"] is string))
+                {
+                    foreach (object item in platList)
+                    {
+                        string ps = item == null ? "" : item.ToString().Trim().ToLowerInvariant();
+                        if (!String.IsNullOrEmpty(ps)) plugin.Platforms.Add(ps);
+                    }
+                }
+            }
 
             // Swatch colors (optional)
             object swatchObj;
@@ -1015,6 +1038,11 @@ namespace Finput
                 var validated = LoadPluginFromDirectory(temp, isBuiltIn: false);
                 if (!validated.Valid || validated.Plugin == null)
                     return validated;
+                if (!validated.Plugin.IsSupportedOnCurrentPlatform())
+                {
+                    res.Error = "This theme is not supported on Windows.";
+                    return res;
+                }
 
                 string userRoot = UserThemesDir(profileDir);
                 Directory.CreateDirectory(userRoot);

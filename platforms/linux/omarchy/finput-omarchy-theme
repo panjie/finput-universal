@@ -1,0 +1,520 @@
+#!/usr/bin/env bash
+# Sync the active Omarchy theme into a Finput user theme plugin.
+#
+# Designed to run both standalone and as an Omarchy `theme-set` hook:
+#   omarchy hook install theme-set platforms/linux/omarchy/finput-omarchy-theme
+#
+# Note: `omarchy-hook` invokes hooks with `bash "$hook" "$@"`, ignoring
+# non-bash shebangs, so this wrapper hands off to python3 via heredoc.
+set -euo pipefail
+exec python3 - "$@" <<'__FINPUT_OMARCHY_THEME_PY__'
+"""Sync the active Omarchy theme into a Finput user theme plugin."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+BARE_HEX_RE = re.compile(r"^[0-9a-fA-F]{6}$")
+RGB = tuple[int, int, int]
+
+
+def default_omarchy_state_dir() -> Path:
+    xdg_state = os.environ.get("XDG_STATE_HOME", "").strip()
+    base = Path(xdg_state) if xdg_state else Path.home() / ".local" / "state"
+    return base / "omarchy" / "current"
+
+
+def is_omarchy_linux(state_dir: Path | None = None) -> bool:
+    if not sys.platform.startswith("linux"):
+        return False
+    omarchy_path = os.environ.get("OMARCHY_PATH", "").strip()
+    if omarchy_path and Path(omarchy_path).is_dir():
+        return True
+    if Path("/usr/share/omarchy").is_dir():
+        return True
+    os_release = Path("/etc/os-release")
+    try:
+        if os_release.is_file():
+            for line in os_release.read_text(encoding="utf-8", errors="ignore").splitlines():
+                if line.strip() in ("ID=omarchy", 'ID="omarchy"'):
+                    return True
+    except OSError:
+        pass
+    sd = state_dir or default_omarchy_state_dir()
+    return (sd / "theme" / "colors.toml").is_file()
+
+
+def default_finput_settings_path() -> Path:
+    override = os.environ.get("FINPUT_CONFIG", "").strip()
+    if override:
+        return Path(override)
+    xdg_config = os.environ.get("XDG_CONFIG_HOME", "").strip()
+    base = Path(xdg_config) if xdg_config else Path.home() / ".config"
+    return base / "finput" / "finput_settings.json"
+
+
+def default_finput_themes_dir(settings_path: Path | None = None) -> Path:
+    base = settings_path or default_finput_settings_path()
+    return base.parent / "themes"
+
+
+def normalize_hex(value: str | None) -> str | None:
+    if not value:
+        return None
+    s = value.strip()
+    if HEX_RE.match(s):
+        return f"#{s[1:].upper()}"
+    if BARE_HEX_RE.match(s):
+        return f"#{s.upper()}"
+    return None
+
+
+def hex_to_rgb(color: str) -> RGB:
+    c = color.lstrip("#")
+    return int(c[0:2], 16), int(c[2:4], 16), int(c[4:6], 16)
+
+
+def rgb_to_hex(rgb: RGB) -> str:
+    r, g, b = (max(0, min(255, round(v))) for v in rgb)
+    return f"#{r:02X}{g:02X}{b:02X}"
+
+
+def mix_hex(a: str, b: str, t: float) -> str:
+    t = max(0.0, min(1.0, t))
+    ra, ga, ba = hex_to_rgb(a)
+    rb, gb, bb = hex_to_rgb(b)
+    return rgb_to_hex(
+        (
+            ra + (rb - ra) * t,
+            ga + (gb - ga) * t,
+            ba + (bb - ba) * t,
+        )
+    )
+
+
+def relative_luminance(color: str) -> float:
+    def channel(v: int) -> float:
+        s = v / 255.0
+        return s / 12.92 if s <= 0.03928 else ((s + 0.055) / 1.055) ** 2.4
+
+    r, g, b = hex_to_rgb(color)
+    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+
+
+def contrast_ratio(c1: str, c2: str) -> float:
+    l1 = relative_luminance(c1)
+    l2 = relative_luminance(c2)
+    hi, lo = (l1, l2) if l1 >= l2 else (l2, l1)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def pick_readable(bg: str, preferred: list[str], min_ratio: float = 4.5) -> str:
+    seen: set[str] = set()
+    candidates: list[str] = []
+    for raw in preferred + ["#111111", "#FFFFFF"]:
+        hx = normalize_hex(raw)
+        if hx and hx not in seen:
+            seen.add(hx)
+            candidates.append(hx)
+    for c in candidates:
+        if contrast_ratio(bg, c) >= min_ratio:
+            return c
+    return max(candidates, key=lambda c: contrast_ratio(bg, c))
+
+
+def ensure_contrast(fg: str, bg: str, anchor: str, min_ratio: float) -> str:
+    if contrast_ratio(fg, bg) >= min_ratio:
+        return fg
+    for step in range(1, 11):
+        cand = mix_hex(fg, anchor, step / 10.0)
+        if contrast_ratio(cand, bg) >= min_ratio:
+            return cand
+    return anchor
+
+
+def strip_toml_value(raw: str) -> str:
+    s = raw.strip()
+    if not s:
+        return ""
+    if s[0] in ('"', "'"):
+        quote = s[0]
+        end = s.find(quote, 1)
+        if end != -1:
+            return s[1:end].strip()
+        return s[1:].strip()
+    # Unquoted value: strip trailing `# comment` only when preceded by whitespace
+    # so bare `#RRGGBB` values stay intact.
+    for idx, ch in enumerate(s):
+        if ch == "#" and idx > 0 and s[idx - 1].isspace():
+            return s[:idx].strip()
+    return s
+
+
+def parse_colors_toml(path: Path) -> dict[str, str]:
+    values: dict[str, str] = {}
+    text = path.read_text(encoding="utf-8")
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or stripped.startswith("["):
+            continue
+        if "=" not in stripped:
+            continue
+        key, raw_val = stripped.split("=", 1)
+        key = key.strip()
+        val = strip_toml_value(raw_val)
+        if key and val:
+            values[key] = val
+    return values
+
+
+def load_omarchy_colors(colors_path: Path, use_cli: bool = True) -> dict[str, str]:
+    if use_cli:
+        try:
+            proc = subprocess.run(
+                ["omarchy-theme-color", "--file", str(colors_path), "--all"],
+                capture_output=True,
+                text=True,
+                timeout=5,
+                check=False,
+            )
+            if proc.returncode == 0 and proc.stdout.strip():
+                parsed: dict[str, str] = {}
+                for line in proc.stdout.splitlines():
+                    if "\t" not in line:
+                        continue
+                    k, v = line.split("\t", 1)
+                    k, v = k.strip(), v.strip()
+                    if k and v:
+                        parsed[k] = v
+                if parsed:
+                    return parsed
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return parse_colors_toml(colors_path)
+
+
+def detect_hyprland_rounding(default: int = 14) -> int:
+    try:
+        proc = subprocess.run(
+            ["hyprctl", "getoption", "decoration:rounding", "-j"],
+            capture_output=True,
+            text=True,
+            timeout=2,
+            check=False,
+        )
+        if proc.returncode == 0 and proc.stdout.strip():
+            data = json.loads(proc.stdout)
+            val = data.get("int")
+            if isinstance(val, (int, float)):
+                return max(0, min(28, int(round(val))))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    return default
+
+
+def resolve_theme_name(
+    explicit_name: str | None, state_dir: Path, colors_path: Path
+) -> str:
+    if explicit_name and explicit_name.strip():
+        return explicit_name.strip()
+    name_file = state_dir / "theme.name"
+    try:
+        if name_file.is_file():
+            text = name_file.read_text(encoding="utf-8").strip()
+            if text:
+                return text
+    except OSError:
+        pass
+    # Fallback to parent directory name if not generic "theme"
+    parent = colors_path.parent.name
+    if parent and parent not in ("theme", "next-theme"):
+        return parent
+    return ""
+
+
+def format_theme_title(slug: str) -> str:
+    if not slug:
+        return ""
+    if " " in slug and any(c.isupper() for c in slug):
+        return slug
+    return " ".join(part.capitalize() for part in re.split(r"[-_]+", slug) if part)
+
+
+def build_finput_palette(raw: dict[str, str]) -> tuple[dict[str, str], bool]:
+    def get_hex(*keys: str, fallback: str) -> str:
+        for k in keys:
+            hx = normalize_hex(raw.get(k))
+            if hx:
+                return hx
+        return fallback
+
+    bg = get_hex("background", "bg", "color0", fallback="#1E1E2E")
+    fg = get_hex("foreground", "fg", "color7", fallback="#CDD6F4")
+
+    raw_mode = raw.get("mode", raw.get("theme_type", "")).strip().lower()
+    if raw_mode == "light":
+        is_light = True
+    elif raw_mode == "dark":
+        is_light = False
+    else:
+        is_light = relative_luminance(bg) > 0.35
+
+    accent = get_hex("accent", "blue", "color4", fallback="#1E66F5" if is_light else "#7AA2F7")
+    bright_fg = get_hex("bright_foreground", "bright_fg", "color15", fallback=fg)
+    light_fg = get_hex("light_foreground", "light_fg", fallback=mix_hex(fg, bg, 0.25))
+    muted = get_hex(
+        "muted",
+        "color8",
+        fallback=mix_hex(fg, bg, 0.55),
+    )
+    selection = get_hex(
+        "selection",
+        "selection_background",
+        fallback=mix_hex(bg, fg, 0.16),
+    )
+    dark_bg = get_hex(
+        "dark_background",
+        "dark_bg",
+        fallback=mix_hex(bg, "#000000", 0.08 if is_light else 0.20),
+    )
+    darker_bg = get_hex(
+        "darker_background",
+        "darker_bg",
+        fallback=mix_hex(bg, "#000000", 0.14 if is_light else 0.38),
+    )
+    lighter_bg = get_hex(
+        "lighter_background",
+        "lighter_bg",
+        fallback=mix_hex(bg, "#000000", 0.06) if is_light else mix_hex(bg, "#FFFFFF", 0.10),
+    )
+
+    card = bg
+    canvas = dark_bg
+    ink = fg
+    on_accent = pick_readable(
+        accent,
+        [darker_bg, bg, bright_fg, fg] if not is_light else [bg, bright_fg, fg, darker_bg],
+        min_ratio=4.5,
+    )
+
+    if is_light:
+        stage = mix_hex(bg, dark_bg, 0.65)
+        tint = mix_hex(card, accent, 0.14)
+        if contrast_ratio(accent, tint) < 3.0:
+            tint = mix_hex(card, accent, 0.08)
+        line = mix_hex(dark_bg, muted, 0.45)
+        grid_dot = mix_hex(stage, muted, 0.70)
+        soft_base = light_fg if contrast_ratio(light_fg, card) >= 4.2 else mix_hex(fg, muted, 0.45)
+        soft = ensure_contrast(soft_base, card, fg, 4.2)
+        rail = darker_bg
+        rail_on = fg
+        rail_soft = ensure_contrast(soft, rail, fg, 3.8)
+        rail_active = mix_hex(rail, accent, 0.16)
+        rail_mark = accent
+        candidate_edge = mix_hex(muted, accent, 0.35)
+        mark = ensure_contrast(mix_hex(accent, fg, 0.18), card, fg, 3.5)
+    else:
+        stage = mix_hex(bg, lighter_bg, 0.50)
+        tint = mix_hex(card, accent, 0.18)
+        if contrast_ratio(accent, tint) < 3.0:
+            tint = mix_hex(card, accent, 0.10)
+        line = mix_hex(lighter_bg, muted, 0.35)
+        grid_dot = mix_hex(stage, muted, 0.75)
+        soft_base = mix_hex(fg, muted, 0.38)
+        soft = ensure_contrast(soft_base, card, fg, 4.2)
+        rail = darker_bg
+        rail_on = bright_fg
+        rail_soft = ensure_contrast(soft, rail, bright_fg, 3.8)
+        rail_active = mix_hex(rail, selection, 0.65)
+        rail_mark = accent
+        candidate_edge = mix_hex(selection, accent, 0.35)
+        mark = ensure_contrast(mix_hex(accent, fg, 0.18), card, fg, 3.5)
+
+    palette = {
+        "canvas": canvas,
+        "ink": ink,
+        "card": card,
+        "soft": soft,
+        "accent": accent,
+        "onAccent": on_accent,
+        "line": line,
+        "tint": tint,
+        "stage": stage,
+        "gridDot": grid_dot,
+        "rail": rail,
+        "railOn": rail_on,
+        "railSoft": rail_soft,
+        "railActive": rail_active,
+        "railMark": rail_mark,
+        "candidateEdge": candidate_edge,
+        "mark": mark,
+    }
+    return palette, is_light
+
+
+def build_theme_manifest(
+    palette: dict[str, str],
+    theme_title: str,
+    corner_radius: int,
+) -> dict:
+    suffix_en = f" ({theme_title})" if theme_title else ""
+    suffix_cjk = f"（{theme_title}）" if theme_title else ""
+    swatch = [palette["card"], palette["accent"]]
+    return {
+        "apiVersion": 1,
+        "id": "omarchy",
+        "kind": "theme",
+        "version": "1.0.0",
+        "author": "Omarchy",
+        "order": 5,
+        "platforms": ["omarchy"],
+        "name": {
+            "en": "Omarchy",
+            "zh": "Omarchy",
+            "ja": "Omarchy",
+        },
+        "description": {
+            "en": f"Follows the active Omarchy desktop theme{suffix_en}",
+            "zh": f"跟随当前 Omarchy 桌面主题{suffix_cjk}",
+            "ja": f"現在の Omarchy デスクトップテーマに連動{suffix_cjk}",
+        },
+        "swatch": {
+            "light": swatch,
+            "dark": swatch,
+        },
+        "chrome": {
+            "cornerRadius": max(0, min(28, int(corner_radius))),
+            "borderThickness": 2,
+            "panelBorderThickness": 1,
+        },
+        "palettes": {
+            "dark": palette,
+            "light": palette,
+        },
+    }
+
+
+def atomic_write_json(path: Path, payload: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+    fd, tmp_name = tempfile.mkstemp(prefix=".theme.", suffix=".tmp", dir=str(path.parent))
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.chmod(tmp_path, 0o644)
+        os.replace(tmp_path, path)
+    except Exception:
+        try:
+            tmp_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
+
+
+def activate_omarchy_theme(settings_path: Path) -> None:
+    data: dict = {}
+    if settings_path.is_file():
+        data = json.loads(settings_path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            data = {}
+    data["ColorScheme"] = "omarchy"
+    data["ColorSeed"] = 0
+    atomic_write_json(settings_path, data)
+
+
+def parse_args(argv: list[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Generate/update the Finput 'omarchy' theme plugin from the active Omarchy theme."
+    )
+    parser.add_argument(
+        "theme_slug",
+        nargs="?",
+        default=None,
+        help="Optional Omarchy theme slug (passed as $1 by omarchy-hook theme-set).",
+    )
+    parser.add_argument(
+        "--colors",
+        type=Path,
+        default=None,
+        help="Path to Omarchy colors.toml (defaults to ~/.local/state/omarchy/current/theme/colors.toml).",
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=None,
+        help="Output theme.json path (defaults to ~/.config/finput/themes/omarchy/theme.json).",
+    )
+    parser.add_argument(
+        "--theme-name",
+        default=None,
+        help="Override display name of the Omarchy theme in theme.json description.",
+    )
+    parser.add_argument(
+        "--rounding",
+        type=int,
+        default=None,
+        help="Override cornerRadius instead of querying Hyprland decoration:rounding.",
+    )
+    parser.add_argument(
+        "--no-omarchy-cli",
+        action="store_true",
+        help="Parse colors.toml directly without invoking omarchy-theme-color.",
+    )
+    parser.add_argument(
+        "--activate",
+        action="store_true",
+        help="Also set ColorScheme='omarchy' in finput_settings.json.",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(sys.argv[1:] if argv is None else argv)
+    state_dir = default_omarchy_state_dir()
+    if args.colors is None and not is_omarchy_linux(state_dir):
+        print("Omarchy theme sync is only supported on Omarchy Linux.", file=sys.stderr)
+        return 1
+    colors_path = args.colors or (state_dir / "theme" / "colors.toml")
+    if not colors_path.is_file():
+        print(f"Omarchy colors.toml not found: {colors_path}", file=sys.stderr)
+        return 1
+
+    raw_colors = load_omarchy_colors(colors_path, use_cli=not args.no_omarchy_cli)
+    if not raw_colors:
+        print(f"Failed to read any colors from: {colors_path}", file=sys.stderr)
+        return 1
+
+    palette, _ = build_finput_palette(raw_colors)
+    slug = resolve_theme_name(args.theme_name or args.theme_slug, state_dir, colors_path)
+    title = format_theme_title(slug)
+    rounding = (
+        args.rounding
+        if args.rounding is not None
+        else detect_hyprland_rounding(default=14)
+    )
+    manifest = build_theme_manifest(palette, title, rounding)
+
+    settings_path = default_finput_settings_path()
+    output_path = args.output or (default_finput_themes_dir(settings_path) / "omarchy" / "theme.json")
+    atomic_write_json(output_path, manifest)
+
+    if args.activate:
+        activate_omarchy_theme(settings_path)
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+__FINPUT_OMARCHY_THEME_PY__

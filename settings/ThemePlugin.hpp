@@ -91,11 +91,13 @@ struct ThemePlugin {
   int overlayFps = 30;
   double overhangHeight = 0.0;
   std::string overlayEnabledBy;
+  std::vector<std::string> platforms;
   std::vector<ThemeOptionDef> options;
   std::vector<std::string> assetFiles;
 
   bool isTheme() const { return kind == "theme" || kind == "bundle"; }
   bool isEffect() const { return kind == "effect" || kind == "bundle"; }
+  bool isSupportedOnCurrentPlatform() const;
   QString localizedName(bool ja) const;
   QString localizedDescription(bool ja) const;
   std::vector<QColor> swatchColors(bool dark) const;
@@ -121,6 +123,10 @@ struct ThemeValidationResult {
   std::string error;
   std::optional<ThemePlugin> plugin;
 };
+
+bool isOmarchyLinux();
+bool isPlatformSupported(const std::vector<std::string> &platforms,
+                         bool onOmarchy);
 
 ThemeValidationResult
 loadThemePluginFromDir(const std::filesystem::path &dir,

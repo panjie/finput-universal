@@ -162,6 +162,17 @@ voice="$HOME/.local/opt/finput/bin/finput-voice"
 
 支持导入自定义 `.finput-theme` 主题与特效插件。双击候选窗右键可切换配色，主题自身绑定同一手势时优先。修改已安装插件的脚本或着色器后可热加载。开启「减少动态效果」保留配色与静态背景，停用粒子和脚本动画。
 
+#### 跟随 Omarchy 桌面主题
+
+脚本 [finput-omarchy-theme](../platforms/linux/omarchy/finput-omarchy-theme) 将当前 Omarchy 主题（`~/.local/state/omarchy/current/theme/colors.toml`）和 Hyprland 圆角同步为 Finput 用户主题插件 `~/.config/finput/themes/omarchy/theme.json`（带有 `"platforms": ["omarchy"]` 声明，仅在 Omarchy Linux 上显示，在 Windows 或其他 Linux 发行版下会自动隐藏且禁止导入）。安装为 Omarchy `theme-set` 钩子后，切换 Omarchy 主题时候选窗、语音浮窗与设置窗口都会自动热重载：
+
+```bash
+omarchy hook install theme-set platforms/linux/omarchy/finput-omarchy-theme
+./platforms/linux/omarchy/finput-omarchy-theme --activate
+```
+
+之后可随时在 Finput 设置中切回其他内置或自定义主题，钩子仅更新 `themes/omarchy/theme.json`，不会强行覆盖已选配色。移除跟随只需删除 `~/.config/omarchy/hooks/theme-set.d/finput-omarchy-theme` 和 `~/.config/finput/themes/omarchy/`。
+
 ### 用户级自动更新
 
 仅适用于使用 `omarchy-fcitx5.service` 的 `~/.local/opt/finput` 用户级安装。系统包继续通过包管理器升级。默认关闭。更新直接拉取 GitHub 上 `panjie/finput-universal` 的**正式 Release** 预构建包（`finput-linux-x86_64.tar.gz` 或 `fcitx5-finput-*-x86_64.pkg.tar.zst`）并校验 `SHA256SUMS`，不再下载源码在本机编译，也不依赖 Git、CMake 或本地 `full-input` 目录。

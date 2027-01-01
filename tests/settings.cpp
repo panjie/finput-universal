@@ -611,6 +611,41 @@ end
     check(finput::ui::loadUserThemes(themesDir).empty(),
           "cleanup after importThemeFromFile test");
 
+    // Platform gating: themes restricted to unsupported platforms stay hidden and
+    // cannot be installed on the wrong OS/distro.
+    check(finput::ui::isPlatformSupported({}, false),
+          "empty platforms list is supported everywhere");
+    check(finput::ui::isPlatformSupported({"linux"}, false),
+          "linux platform supported on Linux");
+    check(finput::ui::isPlatformSupported({"omarchy"}, true),
+          "omarchy platform supported on Omarchy Linux");
+    check(!finput::ui::isPlatformSupported({"omarchy"}, false),
+          "omarchy platform hidden on non-Omarchy Linux");
+    check(!finput::ui::isPlatformSupported({"windows"}, true),
+          "windows-only platform hidden on Linux");
+    {
+      const auto winOnlyDir = themesDir / "win-only-test";
+      fs::create_directories(winOnlyDir);
+      std::ofstream out(winOnlyDir / "theme.json");
+      out << R"({
+        "apiVersion": 1,
+        "id": "win-only-test",
+        "kind": "theme",
+        "platforms": ["windows"],
+        "palettes": {
+          "dark": { "card": "#101010", "ink": "#EEEEEE", "accent": "#7AA2F7" }
+        }
+      })";
+      out.close();
+      check(finput::ui::loadUserThemes(themesDir).empty(),
+            "windows-only theme filtered out by loadUserThemes on Linux");
+      std::string platErr;
+      check(!finput::ui::installThemePackage(winOnlyDir, themesDir, nullptr,
+                                             &platErr),
+            "installThemePackage rejects unsupported platform theme");
+      fs::remove_all(winOnlyDir);
+    }
+
     // Mechanism test: overhang + ambient + shadow outer canvas & card clipping
     const auto ovDir = dir / "overhang-theme-src";
     fs::remove_all(ovDir);

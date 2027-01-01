@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstdlib>
 #include <fstream>
 #include <sstream>
 #include <zip.h>
@@ -506,6 +507,63 @@ bool ThemePlugin::overlayEnabled(
   return v == "1" || v == "true" || v == "True";
 }
 
+bool isOmarchyLinux() {
+#if defined(__linux__)
+  std::error_code ec;
+  if (const char *omarchyPath = std::getenv("OMARCHY_PATH");
+      omarchyPath && *omarchyPath && fs::is_directory(omarchyPath, ec))
+    return true;
+  if (fs::is_directory("/usr/share/omarchy", ec))
+    return true;
+  {
+    std::ifstream osRelease("/etc/os-release");
+    std::string line;
+    while (std::getline(osRelease, line)) {
+      if (line == "ID=omarchy" || line == "ID=\"omarchy\"")
+        return true;
+    }
+  }
+  const char *xdgState = std::getenv("XDG_STATE_HOME");
+  const char *home = std::getenv("HOME");
+  fs::path stateBase;
+  if (xdgState && *xdgState)
+    stateBase = xdgState;
+  else if (home && *home)
+    stateBase = fs::path(home) / ".local" / "state";
+  if (!stateBase.empty() &&
+      fs::is_regular_file(stateBase / "omarchy" / "current" / "theme" /
+                              "colors.toml",
+                          ec))
+    return true;
+#endif
+  return false;
+}
+
+bool isPlatformSupported(const std::vector<std::string> &platforms,
+                         bool onOmarchy) {
+  if (platforms.empty())
+    return true;
+  for (const auto &raw : platforms) {
+#if defined(_WIN32)
+    if (raw == "windows")
+      return true;
+#elif defined(__APPLE__)
+    if (raw == "macos")
+      return true;
+#elif defined(__linux__)
+    if (raw == "linux")
+      return true;
+    if (raw == "omarchy" && onOmarchy)
+      return true;
+#endif
+  }
+  return false;
+}
+
+bool ThemePlugin::isSupportedOnCurrentPlatform() const {
+  return isPlatformSupported(platforms, isOmarchyLinux());
+}
+
 ThemeValidationResult loadThemePluginFromDir(const fs::path &dir,
                                              bool validateScripts) {
   ThemeValidationResult res;
@@ -550,6 +608,14 @@ ThemeValidationResult loadThemePluginFromDir(const fs::path &dir,
   p.order = root.value("order").toInt(1000);
   p.names = readLocalizedMap(root, "name");
   p.descriptions = readLocalizedMap(root, "description");
+
+  if (root.value("platforms").isArray()) {
+    for (const auto &pv : root.value("platforms").toArray()) {
+      auto ps = pv.toString().trimmed().toLower().toStdString();
+      if (!ps.empty())
+        p.platforms.push_back(std::move(ps));
+    }
+  }
 
   if (root.value("swatch").isObject()) {
     auto sw = root.value("swatch").toObject();
@@ -824,7 +890,7 @@ std::vector<ThemePlugin> loadUserThemes(const fs::path &themesDir) {
     if (!entry.is_directory())
       continue;
     auto r = loadThemePluginFromDir(entry.path(), false);
-    if (r.valid && r.plugin)
+    if (r.valid && r.plugin && r.plugin->isSupportedOnCurrentPlatform())
       plugins.push_back(std::move(*r.plugin));
   }
   std::sort(plugins.begin(), plugins.end(),
@@ -893,6 +959,11 @@ bool installThemePackage(const fs::path &packageOrDir, const fs::path &themesDir
   if (!validated.valid || !validated.plugin) {
     if (error)
       *error = validated.error;
+    return false;
+  }
+  if (!validated.plugin->isSupportedOnCurrentPlatform()) {
+    if (error)
+      *error = "This theme is not supported on the current platform.";
     return false;
   }
 
