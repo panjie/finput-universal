@@ -615,6 +615,54 @@ int main(int argc, char **argv) try {
   check(send(a, Key(FcitxKey_1)) && !a.commit.empty(),
         "retype after Backspace replacement succeeds");
 
+  // Single-language mode (InputLanguages = zh / ja) disables switch shortcut
+  // and coerces inactive language while preserving temporary English toggle.
+  std::ofstream(getenv("FINPUT_CONFIG"))
+      << R"({"InputLanguages":"zh","SwitchShortcut":"Ctrl+;","EnglishShortcut":"Ctrl+'"})";
+  usleep(260000);
+  {
+    auto ja = instance.inputMethodManager().entry("finput-ja");
+    InputContextEvent act(&a, EventType::InputContextFocusIn);
+    addon->activate(*ja, act);
+  }
+  check(addon->subMode(entry, a) == "中",
+        "zh-only mode coerces finput-ja activation to Chinese");
+  check(!send(a, Key(FcitxKey_semicolon, KeyState::Ctrl)),
+        "zh-only mode does not consume Ctrl+; switch shortcut");
+  check(addon->subMode(entry, a) == "中",
+        "zh-only mode stays Chinese after Ctrl+;");
+  check(send(a, Key(FcitxKey_apostrophe, KeyState::Ctrl)),
+        "zh-only mode still allows temporary English toggle");
+  check(addon->subMode(entry, a) == "EN",
+        "zh-only mode entered English");
+  check(send(a, Key(FcitxKey_apostrophe, KeyState::Ctrl)),
+        "zh-only mode returns from English");
+  check(addon->subMode(entry, a) == "中",
+        "zh-only mode returned to Chinese");
+
+  std::ofstream(getenv("FINPUT_CONFIG"))
+      << R"({"InputLanguages":"ja","SwitchShortcut":"Ctrl+;","EnglishShortcut":"Ctrl+'"})";
+  usleep(260000);
+  {
+    auto zh = instance.inputMethodManager().entry("finput");
+    InputContextEvent act(&a, EventType::InputContextFocusIn);
+    addon->activate(*zh, act);
+  }
+  check(addon->subMode(entry, a) == "あ",
+        "ja-only mode coerces finput activation to Japanese");
+  check(!send(a, Key(FcitxKey_semicolon, KeyState::Ctrl)),
+        "ja-only mode does not consume Ctrl+; switch shortcut");
+  check(addon->subMode(entry, a) == "あ",
+        "ja-only mode stays Japanese after Ctrl+;");
+  check(send(a, Key(FcitxKey_apostrophe, KeyState::Ctrl)),
+        "ja-only mode still allows temporary English toggle");
+  check(addon->subMode(entry, a) == "EN",
+        "ja-only mode entered English");
+  check(send(a, Key(FcitxKey_apostrophe, KeyState::Ctrl)),
+        "ja-only mode returns from English");
+  check(addon->subMode(entry, a) == "あ",
+        "ja-only mode returned to Japanese");
+
   return 0;
 } catch (const std::exception &e) {
   std::cerr << e.what() << '\n';

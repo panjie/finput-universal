@@ -47,7 +47,6 @@ bool saveSettingsFile(const std::filesystem::path &path, const Settings &setting
 }
 
 bool supportsSwitchNone() { return false; }
-bool supportsEnglishShortcutSelection() { return false; }
 
 void onSwitchShortcutChanged(Settings &settings) {
   settings.customHotkey = settings.switchShortcut == "Ctrl+;" ? "Ctrl+;" : "";

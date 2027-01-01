@@ -104,6 +104,7 @@ void testRoundTripAndLegacy(const fs::path &dir) {
       "ChineseRerank": false,
       "JapaneseContinuousPunctuation": false,
       "Emoji": null,
+      "InputLanguages": "Invalid",
       "SwitchShortcut": "InvalidKey",
       "EnglishShortcut": "BadKey"
     })";
@@ -115,8 +116,24 @@ void testRoundTripAndLegacy(const fs::path &dir) {
   check(!parsed.candidateRerank, "legacy ChineseRerank");
   check(!parsed.continuousPunctuation, "legacy JapaneseContinuousPunctuation");
   check(parsed.emoji, "null keeps default");
+  check(parsed.inputLanguages == "both", "invalid inputLanguages normalized");
   check(parsed.switchShortcut == "CapsLock", "invalid switchShortcut normalized");
   check(parsed.englishShortcut == "Shift", "invalid englishShortcut normalized");
+
+  {
+    finput::Settings zhOnly;
+    zhOnly.inputLanguages = "zh";
+    zhOnly.defaultInputLanguage = "ja";
+    finput::normalizeSettings(zhOnly);
+    check(zhOnly.defaultInputLanguage == "zh",
+          "zh-only normalizes defaultInputLanguage ja -> zh");
+    finput::Settings jaOnly;
+    jaOnly.inputLanguages = "ja";
+    jaOnly.defaultInputLanguage = "zh";
+    finput::normalizeSettings(jaOnly);
+    check(jaOnly.defaultInputLanguage == "ja",
+          "ja-only normalizes defaultInputLanguage zh -> ja");
+  }
 }
 
 void testLiveEngineReload(const fs::path &dir) {
@@ -282,9 +299,75 @@ collectgarbage("collect")
     }
   }
   check(switchBox != nullptr, "SwitchShortcut combo present");
+  for (auto *cb : win.findChildren<QComboBox *>()) {
+    check(cb->findData("Ctrl+'") < 0, "redundant EnglishShortcut combo removed");
+  }
   switchBox->setCurrentIndex(switchBox->findData("Ctrl+J"));
   check(finput::loadSettings(cfg).switchShortcut == "Ctrl+J",
         "combo saved SwitchShortcut=Ctrl+J");
+
+  // InputLanguages pill selector disables inactive language options across pages.
+  finput::ui::PillSegmentGroup *inputLangPill = nullptr;
+  finput::ui::PillSegmentGroup *defaultLangPill = nullptr;
+  for (auto *pg : win.findChildren<finput::ui::PillSegmentGroup *>()) {
+    if (pg->isOptionEnabled("both") && pg->isOptionEnabled("zh") &&
+        pg->isOptionEnabled("ja")) {
+      inputLangPill = pg;
+    } else if (pg->isOptionEnabled("system") && pg->isOptionEnabled("en")) {
+      defaultLangPill = pg;
+    }
+  }
+  check(inputLangPill != nullptr, "InputLanguages pill present");
+  check(defaultLangPill != nullptr, "DefaultInputLanguage pill present");
+  auto selectInputLang = [&](const QString &id) {
+    inputLangPill->setSelectedId(id);
+    emit inputLangPill->activated(id);
+  };
+  auto findToggle = [&](const QString &name) -> QCheckBox * {
+    for (auto *box : win.findChildren<QCheckBox *>()) {
+      if (box->accessibleName() == name)
+        return box;
+    }
+    return nullptr;
+  };
+  QCheckBox *jaDirectBox = findToggle("空格上屏与数字选词");
+  QCheckBox *zhFuzzyBox = findToggle("平翘舌");
+  QCheckBox *jaFuzzyBox = findToggle("清音／浊音");
+  check(jaDirectBox && zhFuzzyBox && jaFuzzyBox,
+        "language-specific toggles present");
+
+  selectInputLang("zh");
+  check(finput::loadSettings(cfg).inputLanguages == "zh",
+        "pill saved InputLanguages=zh");
+  check(!switchBox->isEnabled(), "SwitchShortcut disabled in zh-only mode");
+  check(defaultLangPill->isOptionEnabled("zh") &&
+            !defaultLangPill->isOptionEnabled("ja"),
+        "DefaultInputLanguage disables ja pill in zh-only mode");
+  check(simpBox->isEnabled() && zhFuzzyBox->isEnabled(),
+        "Chinese options remain enabled in zh-only mode");
+  check(!jaDirectBox->isEnabled() && !jaFuzzyBox->isEnabled(),
+        "Japanese options disabled in zh-only mode");
+
+  selectInputLang("ja");
+  check(finput::loadSettings(cfg).inputLanguages == "ja",
+        "pill saved InputLanguages=ja");
+  check(!switchBox->isEnabled(), "SwitchShortcut disabled in ja-only mode");
+  check(!defaultLangPill->isOptionEnabled("zh") &&
+            defaultLangPill->isOptionEnabled("ja"),
+        "DefaultInputLanguage disables zh pill in ja-only mode");
+  check(!simpBox->isEnabled() && !zhFuzzyBox->isEnabled(),
+        "Chinese options disabled in ja-only mode");
+  check(jaDirectBox->isEnabled() && jaFuzzyBox->isEnabled(),
+        "Japanese options enabled in ja-only mode");
+
+  selectInputLang("both");
+  check(finput::loadSettings(cfg).inputLanguages == "both",
+        "pill restored InputLanguages=both");
+  check(switchBox->isEnabled() && defaultLangPill->isOptionEnabled("zh") &&
+            defaultLangPill->isOptionEnabled("ja") && simpBox->isEnabled() &&
+            jaDirectBox->isEnabled() && zhFuzzyBox->isEnabled() &&
+            jaFuzzyBox->isEnabled(),
+        "all language options re-enabled in bilingual mode");
 
   // Voice page Windows-parity controls (models, trigger, overlay, mutual exclusion)
   win.selectPage(3);

@@ -118,6 +118,7 @@ struct PillOption {
   QColor swatchLight;
   QColor swatchDark;
   bool isSwatch = false;
+  bool enabled = true;
   std::vector<QColor> swatchLightStops;
   std::vector<QColor> swatchDarkStops;
 };
@@ -134,6 +135,8 @@ public:
   explicit PillSegmentGroup(QWidget *parent = nullptr);
   void setOptions(std::vector<PillOption> opts);
   void setOptionTooltip(const QString &id, const QString &tip);
+  void setOptionEnabled(const QString &id, bool enabled);
+  bool isOptionEnabled(const QString &id) const;
   void setSelectedId(const QString &id);
   QString currentId() const { return selectedId; }
   void setPaletteColors(const Palette &p);
@@ -149,6 +152,7 @@ protected:
   void mousePressEvent(QMouseEvent *) override;
 
 private:
+  int itemWidth(int idx) const;
   int hitIndex(const QPoint &pt) const;
   QRect itemRect(int idx) const;
 };
@@ -158,12 +162,15 @@ class SegmentGroup final : public QWidget {
   Q_OBJECT
   Palette pal;
   std::vector<std::pair<int, QString>> items;
+  std::vector<bool> itemEnabled;
   int currentVal = 0;
   int hoveredIdx = -1;
 
 public:
   explicit SegmentGroup(QWidget *parent = nullptr);
   void setItems(std::vector<std::pair<int, QString>> list);
+  void setItemEnabled(int value, bool enabled);
+  bool isItemEnabled(int value) const;
   void setCurrentValue(int value);
   int currentValue() const { return currentVal; }
   void setPaletteColors(const Palette &p);

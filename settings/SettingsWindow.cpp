@@ -37,6 +37,7 @@
 #include <QScrollBar>
 #include <QShortcut>
 #include <QStackedWidget>
+#include <QStandardItemModel>
 #include <QStandardPaths>
 #include <QStyleOption>
 #include <QTime>
@@ -526,6 +527,48 @@ void SettingsWindow::buildInputPage() {
   QVBoxLayout *card = nullptr;
   makePanelCard(vl, card);
 
+  // InputLanguages pill row (both / zh / ja)
+  {
+    auto *row = new QHBoxLayout();
+    row->setContentsMargins(0, 8, 0, 8);
+    row->setSpacing(12);
+    auto *col = new QVBoxLayout();
+    col->setSpacing(3);
+    auto *lbl = new QLabel();
+    lbl->setObjectName("RowTitle");
+    auto *hint = new QLabel();
+    hint->setObjectName("RowHint");
+    hint->setWordWrap(true);
+    col->addWidget(lbl);
+    col->addWidget(hint);
+    inputLangPill = new ui::PillSegmentGroup();
+    inputLangPill->setOptions({
+        {"both", QStringLiteral("中·あ"), ""},
+        {"zh", QStringLiteral("中"), ""},
+        {"ja", QStringLiteral("あ"), ""},
+    });
+    pillGroups.push_back(inputLangPill);
+    connect(inputLangPill, &ui::PillSegmentGroup::activated, this,
+            [this](const QString &id) {
+              if (loading)
+                return;
+              settings.inputLanguages = id.toStdString();
+              updateLanguageAvailability();
+              saveNow();
+            });
+    retranslators.push_back([this, lbl, hint](bool ja) {
+      lbl->setText(ui::trUi("InputLanguages", ja));
+      hint->setText(ui::trUi("InputLanguagesHint", ja));
+      inputLangPill->setOptionTooltip("both", ui::trUi("InputLangBoth", ja));
+      inputLangPill->setOptionTooltip("zh", ui::trUi("InputLangZh", ja));
+      inputLangPill->setOptionTooltip("ja", ui::trUi("InputLangJa", ja));
+    });
+    row->addLayout(col, 1);
+    row->addWidget(inputLangPill, 0, Qt::AlignVCenter);
+    card->addLayout(row);
+  }
+  addDivider(card);
+
   // DefaultInputLanguage pill row
   {
     auto *row = new QHBoxLayout();
@@ -562,11 +605,12 @@ void SettingsWindow::buildInputPage() {
 
   // Switch shortcut combo (LIVE in addon.cpp!)
   {
-    auto *row = new QHBoxLayout();
+    switchRow = new QWidget();
+    auto *row = new QHBoxLayout(switchRow);
     row->setContentsMargins(0, 9, 0, 9);
-    auto *lbl = new QLabel();
+    auto *lbl = new QLabel(switchRow);
     lbl->setObjectName("RowTitle");
-    switchCombo = new QComboBox();
+    switchCombo = new QComboBox(switchRow);
     switchCombo->setMinimumWidth(140);
     switchCombo->addItem("CapsLock", "CapsLock");
     switchCombo->addItem("Ctrl+;", "Ctrl+;");
@@ -589,41 +633,7 @@ void SettingsWindow::buildInputPage() {
     });
     row->addWidget(lbl, 1);
     row->addWidget(switchCombo, 0, Qt::AlignVCenter);
-    card->addLayout(row);
-  }
-  addDivider(card);
-
-  // English shortcut combo (LIVE in addon.cpp!)
-  {
-    auto *row = new QHBoxLayout();
-    row->setContentsMargins(0, 9, 0, 9);
-    auto *lbl = new QLabel();
-    lbl->setObjectName("RowTitle");
-    englishCombo = new QComboBox();
-    englishCombo->setMinimumWidth(140);
-    englishCombo->addItem("Shift", "Shift");
-    if (!platform::supportsEnglishShortcutSelection()) {
-      englishCombo->setEnabled(false);
-    } else {
-      englishCombo->addItem("Ctrl+'", "Ctrl+'");
-      englishCombo->addItem("None", "None");
-    }
-    connect(englishCombo, &QComboBox::currentIndexChanged, this,
-            [this](int i) {
-              if (loading || i < 0)
-                return;
-              settings.englishShortcut =
-                  englishCombo->itemData(i).toString().toStdString();
-              saveNow();
-            });
-    retranslators.push_back([this, lbl](bool ja) {
-      lbl->setText(ui::trUi("EnglishShortcut", ja));
-      if (int idx = englishCombo->findData("None"); idx >= 0)
-        englishCombo->setItemText(idx, ui::trUi("NoneEffect", ja));
-    });
-    row->addWidget(lbl, 1);
-    row->addWidget(englishCombo, 0, Qt::AlignVCenter);
-    card->addLayout(row);
+    card->addWidget(switchRow);
   }
   addDivider(card);
 
@@ -724,6 +734,12 @@ void SettingsWindow::rebuildAppRulesList() {
     modeCombo->addItem(ui::trUi("AppInputChinese", japanese), "zh");
     modeCombo->addItem(ui::trUi("AppInputJapanese", japanese), "ja");
     modeCombo->addItem(ui::trUi("AppInputEnglish", japanese), "en");
+    if (auto *model = qobject_cast<QStandardItemModel *>(modeCombo->model())) {
+      if (auto *item = model->item(0))
+        item->setEnabled(settings.chineseEnabled());
+      if (auto *item = model->item(1))
+        item->setEnabled(settings.japaneseEnabled());
+    }
     int idx = modeCombo->findData(
         QString::fromStdString(settings.appInputModes[i].second));
     modeCombo->setCurrentIndex(idx >= 0 ? idx : 2);
@@ -754,6 +770,57 @@ void SettingsWindow::rebuildAppRulesList() {
     hl->addWidget(delBtn, 0);
     appRulesLayout->addWidget(rowWidget);
   }
+}
+
+void SettingsWindow::updateLanguageAvailability() {
+  const bool zh = settings.chineseEnabled();
+  const bool ja = settings.japaneseEnabled();
+  const bool both = settings.bilingualEnabled();
+
+  if (defaultLangPill) {
+    defaultLangPill->setOptionEnabled("zh", zh);
+    defaultLangPill->setOptionEnabled("ja", ja);
+    if (!zh && settings.defaultInputLanguage == "zh") {
+      settings.defaultInputLanguage = "ja";
+      defaultLangPill->setSelectedId("ja");
+    } else if (!ja && settings.defaultInputLanguage == "ja") {
+      settings.defaultInputLanguage = "zh";
+      defaultLangPill->setSelectedId("zh");
+    }
+  }
+  if (switchRow)
+    switchRow->setEnabled(both);
+
+  if (zhConversionHeading)
+    zhConversionHeading->setEnabled(zh);
+  if (zhConversionCard)
+    zhConversionCard->setEnabled(zh);
+  if (jaConversionHeading)
+    jaConversionHeading->setEnabled(ja);
+  if (jaConversionCard)
+    jaConversionCard->setEnabled(ja);
+
+  if (zhFuzzyHeading)
+    zhFuzzyHeading->setEnabled(zh);
+  if (zhFuzzyCard)
+    zhFuzzyCard->setEnabled(zh);
+  if (jaFuzzyHeading)
+    jaFuzzyHeading->setEnabled(ja);
+  if (jaFuzzyCard)
+    jaFuzzyCard->setEnabled(ja);
+
+  if (learnedFilterSeg) {
+    learnedFilterSeg->setItemEnabled(1, zh);
+    learnedFilterSeg->setItemEnabled(2, ja);
+    if ((!zh && learnedFilterLang == "zh") ||
+        (!ja && learnedFilterLang == "ja")) {
+      learnedFilterLang = "all";
+      learnedFilterSeg->setCurrentValue(0);
+      rebuildLearnedList();
+    }
+  }
+
+  rebuildAppRulesList();
 }
 
 // --- Page 1: Appearance (外观与语言) ---
@@ -2368,9 +2435,9 @@ void SettingsWindow::buildCandidatesPage() {
                &Settings::autoPairSymbols);
 
   // Chinese Conversion
-  makeGroupHeading(vl, "ChineseConversion", 18);
+  zhConversionHeading = makeGroupHeading(vl, "ChineseConversion", 18);
   QVBoxLayout *zhCard = nullptr;
-  makePanelCard(vl, zhCard);
+  zhConversionCard = makePanelCard(vl, zhCard);
   addToggleRow(zhCard, "Simplification", "SimplificationHint",
                &Settings::simplification);
   addDivider(zhCard);
@@ -2383,9 +2450,9 @@ void SettingsWindow::buildCandidatesPage() {
   addToggleRow(zhCard, "FullShape", "FullShapeHint", &Settings::fullShape);
 
   // Japanese Conversion
-  makeGroupHeading(vl, "Conversion", 18);
+  jaConversionHeading = makeGroupHeading(vl, "Conversion", 18);
   QVBoxLayout *jaCard = nullptr;
-  makePanelCard(vl, jaCard);
+  jaConversionCard = makePanelCard(vl, jaCard);
   addToggleRow(jaCard, "JapaneseDirectSelect", "JapaneseDirectSelectHint",
                &Settings::japaneseDirectSelect);
   addDivider(jaCard);
@@ -2494,9 +2561,9 @@ void SettingsWindow::buildFuzzyPage() {
     card->addWidget(row);
   };
 
-  makeGroupHeading(vl, "FuzzyChinese", 0);
+  zhFuzzyHeading = makeGroupHeading(vl, "FuzzyChinese", 0);
   QVBoxLayout *zhCard = nullptr;
-  makePanelCard(vl, zhCard);
+  zhFuzzyCard = makePanelCard(vl, zhCard);
   addFuzzyRow(zhCard, "Retroflex", "z / zh　  c / ch　  s / sh",
               &Settings::retroflex);
   addDivider(zhCard);
@@ -2504,9 +2571,9 @@ void SettingsWindow::buildFuzzyPage() {
   addDivider(zhCard);
   addFuzzyRow(zhCard, "Nasal", "en / eng　  in / ing", &Settings::nasal);
 
-  makeGroupHeading(vl, "FuzzyJapanese", 18);
+  jaFuzzyHeading = makeGroupHeading(vl, "FuzzyJapanese", 18);
   QVBoxLayout *jaCard = nullptr;
-  makePanelCard(vl, jaCard);
+  jaFuzzyCard = makePanelCard(vl, jaCard);
   addFuzzyRow(jaCard, "JapaneseFuzzyVoicing", "か／が　た／だ",
               &Settings::japaneseFuzzyVoicing);
   addDivider(jaCard);
@@ -2616,18 +2683,19 @@ void SettingsWindow::buildWordsPage() {
   {
     auto *topRow = new QHBoxLayout();
     topRow->setSpacing(6);
-    auto *filterSeg = new ui::SegmentGroup();
-    filterSeg->setItems({
+    learnedFilterSeg = new ui::SegmentGroup();
+    learnedFilterSeg->setItems({
         {0, QStringLiteral("全部")},
         {1, QStringLiteral("中文")},
         {2, QStringLiteral("日本語")},
     });
-    filterSeg->setCurrentValue(0);
-    segGroups.push_back(filterSeg);
-    connect(filterSeg, &ui::SegmentGroup::valueChanged, this, [this](int v) {
-      learnedFilterLang = v == 1 ? "zh" : (v == 2 ? "ja" : "all");
-      rebuildLearnedList();
-    });
+    learnedFilterSeg->setCurrentValue(0);
+    segGroups.push_back(learnedFilterSeg);
+    connect(learnedFilterSeg, &ui::SegmentGroup::valueChanged, this,
+            [this](int v) {
+              learnedFilterLang = v == 1 ? "zh" : (v == 2 ? "ja" : "all");
+              rebuildLearnedList();
+            });
 
     learnedSearchEdit = new QLineEdit();
     learnedSearchEdit->setClearButtonEnabled(true);
@@ -2647,7 +2715,7 @@ void SettingsWindow::buildWordsPage() {
     connect(learnedDeleteBtn, &QPushButton::clicked, this,
             &SettingsWindow::deleteSelectedLearnedWords);
 
-    topRow->addWidget(filterSeg, 0);
+    topRow->addWidget(learnedFilterSeg, 0);
     topRow->addWidget(learnedSearchEdit, 1);
     topRow->addWidget(learnedRefreshBtn, 0);
     topRow->addWidget(learnedDeleteBtn, 0);
@@ -2674,17 +2742,19 @@ void SettingsWindow::buildWordsPage() {
     learnedCard->addWidget(learnedStatusLabel);
 
     retranslators.push_back(
-        [this, learnedHeading, filterSeg](bool ja) {
+        [this, learnedHeading](bool ja) {
           learnedHeading->setText(ja ? QStringLiteral("学習済みユーザー辞書")
                                      : QStringLiteral("已学习自造词库"));
-          filterSeg->setItems({
+          learnedFilterSeg->setItems({
               {0, ja ? QStringLiteral("すべて") : QStringLiteral("全部")},
               {1, QStringLiteral("中文")},
               {2, QStringLiteral("日本語")},
           });
-          filterSeg->setCurrentValue(learnedFilterLang == "zh" ? 1
-                                     : learnedFilterLang == "ja" ? 2
-                                                                 : 0);
+          learnedFilterSeg->setItemEnabled(1, settings.chineseEnabled());
+          learnedFilterSeg->setItemEnabled(2, settings.japaneseEnabled());
+          learnedFilterSeg->setCurrentValue(learnedFilterLang == "zh" ? 1
+                                            : learnedFilterLang == "ja" ? 2
+                                                                        : 0);
           learnedSearchEdit->setPlaceholderText(
               ja ? QStringLiteral("読み・語句を検索…")
                  : QStringLiteral("搜索读音或词条…"));
@@ -2981,14 +3051,13 @@ void SettingsWindow::syncUiFromSettings() {
   for (const auto &tb : toggles)
     tb.sw->setChecked(settings.*(tb.member));
 
+  inputLangPill->setSelectedId(
+      QString::fromStdString(settings.inputLanguages));
   defaultLangPill->setSelectedId(
       QString::fromStdString(settings.defaultInputLanguage));
   int swIdx =
       switchCombo->findData(QString::fromStdString(settings.switchShortcut));
   switchCombo->setCurrentIndex(swIdx >= 0 ? swIdx : 0);
-  int enIdx =
-      englishCombo->findData(QString::fromStdString(settings.englishShortcut));
-  englishCombo->setCurrentIndex(enIdx >= 0 ? enIdx : 0);
 
   uiLangPill->setSelectedId(QString::fromStdString(settings.uiLanguage));
   themePill->setSelectedId(QString::fromStdString(settings.theme));
@@ -3045,7 +3114,7 @@ void SettingsWindow::syncUiFromSettings() {
   rebuildThemeOptionsPanel();
   rebuildThemePluginsList();
   retranslateUi();
-  rebuildAppRulesList();
+  updateLanguageAvailability();
   updatePreviews();
 }
 

@@ -94,6 +94,7 @@ namespace Finput
         // "Ctrl+Shift+J", "F8"). When valid, overrides Hotkey without altering the UI presets.
         public string CustomHotkey = "";
         public string LuaHotkeys = ""; // Explicit, space-separated shortcuts reserved for on_key.
+        public string InputLanguages = "both";
         public string DefaultInputLanguage = "system";
         public Dictionary<string, string> CustomWordVersions = new Dictionary<string, string>();
         public Dictionary<string, string> AppInputModes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
@@ -601,8 +602,14 @@ namespace Finput
 
         internal void NormalizeInputModes()
         {
+            if (InputLanguages != "both" && InputLanguages != "zh" && InputLanguages != "ja")
+                InputLanguages = "both";
             if (!IsInputLanguage(DefaultInputLanguage))
                 DefaultInputLanguage = "system";
+            if (InputLanguages == "zh" && DefaultInputLanguage == "ja")
+                DefaultInputLanguage = "zh";
+            else if (InputLanguages == "ja" && DefaultInputLanguage == "zh")
+                DefaultInputLanguage = "ja";
             var normalized = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             if (AppInputModes != null)
                 foreach (var rule in AppInputModes)
@@ -729,11 +736,12 @@ namespace Finput
                 "font=" + font,
                 "font_size=" + CandidateFontSize,
                 "japanese_ui=" + (UiLanguage == "ja" ? 1 : UiLanguage == "zh" ? 0 : 2),
+                "input_languages=" + InputLanguages,
                 "default_input_language=" + DefaultInputLanguage,
                 // The TIP captures Caps Lock only while it is the switch key.
                 // Older TIPs already loaded by applications read this flag too.
-                "caps_switch=" + Convert.ToInt32(String.IsNullOrEmpty(CustomHotkey) && Hotkey == DefaultSwitchKey),
-                "alt_shift_switch=" + Convert.ToInt32(String.IsNullOrEmpty(CustomHotkey) && Hotkey == "Alt+Shift"),
+                "caps_switch=" + Convert.ToInt32(InputLanguages == "both" && String.IsNullOrEmpty(CustomHotkey) && Hotkey == DefaultSwitchKey),
+                "alt_shift_switch=" + Convert.ToInt32(InputLanguages == "both" && String.IsNullOrEmpty(CustomHotkey) && Hotkey == "Alt+Shift"),
                 "auto_pair_symbols=" + Convert.ToInt32(AutoPairSymbols),
                 "emoji=" + Convert.ToInt32(Emoji),
             };

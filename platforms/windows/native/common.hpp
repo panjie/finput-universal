@@ -231,6 +231,8 @@ struct Appearance {
   int lines = 1, perLine = 5;
   UINT darkMode = 2;
   UINT japaneseUI = 2;
+  bool chineseEnabled = true;
+  bool japaneseEnabled = true;
   bool capsSwitch = true; // Caps Lock taps switch languages unless another key is configured.
   bool altShiftSwitch = false; // Clean Alt+Shift release switches languages when configured.
   bool autoPairSymbols = false;
@@ -410,6 +412,10 @@ inline Appearance parseAppearance(std::wstring_view text, UINT hour = appearance
       result.perLine = n >= 1 && n <= 9 ? n : 5;
     } else if (isKey(L"dark")) result.darkMode = static_cast<UINT>(parseInt(value, 2));
     else if (isKey(L"japanese_ui")) result.japaneseUI = static_cast<UINT>(parseInt(value, 2));
+    else if (isKey(L"input_languages")) {
+      result.chineseEnabled = value != L"ja";
+      result.japaneseEnabled = value != L"zh";
+    }
     else if (isKey(L"default_input_language")) result.defaultInputMode = parseInputMode(value);
     else if (isKey(L"caps_switch")) result.capsSwitch = parseInt(value, 1) != 0;
     else if (isKey(L"alt_shift_switch")) result.altShiftSwitch = parseInt(value, 0) != 0;

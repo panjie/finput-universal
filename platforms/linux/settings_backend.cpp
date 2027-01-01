@@ -17,7 +17,6 @@ bool saveSettingsFile(const std::filesystem::path &path, const Settings &setting
 }
 
 bool supportsSwitchNone() { return true; }
-bool supportsEnglishShortcutSelection() { return true; }
 void onSwitchShortcutChanged(Settings &) {}
 
 bool usesNativeUpdater() { return false; }

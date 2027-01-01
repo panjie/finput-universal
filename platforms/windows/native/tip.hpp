@@ -540,6 +540,11 @@ class Tip final : public TipV1,
     return S_OK;
   }
   bool changeInputMode(bool targetEnglish, bool targetJapanese) {
+    auto a = ui();
+    if (!a.japaneseEnabled)
+      targetJapanese = false;
+    else if (!a.chineseEnabled)
+      targetJapanese = true;
     if (english == targetEnglish && japanese == targetJapanese)
       return false;
     leave();
@@ -631,6 +636,9 @@ class Tip final : public TipV1,
     openSettingsNow();
   }
   void toggleLanguage() {
+    auto a = ui();
+    if (!a.chineseEnabled || !a.japaneseEnabled)
+      return;
     queueProfile(japanese ? chineseLanguage : japaneseLanguage);
   }
   // Only replace text still owned by this draft. The application may have

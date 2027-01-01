@@ -131,11 +131,13 @@ private:
   std::vector<std::function<void(bool)>> retranslators;
 
   // Input page controls
+  ui::PillSegmentGroup *inputLangPill = nullptr;
   ui::PillSegmentGroup *defaultLangPill = nullptr;
+  QWidget *switchRow = nullptr;
   QComboBox *switchCombo = nullptr;
-  QComboBox *englishCombo = nullptr;
   QVBoxLayout *appRulesLayout = nullptr;
   QLineEdit *appNameEdit = nullptr;
+  void updateLanguageAvailability();
 
   // Appearance page controls
   ui::PillSegmentGroup *uiLangPill = nullptr;
@@ -225,10 +227,20 @@ private:
 
   // Candidates page controls
   QWidget *numericRow = nullptr;
+  QLabel *zhConversionHeading = nullptr;
+  QFrame *zhConversionCard = nullptr;
+  QLabel *jaConversionHeading = nullptr;
+  QFrame *jaConversionCard = nullptr;
   QWidget *jaStandardKeys = nullptr;
   QWidget *jaDirectKeys = nullptr;
   QComboBox *prevPageCombo = nullptr;
   QComboBox *nextPageCombo = nullptr;
+
+  // Fuzzy page controls
+  QLabel *zhFuzzyHeading = nullptr;
+  QFrame *zhFuzzyCard = nullptr;
+  QLabel *jaFuzzyHeading = nullptr;
+  QFrame *jaFuzzyCard = nullptr;
 
   // Words page controls
   QPlainTextEdit *wordsEdit = nullptr;
@@ -241,6 +253,7 @@ private:
   };
   std::vector<LearnedEntry> learnedEntries;
   QString learnedFilterLang = "all";
+  ui::SegmentGroup *learnedFilterSeg = nullptr;
   QLineEdit *learnedSearchEdit = nullptr;
   QListWidget *learnedList = nullptr;
   QPushButton *learnedRefreshBtn = nullptr;

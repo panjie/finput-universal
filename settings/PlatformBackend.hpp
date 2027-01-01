@@ -17,7 +17,6 @@ bool saveSettingsFile(const std::filesystem::path &path, const Settings &setting
 
 /// Input shortcut capabilities for the current platform backend.
 bool supportsSwitchNone();
-bool supportsEnglishShortcutSelection();
 void onSwitchShortcutChanged(Settings &settings);
 
 /// Whether update checking/installation is delegated to a native platform UI.

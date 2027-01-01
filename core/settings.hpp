@@ -28,12 +28,17 @@ struct Settings {
   int pageSize = 7;                      // 3, 5, 7, 9
 
   // Input & Switching
+  std::string inputLanguages = "both";         // both, zh, ja
   std::string defaultInputLanguage = "system"; // system, zh, ja, en
   std::string hotkey = "CapsLock";
   std::string customHotkey = "";
   std::string switchShortcut = "CapsLock"; // CapsLock, Ctrl+;, Ctrl+J, Alt+Shift, None
   std::string englishShortcut = "Shift";   // Shift, Ctrl+', None
   std::vector<std::pair<std::string, std::string>> appInputModes;
+
+  bool chineseEnabled() const { return inputLanguages != "ja"; }
+  bool japaneseEnabled() const { return inputLanguages != "zh"; }
+  bool bilingualEnabled() const { return inputLanguages == "both"; }
 
   // Candidates & Conversion (live-applied in Engine)
   bool candidateRerank = true;

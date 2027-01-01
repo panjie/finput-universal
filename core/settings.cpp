@@ -394,6 +394,8 @@ public:
         s.candidateLines = iv;
       else if (key == "PageSize" && parseInt(iv))
         s.pageSize = iv;
+      else if (key == "InputLanguages" && parseString(str))
+        s.inputLanguages = std::move(str);
       else if (key == "DefaultInputLanguage" && parseString(str))
         s.defaultInputLanguage = std::move(str);
       else if (key == "Hotkey" && parseString(str))
@@ -598,9 +600,17 @@ void normalizeSettings(Settings &s) {
   if (s.pageSize != 3 && s.pageSize != 5 && s.pageSize != 7 && s.pageSize != 9)
     s.pageSize = 7;
 
+  if (s.inputLanguages != "both" && s.inputLanguages != "zh" &&
+      s.inputLanguages != "ja")
+    s.inputLanguages = "both";
+
   if (s.defaultInputLanguage != "system" && s.defaultInputLanguage != "zh" &&
       s.defaultInputLanguage != "ja" && s.defaultInputLanguage != "en")
     s.defaultInputLanguage = "system";
+  if (s.inputLanguages == "zh" && s.defaultInputLanguage == "ja")
+    s.defaultInputLanguage = "zh";
+  else if (s.inputLanguages == "ja" && s.defaultInputLanguage == "zh")
+    s.defaultInputLanguage = "ja";
 
   if (s.switchShortcut != "Ctrl+;" && s.switchShortcut != "Ctrl+J" &&
       s.switchShortcut != "CapsLock" && s.switchShortcut != "Alt+Shift" &&
@@ -695,6 +705,7 @@ bool saveSettings(const fs::path &path, const Settings &input,
       << "  \"Horizontal\": " << b(s.horizontal) << ",\n"
       << "  \"CandidateLines\": " << s.candidateLines << ",\n"
       << "  \"PageSize\": " << s.pageSize << ",\n"
+      << "  \"InputLanguages\": " << escapeJson(s.inputLanguages) << ",\n"
       << "  \"DefaultInputLanguage\": " << escapeJson(s.defaultInputLanguage) << ",\n"
       << "  \"Hotkey\": " << escapeJson(s.hotkey) << ",\n"
       << "  \"CustomHotkey\": " << escapeJson(s.customHotkey) << ",\n"

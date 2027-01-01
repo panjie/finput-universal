@@ -230,7 +230,28 @@ class Addon final : public InputMethodEngine {
          (custom.sym() < FcitxKey_F1 || custom.sym() > FcitxKey_F35)))
       custom = Key();
   }
+  Language clampLanguage(Language lang) const {
+    if (lang == Language::Japanese && !settings.japaneseEnabled())
+      return Language::Chinese;
+    if (lang == Language::Chinese && !settings.chineseEnabled())
+      return Language::Japanese;
+    return lang;
+  }
+  void enforceLanguage(InputContext *ic, State &s) {
+    s.previous = clampLanguage(s.previous);
+    auto clamped = clampLanguage(s.language);
+    if (clamped == s.language)
+      return;
+    s.language = clamped;
+    s.clearKeys();
+    if (s.composing)
+      dispatch(ic, s, Op::Drop);
+    if (available(clamped) && instance.inputMethod(ic) != method(clamped))
+      instance.setCurrentInputMethod(ic, method(clamped), true);
+  }
   bool isSwitchKey(const Key &key) const {
+    if (!settings.bilingualEnabled())
+      return false;
     if (custom.isValid() && key.check(custom))
       return true;
     if (settings.switchShortcut == "Ctrl+;")
@@ -526,8 +547,9 @@ class Addon final : public InputMethodEngine {
     if (!active(ic))
       return;
     refreshSettings(true);
-    ic->propertyFor(&states)->clearKeys();
-    ic->propertyFor(&states)->clearUndo();
+    auto &s = *ic->propertyFor(&states);
+    s.clearKeys();
+    s.clearUndo();
     auto name = appName(ic->program());
     auto mode = settings.defaultInputLanguage;
     for (const auto &[app, value] : settings.appInputModes)
@@ -535,22 +557,31 @@ class Addon final : public InputMethodEngine {
         mode = value;
         break;
       }
-    if (mode != "en" && mode != "ja" && mode != "zh")
+    if (mode != "en" && mode != "ja" && mode != "zh") {
+      enforceLanguage(ic, s);
       return;
-    auto lang = mode == "en"   ? Language::English
-                : mode == "ja" ? Language::Japanese
-                               : Language::Chinese;
+    }
+    auto lang = clampLanguage(mode == "en"   ? Language::English
+                              : mode == "ja" ? Language::Japanese
+                                             : Language::Chinese);
     if (available(lang) && instance.inputMethod(ic) != method(lang))
       instance.setCurrentInputMethod(ic, method(lang), true);
+    else if (s.language != lang) {
+      s.language = lang;
+      if (s.composing)
+        dispatch(ic, s, Op::Drop);
+    }
   }
   void toggle(InputContext *ic, State &s, bool en) {
     if (!s.composing) {
       if (s.language == Language::English) {
-        s.language = s.previous;
+        s.language = clampLanguage(s.previous);
       } else if (en) {
-        s.previous = s.language;
+        s.previous = clampLanguage(s.language);
         s.language = Language::English;
       } else {
+        if (!settings.bilingualEnabled())
+          return;
         s.language = s.language == Language::Chinese ? Language::Japanese
                                                      : Language::Chinese;
       }
@@ -580,19 +611,20 @@ class Addon final : public InputMethodEngine {
       event.filterAndAccept();
       return;
     }
-    if (settings.switchShortcut != "CapsLock" &&
-        settings.switchShortcut != "Alt+Shift" &&
-        settings.englishShortcut != "Shift")
+    bool switchEnabled = settings.bilingualEnabled();
+    bool capsEnabled = switchEnabled && settings.switchShortcut == "CapsLock";
+    bool chordEnabled = switchEnabled && settings.switchShortcut == "Alt+Shift";
+    bool english = settings.englishShortcut == "Shift";
+    if (!capsEnabled && !chordEnabled && !english)
       return;
     auto &s = *ic->propertyFor(&states);
     auto key = event.rawKey();
     auto sym = key.sym();
-    bool caps = settings.switchShortcut == "CapsLock" &&
+    bool caps = capsEnabled &&
                 (sym == FcitxKey_Caps_Lock || sym == FcitxKey_Multi_key);
     bool shift = sym == FcitxKey_Shift_L || sym == FcitxKey_Shift_R;
     bool alt = sym == FcitxKey_Alt_L || sym == FcitxKey_Alt_R;
-    bool chord = settings.switchShortcut == "Alt+Shift";
-    bool english = settings.englishShortcut == "Shift";
+    bool chord = chordEnabled;
     auto now = std::chrono::steady_clock::now();
     if (event.isRelease()) {
       bool pair = chord && s.alt && s.shift && (shift || alt);
@@ -734,13 +766,16 @@ public:
                 InputContextEvent &event) override {
     auto *ic = event.inputContext();
     auto &s = *ic->propertyFor(&states);
-    auto lang = entry.uniqueName() == "finput-ja"   ? Language::Japanese
-                : entry.uniqueName() == "finput-en" ? Language::English
-                                                    : Language::Chinese;
+    refreshSettings(false);
+    auto lang = clampLanguage(entry.uniqueName() == "finput-ja"
+                                  ? Language::Japanese
+                              : entry.uniqueName() == "finput-en"
+                                  ? Language::English
+                                  : Language::Chinese);
     if (lang != Language::English && !sensitive(ic))
       popup.start();
     if (lang == Language::English && s.language != Language::English)
-      s.previous = s.language;
+      s.previous = clampLanguage(s.language);
     bool changed = s.language != lang;
     s.language = lang;
     if (changed)
@@ -760,6 +795,7 @@ public:
       return;
     }
     refreshSettings(false);
+    enforceLanguage(ic, s);
     if (custom.isValid() || key.states().test(KeyState::Ctrl)) {
       bool sw = isSwitchKey(key);
       bool en = isEnglishKey(key);

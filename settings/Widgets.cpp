@@ -429,6 +429,28 @@ void PillSegmentGroup::setOptionTooltip(const QString &id, const QString &tip) {
   }
 }
 
+void PillSegmentGroup::setOptionEnabled(const QString &id, bool enabled) {
+  for (size_t i = 0; i < options.size(); ++i) {
+    if (options[i].id == id) {
+      if (options[i].enabled != enabled) {
+        options[i].enabled = enabled;
+        if (!enabled && hoveredIdx == static_cast<int>(i))
+          hoveredIdx = -1;
+        update();
+      }
+      break;
+    }
+  }
+}
+
+bool PillSegmentGroup::isOptionEnabled(const QString &id) const {
+  for (const auto &o : options) {
+    if (o.id == id)
+      return o.enabled;
+  }
+  return false;
+}
+
 void PillSegmentGroup::setSelectedId(const QString &id) {
   if (selectedId != id) {
     selectedId = id;
@@ -441,13 +463,30 @@ void PillSegmentGroup::setPaletteColors(const Palette &p) {
   update();
 }
 
+int PillSegmentGroup::itemWidth(int idx) const {
+  if (idx < 0 || idx >= static_cast<int>(options.size()))
+    return 34;
+  const auto &opt = options[idx];
+  if (opt.isSwatch || opt.icon != IconKind::None || opt.text.size() <= 1)
+    return 34;
+  QFont f = font();
+  f.setPixelSize(15);
+  f.setWeight(QFont::Medium);
+  return std::max(34, QFontMetrics(f).horizontalAdvance(opt.text) + 18);
+}
+
 QSize PillSegmentGroup::sizeHint() const {
-  int n = static_cast<int>(options.size());
-  return {std::max(1, n) * 34 + 8, 36};
+  int total = 0;
+  for (int i = 0; i < static_cast<int>(options.size()); ++i)
+    total += itemWidth(i);
+  return {std::max(34, total) + 8, 36};
 }
 
 QRect PillSegmentGroup::itemRect(int idx) const {
-  return QRect(4 + idx * 34, 4, 34, 28);
+  int x = 4;
+  for (int i = 0; i < idx && i < static_cast<int>(options.size()); ++i)
+    x += itemWidth(i);
+  return QRect(x, 4, itemWidth(idx), 28);
 }
 
 int PillSegmentGroup::hitIndex(const QPoint &pt) const {
@@ -468,9 +507,14 @@ void PillSegmentGroup::paintEvent(QPaintEvent *) {
 
   for (int i = 0; i < static_cast<int>(options.size()); ++i) {
     const auto &opt = options[i];
+    const bool optEnabled = isEnabled() && opt.enabled;
     const bool sel = (opt.id == selectedId);
-    const bool hov = (i == hoveredIdx);
+    const bool hov = optEnabled && (i == hoveredIdx);
     const QRect r = itemRect(i);
+
+    p.save();
+    if (!optEnabled)
+      p.setOpacity(0.32);
 
     if (sel) {
       p.setPen(QPen(pal.pillActiveBorder, 1.0));
@@ -514,11 +558,14 @@ void PillSegmentGroup::paintEvent(QPaintEvent *) {
       p.setPen((sel || hov) ? pal.ink : pal.soft);
       p.drawText(r, Qt::AlignCenter, opt.text);
     }
+    p.restore();
   }
 }
 
 void PillSegmentGroup::mouseMoveEvent(QMouseEvent *ev) {
   int idx = hitIndex(ev->position().toPoint());
+  if (idx >= 0 && !options[idx].enabled)
+    idx = -1;
   if (idx != hoveredIdx) {
     hoveredIdx = idx;
     update();
@@ -540,7 +587,7 @@ void PillSegmentGroup::mousePressEvent(QMouseEvent *ev) {
   if (ev->button() != Qt::LeftButton)
     return;
   int idx = hitIndex(ev->position().toPoint());
-  if (idx >= 0) {
+  if (idx >= 0 && options[idx].enabled) {
     selectedId = options[idx].id;
     update();
     emit activated(selectedId);
@@ -557,8 +604,31 @@ SegmentGroup::SegmentGroup(QWidget *parent) : QWidget(parent) {
 
 void SegmentGroup::setItems(std::vector<std::pair<int, QString>> list) {
   items = std::move(list);
+  itemEnabled.assign(items.size(), true);
   updateGeometry();
   update();
+}
+
+void SegmentGroup::setItemEnabled(int value, bool enabled) {
+  for (size_t i = 0; i < items.size(); ++i) {
+    if (items[i].first == value) {
+      if (i < itemEnabled.size() && itemEnabled[i] != enabled) {
+        itemEnabled[i] = enabled;
+        if (!enabled && hoveredIdx == static_cast<int>(i))
+          hoveredIdx = -1;
+        update();
+      }
+      break;
+    }
+  }
+}
+
+bool SegmentGroup::isItemEnabled(int value) const {
+  for (size_t i = 0; i < items.size(); ++i) {
+    if (items[i].first == value)
+      return i < itemEnabled.size() ? itemEnabled[i] : true;
+  }
+  return false;
 }
 
 void SegmentGroup::setCurrentValue(int value) {
@@ -604,9 +674,16 @@ void SegmentGroup::paintEvent(QPaintEvent *) {
   p.setFont(f);
 
   for (int i = 0; i < static_cast<int>(items.size()); ++i) {
+    const bool enabled =
+        isEnabled() && (static_cast<size_t>(i) >= itemEnabled.size() ||
+                        itemEnabled[i]);
     const bool sel = (items[i].first == currentVal);
-    const bool hov = (i == hoveredIdx);
+    const bool hov = enabled && (i == hoveredIdx);
     const QRect r = itemRect(i);
+
+    p.save();
+    if (!enabled)
+      p.setOpacity(0.35);
 
     if (sel) {
       p.setBrush(pal.accent);
@@ -620,12 +697,16 @@ void SegmentGroup::paintEvent(QPaintEvent *) {
       p.setPen(pal.soft);
     }
     p.drawText(r, Qt::AlignCenter, items[i].second);
+    p.restore();
     p.setPen(Qt::NoPen);
   }
 }
 
 void SegmentGroup::mouseMoveEvent(QMouseEvent *ev) {
   int idx = hitIndex(ev->position().toPoint());
+  if (idx >= 0 && static_cast<size_t>(idx) < itemEnabled.size() &&
+      !itemEnabled[idx])
+    idx = -1;
   if (idx != hoveredIdx) {
     hoveredIdx = idx;
     update();
@@ -643,7 +724,8 @@ void SegmentGroup::mousePressEvent(QMouseEvent *ev) {
   if (ev->button() != Qt::LeftButton)
     return;
   int idx = hitIndex(ev->position().toPoint());
-  if (idx >= 0) {
+  if (idx >= 0 &&
+      (static_cast<size_t>(idx) >= itemEnabled.size() || itemEnabled[idx])) {
     currentVal = items[idx].first;
     update();
     emit valueChanged(currentVal);

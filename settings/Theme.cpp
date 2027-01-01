@@ -197,6 +197,10 @@ Palette buildPalette(const QString &scheme, bool dark) {
 QString buildWindowStyleSheet(const Palette &p) {
   QColor softGrip = p.soft;
   softGrip.setAlpha(122);
+  QColor disabledInk = p.soft;
+  disabledInk.setAlphaF(0.45);
+  QColor disabledSoft = p.soft;
+  disabledSoft.setAlphaF(0.32);
 
   return QString(R"(
     QMainWindow, QWidget#ContentSurface {
@@ -244,16 +248,25 @@ QString buildWindowStyleSheet(const Palette &p) {
       font-weight: 600;
       background: transparent;
     }
+    QLabel#GroupHeading:disabled {
+      color: %17;
+    }
     QLabel#RowTitle {
       color: %2;
       font-size: 14px;
       font-weight: 500;
       background: transparent;
     }
+    QLabel#RowTitle:disabled {
+      color: %17;
+    }
     QLabel#RowHint {
       color: %7;
       font-size: 12px;
       background: transparent;
+    }
+    QLabel#RowHint:disabled {
+      color: %18;
     }
     QLabel#AccentHint {
       color: %8;
@@ -269,6 +282,9 @@ QString buildWindowStyleSheet(const Palette &p) {
       background-color: %9;
       border: 1px solid %10;
       border-radius: 12px;
+    }
+    QFrame#PanelCard:disabled {
+      background-color: %1;
     }
     QFrame#RowDivider {
       background-color: %10;
@@ -289,6 +305,10 @@ QString buildWindowStyleSheet(const Palette &p) {
       padding: 3px 9px;
       font-size: 13px;
       font-weight: 500;
+    }
+    QLabel#KeycapBadge:disabled {
+      background-color: %1;
+      color: %18;
     }
     QLabel#SpecTag {
       background-color: %11;
@@ -384,6 +404,10 @@ QString buildWindowStyleSheet(const Palette &p) {
     }
     QComboBox:hover {
       border-color: %7;
+    }
+    QComboBox:disabled {
+      color: %17;
+      border-color: %10;
     }
     QComboBox::drop-down {
       subcontrol-origin: padding;
@@ -617,7 +641,9 @@ QString buildWindowStyleSheet(const Palette &p) {
            rgba(softGrip),        // %13
            p.danger.name(),       // %14
            p.dangerTint.name(),   // %15
-           p.railMark.name());    // %16
+           p.railMark.name(),     // %16
+           rgba(disabledInk),     // %17
+           rgba(disabledSoft));   // %18
 }
 
 QString trUi(std::string_view key, bool ja) {
@@ -630,13 +656,19 @@ QString trUi(std::string_view key, bool ja) {
            {"设置默认输入语言、切换快捷键和各应用的默认输入模式。",
             "既定の入力言語、入力の切り替えキー、アプリごとの既定入力モードを設定します。"}},
           {"InputMode", {"输入模式", "入力モード"}},
+          {"InputLanguages", {"启用输入语言", "有効な入力言語"}},
+          {"InputLanguagesHint",
+           {"仅启用一种语言时，切换键与另一语言的相关设置将停用。",
+            "片方のみ有効にした場合、切り替えキーともう一方の言語設定は無効になります。"}},
+          {"InputLangBoth", {"中日双语", "中国語・日本語"}},
+          {"InputLangZh", {"仅中文", "中国語のみ"}},
+          {"InputLangJa", {"仅日文", "日本語のみ"}},
           {"DefaultInputLanguage", {"默认输入语言", "既定の入力言語"}},
           {"Switch", {"中日切换键", "中日切り替えキー"}},
-          {"EnglishShortcut", {"英文透传键", "英数切り替えキー"}},
           {"English", {"临时英文", "一時的な英数入力"}},
           {"EnglishHint",
-           {"默认轻按 Shift 切换英文。候选窗打开时，Ctrl+D 删除当前选中的学习记录。",
-            "既定では Shift 単押しで英数切替を行います。候補表示中は Ctrl+D で選択中の学習記録を削除します。"}},
+           {"轻按 Shift 进入英文，再轻按 Shift 或切换键返回。",
+            "Shift を押すと英数入力になり、Shift または切り替えキーで元に戻ります。"}},
           {"AppInputModes", {"应用默认输入模式", "アプリ別の既定入力モード"}},
           {"AppInputHint",
            {"应用获得焦点时优先采用此处的语言，之后仍可手动切换。",
