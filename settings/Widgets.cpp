@@ -1,9 +1,11 @@
 #include "CandidateCard.hpp"
 #include "Widgets.hpp"
 #include <QFontMetrics>
+#include <QIcon>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
+#include <QPixmap>
 #include <QPolygonF>
 #include <QToolTip>
 #include <QVariantAnimation>
@@ -176,10 +178,107 @@ void drawVectorIcon(QPainter &p, IconKind kind, const QRectF &box,
     line(7.4, 14.2, 9, 12.6);
     line(10.6, 14.2, 9, 12.6);
     break;
+  case IconKind::Folder: {
+    QPainterPath folder;
+    folder.moveTo(pt(2.0, 4.5));
+    folder.quadTo(pt(2.0, 3.2), pt(3.3, 3.2));
+    folder.lineTo(pt(7.3, 3.2));
+    folder.lineTo(pt(9.0, 5.1));
+    folder.lineTo(pt(14.7, 5.1));
+    folder.quadTo(pt(16.0, 5.1), pt(16.0, 6.4));
+    folder.lineTo(pt(16.0, 13.5));
+    folder.quadTo(pt(16.0, 14.8), pt(14.7, 14.8));
+    folder.lineTo(pt(3.3, 14.8));
+    folder.quadTo(pt(2.0, 14.8), pt(2.0, 13.5));
+    folder.closeSubpath();
+    p.drawPath(folder);
+    break;
+  }
+  case IconKind::Download:
+    line(9.0, 2.5, 9.0, 11.8);
+    line(5.4, 8.5, 9.0, 12.2);
+    line(9.0, 12.2, 12.6, 8.5);
+    line(3.2, 15.4, 14.8, 15.4);
+    break;
+  case IconKind::Refresh: {
+    QPainterPath arc;
+    QRectF r(pt(3.1, 3.1), pt(14.9, 14.9));
+    arc.arcMoveTo(r, -5);
+    arc.arcTo(r, -5, -310);
+    p.drawPath(arc);
+    line(13.5, 2.3, 13.5, 5.4);
+    line(13.5, 5.4, 10.4, 5.4);
+    break;
+  }
+  case IconKind::Trash: {
+    line(3.2, 5.1, 14.8, 5.1);
+    QPainterPath cap;
+    cap.moveTo(pt(6.7, 5.1));
+    cap.lineTo(pt(6.7, 3.5));
+    cap.quadTo(pt(6.7, 2.7), pt(7.6, 2.7));
+    cap.lineTo(pt(10.4, 2.7));
+    cap.quadTo(pt(11.3, 2.7), pt(11.3, 3.5));
+    cap.lineTo(pt(11.3, 5.1));
+    p.drawPath(cap);
+    QPainterPath body;
+    body.moveTo(pt(4.9, 5.1));
+    body.lineTo(pt(5.7, 14.8));
+    body.quadTo(pt(5.8, 15.9), pt(6.8, 15.9));
+    body.lineTo(pt(11.2, 15.9));
+    body.quadTo(pt(12.2, 15.9), pt(12.3, 14.8));
+    body.lineTo(pt(13.1, 5.1));
+    p.drawPath(body);
+    line(7.5, 8.2, 7.5, 12.8);
+    line(10.5, 8.2, 10.5, 12.8);
+    break;
+  }
   case IconKind::None:
     break;
   }
   p.restore();
+}
+
+QIcon makeVectorIcon(IconKind kind, const QColor &color, int size,
+                     qreal strokeWidth) {
+  const qreal dpr = 2.0;
+  QPixmap pm(int(size * dpr), int(size * dpr));
+  pm.setDevicePixelRatio(dpr);
+  pm.fill(Qt::transparent);
+  QPainter p(&pm);
+  drawVectorIcon(p, kind, QRectF(0.5, 0.5, size - 1.0, size - 1.0), color,
+                 strokeWidth);
+  return QIcon(pm);
+}
+
+VoiceRadioButton::VoiceRadioButton(QWidget *parent) : QPushButton(parent) {
+  setFixedSize(18, 18);
+  setFlat(true);
+  setStyleSheet("background: transparent; border: none; padding: 0;");
+}
+
+void VoiceRadioButton::setModelState(bool isInstalled, bool isActive) {
+  installed = isInstalled;
+  active = isActive;
+  update();
+}
+
+void VoiceRadioButton::setPaletteColors(const Palette &p) {
+  pal = p;
+  update();
+}
+
+void VoiceRadioButton::paintEvent(QPaintEvent *) {
+  QPainter p(this);
+  p.setRenderHint(QPainter::Antialiasing, true);
+  QColor ring = active ? pal.accent : (installed ? pal.soft : pal.line);
+  p.setPen(QPen(ring, 1.5));
+  p.setBrush(Qt::NoBrush);
+  p.drawEllipse(QRectF(1.0, 1.0, 16.0, 16.0));
+  if (active) {
+    p.setPen(Qt::NoPen);
+    p.setBrush(pal.accent);
+    p.drawEllipse(QRectF(5.0, 5.0, 8.0, 8.0));
+  }
 }
 
 // --- BrandLogoWidget ---

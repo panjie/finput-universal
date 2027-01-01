@@ -1,4 +1,5 @@
 #include "CandidateWindow.hpp"
+#include "VoiceOverlayWindow.hpp"
 #include <algorithm>
 #include <iostream>
 #include <stdexcept>
@@ -397,6 +398,43 @@ int main(int argc, char **argv) try {
       fxCard.paint(painter, ui::buildPalette(c.scheme, c.dark), -1, c.fx, 2.5);
       check(img.save(c.file), c.file);
     }
+  }
+
+  // VoiceOverlayWindow rendering check across all Windows-parity states
+  {
+    VoiceOverlayWindow vo(-1);
+    std::array<float, 16> bands{};
+    for (size_t i = 0; i < bands.size(); ++i)
+      bands[i] = 0.25f + 0.55f * float((i * 5) % 11) / 10.0f;
+    vo.setLevels(bands, 0.65f);
+
+    auto nonEmpty = [](const QImage &img) {
+      if (img.width() < 200 || img.height() < 60)
+        return false;
+      int nonTransparent = 0;
+      for (int y = 0; y < img.height(); y += 2)
+        for (int x = 0; x < img.width(); x += 2)
+          if (qAlpha(img.pixel(x, y)) > 20)
+            ++nonTransparent;
+      return nonTransparent > 500;
+    };
+
+    vo.setState(VoiceOverlayState::Loading);
+    check(nonEmpty(vo.renderSnapshot(200)), "voice overlay loading");
+    vo.setState(VoiceOverlayState::RecordingHold);
+    check(nonEmpty(vo.renderSnapshot(250)), "voice overlay recording hold");
+    vo.setState(VoiceOverlayState::RecordingToggle);
+    check(nonEmpty(vo.renderSnapshot(300)), "voice overlay recording toggle");
+    vo.setState(VoiceOverlayState::RecordingHold, QStringLiteral("实时识别草稿"));
+    check(nonEmpty(vo.renderSnapshot(350)), "voice overlay draft");
+    vo.setState(VoiceOverlayState::Transcribing);
+    check(nonEmpty(vo.renderSnapshot(200)), "voice overlay transcribing");
+    vo.showPreview(QStringLiteral("语音识别结果预览"));
+    check(nonEmpty(vo.renderSnapshot(200)), "voice overlay preview");
+    vo.showNotice(QStringLiteral("请先下载离线语音模型"));
+    check(nonEmpty(vo.renderSnapshot(200)), "voice overlay notice");
+    vo.hideImmediate();
+    check(vo.currentRenderState() == VoiceOverlayState::Hidden, "voice overlay hidden");
   }
 
   close(pair[0]);

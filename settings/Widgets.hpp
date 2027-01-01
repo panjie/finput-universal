@@ -33,10 +33,34 @@ enum class IconKind {
   Firefly,
   Ginkgo,
   Snowflake,
+  Folder,
+  Download,
+  Refresh,
+  Trash,
 };
 
 void drawVectorIcon(QPainter &p, IconKind kind, const QRectF &box,
                     const QColor &color, qreal strokeWidth = 1.45);
+QIcon makeVectorIcon(IconKind kind, const QColor &color, int size = 14,
+                     qreal strokeWidth = 1.45);
+
+// 18x18 radio ring matching Windows Settings.xaml VoiceRadioButton.
+class VoiceRadioButton final : public QPushButton {
+  Q_OBJECT
+  Palette pal;
+  bool installed = false;
+  bool active = false;
+
+public:
+  explicit VoiceRadioButton(QWidget *parent = nullptr);
+  void setModelState(bool isInstalled, bool isActive);
+  void setPaletteColors(const Palette &p);
+  QSize sizeHint() const override { return {18, 18}; }
+  QSize minimumSizeHint() const override { return {18, 18}; }
+
+protected:
+  void paintEvent(QPaintEvent *) override;
+};
 
 class BrandLogoWidget final : public QWidget {
   Q_OBJECT

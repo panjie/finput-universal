@@ -1230,7 +1230,7 @@ void ThemeRuntime::renderOverlay(QPainter &p, const QRectF &layerRect,
                                  const QRectF &cardRectInLayer,
                                  qreal cornerRadius, const std::string &layer,
                                  bool dark, bool japaneseUi, double timeSec,
-                                 bool clipToCard) {
+                                 bool clipToCard, float voiceRms) {
   auto runLua = [&](finputTheme::LuaOverlayScript *script,
                     const std::string &targetLayer) -> bool {
     if (!script || !script->isActiveForLayer(targetLayer))
@@ -1247,6 +1247,7 @@ void ThemeRuntime::renderOverlay(QPainter &p, const QRectF &layerRect,
     ctx.dark = dark;
     ctx.layer = targetLayer;
     ctx.lang = japaneseUi ? "ja" : "zh";
+    ctx.voiceRms = voiceRms;
     p.save();
     if (clipToCard) {
       const qreal b = std::max<qreal>(1.0, chrome().borderThickness);

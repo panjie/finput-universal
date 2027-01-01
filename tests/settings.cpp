@@ -283,6 +283,38 @@ collectgarbage("collect")
   check(finput::loadSettings(cfg).switchShortcut == "Ctrl+J",
         "combo saved SwitchShortcut=Ctrl+J");
 
+  // Voice page Windows-parity controls (models, trigger, overlay, mutual exclusion)
+  win.selectPage(3);
+  auto radios = win.findChildren<finput::ui::VoiceRadioButton *>();
+  check(radios.size() == 2, "two offline voice model rows with radio rings");
+  QComboBox *voiceHold = nullptr;
+  QComboBox *voiceToggle = nullptr;
+  QComboBox *voiceOutput = nullptr;
+  QComboBox *voicePos = nullptr;
+  QComboBox *voiceIdle = nullptr;
+  for (auto *cb : win.findChildren<QComboBox *>()) {
+    if (cb->findData("Right Alt") >= 0) voiceHold = cb;
+    if (cb->findData("Ctrl+Alt+Space") >= 0) voiceToggle = cb;
+    if (cb->findData("segment") >= 0 && cb->findData("live") >= 0) voiceOutput = cb;
+    if (cb->findData("bottom") >= 0 && cb->findData("top") >= 0) voicePos = cb;
+    if (cb->findData("30") >= 0 && cb->findData("0") >= 0) voiceIdle = cb;
+  }
+  check(voiceHold && voiceToggle && voiceOutput && voicePos && voiceIdle,
+        "all Windows-parity voice combos present on Linux");
+  voiceOutput->setCurrentIndex(voiceOutput->findData("live"));
+  voicePos->setCurrentIndex(voicePos->findData("top"));
+  voiceIdle->setCurrentIndex(voiceIdle->findData("30"));
+  voiceHold->setCurrentIndex(voiceHold->findData("F9"));
+  voiceToggle->setCurrentIndex(voiceToggle->findData("F9"));
+  {
+    auto saved = finput::loadSettings(cfg);
+    check(saved.voiceOutputMode == "live", "saved VoiceOutputMode=live");
+    check(saved.voiceOverlayPosition == "top", "saved VoiceOverlayPosition=top");
+    check(saved.voiceIdleUnloadMinutes == 30, "saved VoiceIdleUnloadMinutes=30");
+    check(saved.voiceHoldKey == "None" && saved.voiceToggleKey == "F9",
+          "voice hold/toggle mutual exclusion");
+  }
+
   win.resetToDefaults();
   check(finput::loadSettings(cfg) == finput::Settings{},
         "resetToDefaults restored all settings");

@@ -1,4 +1,6 @@
 #include "CandidateWindow.hpp"
+#include "VoiceOverlayWindow.hpp"
+#include <string_view>
 int main(int argc, char **argv) {
   // The panel never accepts text input and must not create its own Fcitx
   // session.
@@ -12,6 +14,10 @@ int main(int argc, char **argv) {
 #endif
   )
     return 1;
+  if (argc > 1 && std::string_view(argv[1]) == "--voice-overlay") {
+    finput::VoiceOverlayWindow overlay(0);
+    return app.exec();
+  }
   finput::Popup popup(0);
   return app.exec();
 }

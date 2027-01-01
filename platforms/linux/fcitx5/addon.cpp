@@ -218,6 +218,7 @@ class Addon final : public InputMethodEngine {
       return;
     settingsStamp = stamp;
     settings = stamp ? loadSettings(settingsPath) : Settings{};
+    voice.syncConfig(settings);
     auto shortcut = settings.customHotkey;
     if (auto pos = shortcut.find("Ctrl+"); pos != std::string::npos)
       shortcut.replace(pos, 5, "Control+");

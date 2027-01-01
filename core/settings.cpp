@@ -616,6 +616,8 @@ void normalizeSettings(Settings &s) {
   if (s.nextPage.empty())
     s.nextPage = "]";
 
+  if (s.voiceHoldKey != "None" && s.voiceHoldKey == s.voiceToggleKey)
+    s.voiceToggleKey = "None";
   if (s.voiceLanguage != "auto" && s.voiceLanguage != "follow" &&
       s.voiceLanguage != "zh" && s.voiceLanguage != "ja" &&
       s.voiceLanguage != "en")

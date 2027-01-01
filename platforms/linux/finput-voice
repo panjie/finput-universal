@@ -1,30 +1,44 @@
 #!/usr/bin/env python3
-"""Manage Finput's private voice assets and handle the Fcitx control socket."""
+"""Manage Finput's private offline voice assets (models, runtime, VAD)."""
 import argparse
 import fcntl
 import hashlib
+import json
 import os
 from pathlib import Path
 import platform
-import select
 import shutil
-import socket
-import subprocess
+import signal
 import sys
 import tarfile
 import tempfile
-import time
 import urllib.request
 
-RATE = 16000
-LIMIT = RATE * 2 * 120
 ROOT = Path(os.getenv('XDG_DATA_HOME') or Path.home() / '.local/share') / 'finput/voice'
 WORKER = Path(__file__).resolve().with_name('finput-asr')
 BASE = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/'
 RUNTIME = 'runtime-2.0.4'
 VAD = 'silero_vad.onnx'
 MODELS = ('sense-voice-small-int8', 'qwen3-asr-0.6b-int8')
+
 # Same int8 model revisions and Silero weights as Windows VoiceAssets.cs.
+MODEL_META = {
+    MODELS[0]: {
+        'name': 'SenseVoice-Small',
+        'spec_tag': 'int8',
+        'download_mb': 164,
+        'subdir_hints': ('sense-voice', 'sense-voice-small-int8'),
+        'probe_files': ('model.int8.onnx',),
+    },
+    MODELS[1]: {
+        'name': 'Qwen3-ASR-0.6B',
+        'spec_tag': 'int8',
+        'download_mb': 847,
+        'subdir_hints': ('qwen3-asr', 'qwen3-asr-0.6b-int8', 'tokenizer'),
+        'probe_files': ('decoder.int8.onnx', 'conv_frontend.onnx', 'tokenizer_config.json'),
+    },
+}
+
 PACKAGES = {
     RUNTIME: ('v2.0.4/sherpa-onnx-v2.0.4-linux-x64-shared-no-tts-lib.tar.bz2',
               'dcf27991f0c4becbc631087df6bb7459ebd9a87cbf7d92d5fbd4c77a7ba61293'),
@@ -34,6 +48,7 @@ PACKAGES = {
     MODELS[1]: ('asr-models/sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25.tar.bz2',
                 '393f8a14e2f5fb96746aaab342997a40641001fbd5bf9592a080a8329178ee96'),
 }
+
 FILES = {
     RUNTIME: {
         'libonnxruntime.so': (27026609, '4b3607aebd1784b26b6f9b20e4bd974c7ab8287043e4d095cb7d2cb40b5e566e'),
@@ -55,6 +70,22 @@ FILES = {
 }
 
 
+class CancelledError(RuntimeError):
+    pass
+
+
+def _handle_term(_signum, _frame):
+    raise CancelledError('cancelled')
+
+
+def installed_size_mb(model_id):
+    total = 0
+    for key in (RUNTIME, VAD, model_id):
+        for size, _ in FILES[key].values():
+            total += size
+    return round(total / (1024.0 * 1024.0), 1)
+
+
 def digest(path):
     h = hashlib.sha256()
     with path.open('rb') as src:
@@ -65,28 +96,202 @@ def digest(path):
 
 def ready(key, verify=False):
     for name, (size, sha) in FILES[key].items():
-        path = ROOT / key / name
-        if not path.is_file() or path.stat().st_size != size or (verify and digest(path) != sha):
+        path = ROOT / key / name if name else ROOT / key
+        if not path.is_file() or path.is_symlink() or path.stat().st_size != size:
+            return False
+        if verify and digest(path) != sha:
             return False
     return True
 
 
-def install(key, source, tmp):
-    if ready(key, True):
+def emit_progress(enabled, stage, pct):
+    if enabled:
+        print(f'PROGRESS {stage} {int(pct)}', flush=True)
+
+
+def download_file(url, dest, stage, scale_start, scale_span, progress_enabled):
+    req = urllib.request.Request(url, headers={'User-Agent': 'Finput-Settings/1.0'})
+    with urllib.request.urlopen(req, timeout=30) as response, dest.open('wb') as out:
+        total = int(response.headers.get('Content-Length') or 0)
+        received = 0
+        last_pct = -1
+        emit_progress(progress_enabled, stage, scale_start)
+        while True:
+            chunk = response.read(65536)
+            if not chunk:
+                break
+            out.write(chunk)
+            received += len(chunk)
+            if total > 0:
+                raw_pct = min(100, int(received * 100 / total))
+                overall = scale_start + int(raw_pct * scale_span / 100)
+                if overall != last_pct:
+                    last_pct = overall
+                    emit_progress(progress_enabled, stage, overall)
+
+
+def enumerate_import_files(root_dir):
+    max_depth = 6
+    results = []
+    queue = [(Path(root_dir).resolve(), 0)]
+    while queue:
+        current, depth = queue.pop(0)
+        try:
+            entries = list(current.iterdir())
+        except OSError:
+            continue
+        for entry in entries:
+            if entry.is_symlink():
+                continue
+            if entry.is_file():
+                results.append(entry)
+            elif entry.is_dir() and depth < max_depth:
+                if entry.name.startswith('.stage-'):
+                    continue
+                queue.append((entry, depth + 1))
+    return results
+
+
+def find_files_by_name(files, name):
+    target = name.lower()
+    return [f for f in files if f.name.lower() == target]
+
+
+def detect_import_models(files):
+    matches = []
+    for model_id in MODELS:
+        archive_name = Path(PACKAGES[model_id][0]).name
+        probes = MODEL_META[model_id]['probe_files']
+        if find_files_by_name(files, archive_name) or any(find_files_by_name(files, p) for p in probes):
+            matches.append(model_id)
+    return matches or [MODELS[0]]
+
+
+def collect_import_files(source_dir):
+    source = Path(source_dir).resolve()
+    if not source.is_dir():
+        raise RuntimeError('未找到导入目录')
+    files = enumerate_import_files(source)
+    rt_archive = Path(PACKAGES[RUNTIME][0]).name
+    if not find_files_by_name(files, rt_archive) and not find_files_by_name(files, 'libsherpa-onnx-c-api.so'):
+        folder_name = source.name.lower()
+        looks_like_subdir = any(
+            folder_name in m['subdir_hints'] or any(find_files_by_name(files, p) for p in m['probe_files'])
+            for m in MODEL_META.values()
+        )
+        if looks_like_subdir:
+            ancestor = source.parent
+            if ancestor and folder_name == 'tokenizer':
+                files.extend(p for p in ancestor.iterdir() if p.is_file() and not p.is_symlink())
+            for _ in range(2):
+                if not ancestor or ancestor == ancestor.parent:
+                    break
+                if (ancestor / 'libsherpa-onnx-c-api.so').is_file() or (ancestor / rt_archive).is_file():
+                    files.extend(p for p in ancestor.iterdir() if p.is_file() and not p.is_symlink())
+                    break
+                ancestor = ancestor.parent
+    # Deduplicate preserving order
+    seen = set()
+    unique = []
+    for f in files:
+        if f not in seen:
+            seen.add(f)
+            unique.append(f)
+    return unique
+
+
+def install_from_loose_or_archive(key, loose_files, tmp):
+    url, archive_sha = PACKAGES[key]
+    archive_name = Path(url).name
+    archives = find_files_by_name(loose_files, archive_name)
+    if key == VAD:
+        for candidate in archives:
+            staged = tmp / 'vad'
+            shutil.copyfile(candidate, staged)
+            if digest(staged) == archive_sha:
+                staged.replace(ROOT / VAD)
+                return
+        if ready(VAD, True):
+            return
+        raise RuntimeError('缺少或校验失败: ' + VAD)
+
+    extracted = None
+    for candidate in archives:
+        staged_arc = tmp / ('arc-' + archive_name)
+        shutil.copyfile(candidate, staged_arc)
+        if digest(staged_arc) == archive_sha:
+            extracted = tmp / ('ext-' + key)
+            extracted.mkdir(parents=True, exist_ok=True)
+            with tarfile.open(staged_arc, 'r|bz2', bufsize=1024 * 1024) as package:
+                for member in package:
+                    rel = '/'.join(Path(member.name).parts[2 if key == RUNTIME else 1:])
+                    if rel not in FILES[key] or not member.isfile():
+                        continue
+                    out = extracted / rel
+                    out.parent.mkdir(parents=True, exist_ok=True)
+                    with package.extractfile(member) as src, out.open('wb') as dst:
+                        shutil.copyfileobj(src, dst, 1024 * 1024)
+            break
+
+    folder = tmp / ('pkg-' + key)
+    folder.mkdir(parents=True, exist_ok=True)
+    for rel, (size, expected_sha) in FILES[key].items():
+        placed = False
+        if extracted is not None:
+            src = extracted / rel
+            if src.is_file() and src.stat().st_size == size and digest(src) == expected_sha:
+                dst = folder / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                src.replace(dst)
+                placed = True
+        if not placed:
+            base_name = Path(rel).name
+            candidates = find_files_by_name(loose_files, base_name)
+            # Reuse already installed runtime files when importing model-only folder
+            if key == RUNTIME and not candidates:
+                existing = ROOT / RUNTIME / rel
+                if existing.is_file() and not existing.is_symlink():
+                    candidates = [existing]
+            for cand in candidates:
+                try:
+                    if cand.stat().st_size != size:
+                        continue
+                except OSError:
+                    continue
+                dst = folder / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(cand, dst)
+                if digest(dst) == expected_sha:
+                    placed = True
+                    break
+                dst.unlink(missing_ok=True)
+        if not placed:
+            raise RuntimeError('缺少或校验失败: ' + rel)
+
+    for rel in FILES[key]:
+        target = ROOT / key / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        (folder / rel).replace(target)
+
+
+def install_download(key, tmp, stage, scale_start, scale_span, progress_enabled, force=False):
+    if not force and ready(key, True):
         return
     url, sha = PACKAGES[key]
-    archive = (source or tmp) / Path(url).name
-    if not source:
+    archive = tmp / Path(url).name
+    if not progress_enabled:
         print('下载 ' + archive.name, flush=True)
-        with urllib.request.urlopen(BASE + url, timeout=90) as response, archive.open('wb') as dest:
-            shutil.copyfileobj(response, dest, 1024 * 1024)
+    download_file(BASE + url, archive, stage, scale_start, scale_span, progress_enabled)
     if digest(archive) != sha:
         raise RuntimeError('SHA-256 校验失败 ' + archive.name)
     if key == VAD:
         shutil.copyfile(archive, tmp / 'vad')
         (tmp / 'vad').replace(ROOT / VAD)
         return
-    print('校验并解压 ' + key, flush=True)
+    if not progress_enabled:
+        print('校验并解压 ' + key, flush=True)
+    else:
+        emit_progress(True, 'extract', 92)
     folder = tmp / key
     with tarfile.open(archive, 'r|bz2', bufsize=1024 * 1024) as package:
         for member in package:
@@ -99,7 +304,7 @@ def install(key, source, tmp):
                 shutil.copyfileobj(src, dest, 1024 * 1024)
     for name, (size, expected) in FILES[key].items():
         path = folder / name
-        if path.stat().st_size != size or digest(path) != expected:
+        if not path.is_file() or path.stat().st_size != size or digest(path) != expected:
             raise RuntimeError('模型文件校验失败 ' + name)
     for name in FILES[key]:
         target = ROOT / key / name
@@ -112,6 +317,12 @@ def active():
     return marker.read_text().strip() if marker.is_file() else ''
 
 
+def write_active(tmp, model_id):
+    marker = tmp / 'active'
+    marker.write_text(model_id + '\n')
+    marker.replace(ROOT / 'active')
+
+
 def check():
     name = active()
     if name not in MODELS or not all(ready(k) for k in (RUNTIME, VAD, name)):
@@ -121,119 +332,142 @@ def check():
     return name
 
 
+def delete_model(model_id):
+    ROOT.mkdir(parents=True, exist_ok=True)
+    with (ROOT / '.lock').open('a') as lock, tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        target = ROOT / model_id
+        if target.exists():
+            shutil.rmtree(target)
+        remaining = [m for m in MODELS if m != model_id and all(ready(k) for k in (RUNTIME, VAD, m))]
+        if active() == model_id or active() not in remaining:
+            if remaining:
+                write_active(Path(tmp), remaining[0])
+            else:
+                (ROOT / 'active').unlink(missing_ok=True)
+                shutil.rmtree(ROOT / RUNTIME, ignore_errors=True)
+                (ROOT / VAD).unlink(missing_ok=True)
+
+
 def manage():
     parser = argparse.ArgumentParser()
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument('--check', action='store_true')
     group.add_argument('--status', action='store_true')
+    group.add_argument('--status-json', action='store_true')
     group.add_argument('--install', choices=MODELS)
     group.add_argument('--select', choices=MODELS)
+    group.add_argument('--delete', choices=MODELS)
+    group.add_argument('--inspect-import', type=Path)
+    group.add_argument('--import-dir', type=Path)
+    parser.add_argument('--model', choices=MODELS)
     parser.add_argument('--from-dir', type=Path)
+    parser.add_argument('--force', action='store_true')
+    parser.add_argument('--progress', action='store_true')
     args = parser.parse_args()
+
     if args.check:
         print(check())
         return
     if args.status:
+        act = active()
         for name in MODELS:
             installed = all(ready(k) for k in (RUNTIME, VAD, name))
-            print(name, 'missing' if not installed else 'active' if active() == name else 'installed')
+            print(name, 'missing' if not installed else 'active' if act == name else 'installed')
         return
+    if args.status_json:
+        act = active()
+        items = []
+        for name in MODELS:
+            installed = all(ready(k) for k in (RUNTIME, VAD, name))
+            meta = MODEL_META[name]
+            items.append({
+                'id': name,
+                'name': meta['name'],
+                'spec_tag': meta['spec_tag'],
+                'installed': installed,
+                'active': installed and act == name,
+                'download_mb': meta['download_mb'],
+                'installed_mb': installed_size_mb(name),
+            })
+        print(json.dumps({
+            'models': items,
+            'has_pw_record': bool(shutil.which('pw-record')),
+            'has_worker': os.access(WORKER, os.X_OK),
+        }))
+        return
+    if args.inspect_import:
+        files = collect_import_files(args.inspect_import)
+        for mid in detect_import_models(files):
+            print(mid)
+        return
+    if args.delete:
+        delete_model(args.delete)
+        print(args.delete)
+        return
+
     if platform.machine() != 'x86_64':
         raise RuntimeError('当前语音运行库仅支持 Linux x86_64')
     ROOT.mkdir(parents=True, exist_ok=True)
+
+    if args.import_dir:
+        files = collect_import_files(args.import_dir)
+        candidates = detect_import_models(files)
+        if not args.model and len(candidates) > 1:
+            raise RuntimeError('目录中包含多个模型，请选择要导入的模型')
+        model_id = args.model or candidates[0]
+        emit_progress(args.progress, 'extract', 0)
+        with (ROOT / '.lock').open('a') as lock, tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            for key in (RUNTIME, VAD, model_id):
+                install_from_loose_or_archive(key, files, Path(tmp))
+            write_active(Path(tmp), model_id)
+        print(model_id)
+        return
+
     name = args.install or args.select
     with (ROOT / '.lock').open('a') as lock, tempfile.TemporaryDirectory(dir=ROOT) as tmp:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        for key in (RUNTIME, VAD, name):
-            if args.install:
-                install(key, args.from_dir, Path(tmp))
-            elif not ready(key, True):
-                raise RuntimeError('请重新安装 ' + key)
-        marker = Path(tmp) / 'active'
-        marker.write_text(name + '\n')
-        marker.replace(ROOT / 'active')
+        if args.select:
+            for key in (RUNTIME, VAD, name):
+                if not ready(key, True):
+                    raise RuntimeError('请重新安装 ' + key)
+            write_active(Path(tmp), name)
+            print(name)
+            return
+
+        if args.from_dir:
+            files = collect_import_files(args.from_dir)
+            emit_progress(args.progress, 'extract', 0)
+            for key in (RUNTIME, VAD, name):
+                install_from_loose_or_archive(key, files, Path(tmp))
+            write_active(Path(tmp), name)
+            print(name)
+            return
+
+        need_rt = args.force or not ready(RUNTIME, True)
+        need_vad = args.force or not ready(VAD, True)
+        if need_rt:
+            install_download(RUNTIME, Path(tmp), 'runtime', 0, 14, args.progress, force=True)
+        model_start = 14 if need_rt else 0
+        model_span = 74 if need_rt else 90
+        install_download(name, Path(tmp), 'model', model_start, model_span, args.progress, force=args.force)
+        if need_vad:
+            install_download(VAD, Path(tmp), 'vad', 88, 2, args.progress, force=True)
+        emit_progress(args.progress, 'extract', 92)
+        write_active(Path(tmp), name)
     print(name)
 
 
-def capture(control):
-    with subprocess.Popen(['pw-record', '--raw', '--rate', str(RATE), '--channels', '1',
-                           '--format', 's16', '-'], stdout=subprocess.PIPE) as recorder:
-        audio = bytearray()
-        deadline = time.monotonic() + 120
-        try:
-            while len(audio) < LIMIT and time.monotonic() < deadline:
-                ready, _, _ = select.select([control, recorder.stdout], [], [], 1)
-                if control in ready:
-                    if control.recv(1) != b'S':
-                        return None
-                    break
-                if recorder.stdout in ready:
-                    chunk = os.read(recorder.stdout.fileno(), 8192)
-                    if not chunk:
-                        raise RuntimeError('无法录音，请检查 PipeWire 和麦克风')
-                    audio.extend(chunk)
-        finally:
-            recorder.terminate()
-            try:
-                recorder.wait(timeout=1)
-            except subprocess.TimeoutExpired:
-                recorder.kill()
-        if len(audio) < RATE // 2:
-            raise RuntimeError('录音过短或没有音频输入')
-        # Avoid transcribing silence as a spurious phrase.
-        if not any(abs(sample) >= 96 for sample in memoryview(audio)[:len(audio) & ~1].cast('h')):
-            raise RuntimeError('未检测到声音')
-        return audio[:LIMIT]
-
-
-def recognize(control, audio, language, name):
-    # No network or model discovery in the recognition path.
-    with subprocess.Popen([WORKER, ROOT, name, language], stdin=subprocess.PIPE,
-                          stdout=subprocess.PIPE) as process:
-        deadline = time.monotonic() + 120
-        try:
-            while True:
-                try:
-                    out, _ = process.communicate(input=audio, timeout=.15)
-                    break
-                except subprocess.TimeoutExpired:
-                    audio = None
-                    if select.select([control], [], [], 0)[0] and not control.recv(1):
-                        return None
-                    if time.monotonic() > deadline:
-                        raise RuntimeError('离线识别超时')
-        finally:
-            if process.poll() is None:
-                process.kill()
-        if process.returncode:
-            raise RuntimeError('离线识别失败，请检查 Finput 语音模型')
-        text = out.decode().strip()
-        if not text:
-            raise RuntimeError('未检测到语音')
-        return text
-
-
 def main():
-    if sys.argv[1:] and sys.argv[1].startswith('--'):
-        try:
-            manage()
-        except (OSError, RuntimeError, tarfile.TarError) as error:
-            sys.exit(str(error))
-        return
-    with socket.socket(fileno=0) as control:
-        try:
-            name = check()
-            audio = capture(control)
-            if audio is None:
-                return
-            text = recognize(control, audio, sys.argv[1], name)
-            if text:
-                control.sendall(b'T' + text.encode())
-        except (OSError, ValueError, RuntimeError) as error:
-            try:
-                control.sendall(b'E' + str(error).encode()[:512])
-            except OSError:
-                pass
+    signal.signal(signal.SIGTERM, _handle_term)
+    signal.signal(signal.SIGINT, _handle_term)
+    try:
+        manage()
+    except CancelledError:
+        sys.exit(130)
+    except (OSError, RuntimeError, tarfile.TarError, urllib.error.URLError) as error:
+        sys.exit(str(error))
 
 
 if __name__ == '__main__':

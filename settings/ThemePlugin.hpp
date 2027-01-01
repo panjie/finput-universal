@@ -221,7 +221,8 @@ public:
   void renderOverlay(QPainter &p, const QRectF &layerRect,
                      const QRectF &cardRectInLayer, qreal cornerRadius,
                      const std::string &layer, bool dark, bool japaneseUi,
-                     double timeSec, bool clipToCard = true);
+                     double timeSec, bool clipToCard = true,
+                     float voiceRms = 0.0f);
 };
 
 QString pickLocalized(const std::map<std::string, std::string> &m, bool ja,

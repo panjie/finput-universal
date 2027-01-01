@@ -13,7 +13,11 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFontDatabase>
+#include <QGraphicsOpacityEffect>
 #include <QHBoxLayout>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QKeySequence>
 #include <QLabel>
 #include <QLineEdit>
@@ -21,10 +25,10 @@
 #include <QMessageBox>
 #include <QSlider>
 #include <QPainter>
-#include <QLineEdit>
 #include <QListWidget>
 #include <QPlainTextEdit>
 #include <QProcess>
+#include <QProgressBar>
 #include <QProxyStyle>
 #include <QPushButton>
 #include <QRandomGenerator>
@@ -396,7 +400,14 @@ SettingsWindow::SettingsWindow(std::filesystem::path configPath,
   watch->start(1000);
 }
 
-SettingsWindow::~SettingsWindow() { stopLearnedProc(); }
+SettingsWindow::~SettingsWindow() {
+  stopLearnedProc();
+  if (voiceJob && voiceJob->state() != QProcess::NotRunning) {
+    voiceJob->terminate();
+    if (!voiceJob->waitForFinished(500))
+      voiceJob->kill();
+  }
+}
 
 void SettingsWindow::stopLearnedProc() {
   if (!learnedProc)
@@ -1557,15 +1568,347 @@ void SettingsWindow::buildCandidateWindowPage() {
 }
 
 // --- Page 3: Voice (语音输入) ---
+QString SettingsWindow::voiceHelperPath() const {
+  if (const auto env = qEnvironmentVariable("FINPUT_VOICE"); !env.isEmpty())
+    return env;
+  return QCoreApplication::applicationDirPath() + "/finput-voice";
+}
+
+void SettingsWindow::showVoiceFeedback(const QString &msg) {
+  if (!voiceFeedbackBar || !voiceFeedbackLabel)
+    return;
+  voiceFeedbackLabel->setText(msg);
+  voiceFeedbackBar->setVisible(!msg.isEmpty());
+}
+
+void SettingsWindow::refreshVoiceIcons() {
+  if (voiceImportBtn) {
+    voiceImportBtn->setIcon(ui::makeVectorIcon(ui::IconKind::Folder, pal.accent, 14, 1.35));
+    voiceImportBtn->setIconSize(QSize(14, 14));
+  }
+  for (auto &row : voiceModels) {
+    if (row.radio)
+      row.radio->setPaletteColors(pal);
+    if (row.badgeDot)
+      row.badgeDot->setStyleSheet(
+          QString("background-color: %1; border-radius: 3px;").arg(pal.accent.name()));
+    if (row.downloadBtn) {
+      row.downloadBtn->setIcon(ui::makeVectorIcon(ui::IconKind::Download, pal.onAccent, 14, 1.45));
+      row.downloadBtn->setIconSize(QSize(14, 14));
+    }
+    if (row.redownloadBtn) {
+      row.redownloadBtn->setIcon(ui::makeVectorIcon(ui::IconKind::Refresh, pal.soft, 14, 1.4));
+      row.redownloadBtn->setIconSize(QSize(14, 14));
+    }
+    if (row.deleteBtn) {
+      row.deleteBtn->setIcon(ui::makeVectorIcon(ui::IconKind::Trash, pal.soft, 14, 1.35));
+      row.deleteBtn->setIconSize(QSize(14, 14));
+    }
+  }
+}
+
+void SettingsWindow::refreshVoiceStatus() {
+#ifdef _WIN32
+  return;
+#else
+  if (voiceModels.empty())
+    return;
+  const bool anyBusy = voiceDownloading || voiceImporting;
+  bool probeOk = false;
+  bool hasPwRecord = !QStandardPaths::findExecutable("pw-record").isEmpty();
+  QMap<QString, QJsonObject> statusMap;
+  if (!anyBusy) {
+    QProcess probe;
+    probe.start(voiceHelperPath(), {"--status-json"});
+    probeOk = probe.waitForFinished(1500) && probe.exitStatus() == QProcess::NormalExit &&
+              probe.exitCode() == 0;
+    if (probeOk) {
+      auto doc = QJsonDocument::fromJson(probe.readAllStandardOutput());
+      auto root = doc.object();
+      hasPwRecord = root.value("has_pw_record").toBool(hasPwRecord);
+      for (const auto &v : root.value("models").toArray()) {
+        auto obj = v.toObject();
+        statusMap.insert(obj.value("id").toString(), obj);
+      }
+    }
+  }
+
+  int installedCount = 0;
+  for (auto &row : voiceModels) {
+    if (probeOk && statusMap.contains(row.id)) {
+      const auto obj = statusMap.value(row.id);
+      row.installed = obj.value("installed").toBool();
+      row.active = obj.value("active").toBool();
+      row.downloadMb = obj.value("download_mb").toInt(row.downloadMb);
+      row.installedMb = obj.value("installed_mb").toDouble(row.installedMb);
+    }
+    if (row.installed)
+      ++installedCount;
+  }
+
+  const bool anyInstalled = installedCount > 0;
+  auto setPanelEnabled = [](QFrame *panel, bool enabled) {
+    if (!panel)
+      return;
+    panel->setEnabled(enabled);
+    if (enabled) {
+      panel->setGraphicsEffect(nullptr);
+    } else {
+      auto *eff = qobject_cast<QGraphicsOpacityEffect *>(panel->graphicsEffect());
+      if (!eff) {
+        eff = new QGraphicsOpacityEffect(panel);
+        panel->setGraphicsEffect(eff);
+      }
+      eff->setOpacity(0.55);
+    }
+  };
+  setPanelEnabled(voiceTriggerCard, anyInstalled);
+  setPanelEnabled(voiceOverlayCard, anyInstalled);
+  if (voiceImportBtn)
+    voiceImportBtn->setEnabled(!anyBusy);
+
+  for (auto &row : voiceModels) {
+    const bool isDownloadingThis = voiceDownloading && voiceBusyModelId == row.id;
+    const bool isImportingThis = voiceImporting && voiceBusyModelId == row.id;
+    const bool isBusyThis = isDownloadingThis || isImportingThis;
+
+    if (row.radio) {
+      row.radio->setModelState(row.installed, row.active);
+      row.radio->setEnabled(row.installed && !row.active && !anyBusy);
+      row.radio->setCursor(row.radio->isEnabled() ? Qt::PointingHandCursor : Qt::ArrowCursor);
+      row.radio->setToolTip(ui::trUi("VoiceSelectModel", japanese));
+    }
+
+    QString summary;
+    QString badgeText;
+    if (row.installed) {
+      summary = ui::trUi("VoiceModelSummaryInstalled", japanese)
+                    .arg(ui::trUi(row.langsKey, japanese),
+                         ui::trUi(row.tierKey, japanese),
+                         QString::number(row.installedMb, 'f', 1));
+      badgeText = row.active
+                      ? ui::trUi(installedCount > 1 ? "VoiceBadgeActive" : "VoiceBadgeReady",
+                                 japanese)
+                      : ui::trUi("VoiceBadgeInstalled", japanese);
+    } else {
+      summary = ui::trUi("VoiceModelSummaryMissing", japanese)
+                    .arg(ui::trUi(row.langsKey, japanese),
+                         ui::trUi(row.tierKey, japanese),
+                         QString::number(row.downloadMb));
+    }
+    if (row.summaryLabel)
+      row.summaryLabel->setText(summary);
+    if (row.badgeFrame && row.badgeLabel && row.badgeDot) {
+      row.badgeLabel->setText(badgeText);
+      row.badgeFrame->setVisible(!badgeText.isEmpty());
+      row.badgeDot->setVisible(row.active);
+    }
+
+    if (row.selectBtn) {
+      row.selectBtn->setText(ui::trUi("VoiceSelectShort", japanese));
+      row.selectBtn->setVisible(row.installed && !row.active && !isBusyThis);
+      row.selectBtn->setEnabled(!anyBusy);
+    }
+    if (row.downloadBtn) {
+      row.downloadBtn->setText(ui::trUi("VoiceDownloadShort", japanese));
+      row.downloadBtn->setVisible(!row.installed && !isBusyThis);
+      row.downloadBtn->setEnabled(!anyBusy);
+    }
+    if (row.cancelBtn) {
+      row.cancelBtn->setText(ui::trUi("VoiceCancelShort", japanese));
+      row.cancelBtn->setVisible(isDownloadingThis);
+      row.cancelBtn->setEnabled(isDownloadingThis);
+    }
+    if (row.redownloadBtn) {
+      row.redownloadBtn->setToolTip(ui::trUi("VoiceRedownload", japanese));
+      row.redownloadBtn->setVisible(row.installed && !isBusyThis);
+      row.redownloadBtn->setEnabled(!anyBusy);
+    }
+    if (row.deleteBtn) {
+      row.deleteBtn->setText(ui::trUi("VoiceDeleteShort", japanese));
+      row.deleteBtn->setToolTip(ui::trUi("VoiceDelete", japanese));
+      row.deleteBtn->setVisible(row.installed && !isBusyThis);
+      row.deleteBtn->setEnabled(!anyBusy);
+    }
+    if (row.progressWrap) {
+      row.progressWrap->setVisible(isBusyThis);
+      if (!isBusyThis && row.progressBar && row.progressLabel) {
+        row.progressBar->setRange(0, 100);
+        row.progressBar->setValue(0);
+        row.progressLabel->clear();
+      }
+    }
+  }
+  if (!anyBusy && !hasPwRecord && voiceFeedbackLabel && voiceFeedbackLabel->text().isEmpty()) {
+    showVoiceFeedback(ui::trUi("VoiceMissingPwRecord", japanese));
+  }
+#endif
+}
+
+void SettingsWindow::startVoiceDownload(const QString &modelId, bool force) {
+#ifndef _WIN32
+  if (voiceDownloading || voiceImporting || !voiceJob)
+    return;
+  voiceDownloading = true;
+  voiceCancelRequested = false;
+  voiceBusyModelId = modelId;
+  showVoiceFeedback({});
+  refreshVoiceStatus();
+  for (auto &row : voiceModels) {
+    if (row.id == modelId && row.progressBar && row.progressLabel) {
+      row.progressBar->setRange(0, 100);
+      row.progressBar->setValue(0);
+      row.progressLabel->setText(ui::trUi("VoiceDownloadingRuntime", japanese).arg(0));
+    }
+  }
+  QStringList args = {"--install", modelId, "--progress"};
+  if (force)
+    args.append("--force");
+  voiceJob->start(voiceHelperPath(), args);
+#else
+  (void)modelId;
+  (void)force;
+#endif
+}
+
+void SettingsWindow::startVoiceImport() {
+#ifndef _WIN32
+  if (voiceDownloading || voiceImporting || !voiceJob)
+    return;
+  const QString folder =
+      QFileDialog::getExistingDirectory(this, ui::trUi("VoiceImport", japanese));
+  if (folder.isEmpty())
+    return;
+
+  QProcess inspect;
+  inspect.start(voiceHelperPath(), {"--inspect-import", folder});
+  if (!inspect.waitForFinished(5000) || inspect.exitStatus() != QProcess::NormalExit ||
+      inspect.exitCode() != 0) {
+    showVoiceFeedback(
+        ui::trUi("VoiceImportFailed", japanese)
+            .arg(QString::fromUtf8(inspect.readAllStandardError()).trimmed()));
+    return;
+  }
+  const auto lines = QString::fromUtf8(inspect.readAllStandardOutput())
+                         .split('\n', Qt::SkipEmptyParts);
+  QString selected = lines.isEmpty() ? QStringLiteral("sense-voice-small-int8") : lines.first().trimmed();
+  if (lines.size() > 1) {
+    QDialog picker(this);
+    picker.setWindowTitle(ui::trUi("VoiceChooseImport", japanese));
+    picker.setStyleSheet(styleSheet());
+    picker.setMinimumWidth(300);
+    auto *pl = new QVBoxLayout(&picker);
+    pl->setContentsMargins(16, 16, 16, 16);
+    pl->setSpacing(8);
+    QString picked;
+    for (const auto &row : voiceModels) {
+      if (!lines.contains(row.id))
+        continue;
+      auto *btn = new QPushButton(row.name, &picker);
+      btn->setObjectName("VoiceRowSecondaryButton");
+      connect(btn, &QPushButton::clicked, &picker, [&] {
+        picked = row.id;
+        picker.accept();
+      });
+      pl->addWidget(btn);
+    }
+    if (picker.exec() != QDialog::Accepted || picked.isEmpty())
+      return;
+    selected = picked;
+  }
+
+  voiceImporting = true;
+  voiceCancelRequested = false;
+  voiceBusyModelId = selected;
+  showVoiceFeedback({});
+  refreshVoiceStatus();
+  for (auto &row : voiceModels) {
+    if (row.id == selected && row.progressBar && row.progressLabel) {
+      row.progressBar->setRange(0, 0);
+      row.progressLabel->setText(ui::trUi("VoiceExtracting", japanese));
+    }
+  }
+  voiceJob->start(voiceHelperPath(), {"--import-dir", folder, "--model", selected, "--progress"});
+#endif
+}
+
+void SettingsWindow::selectVoiceModel(const QString &modelId) {
+#ifndef _WIN32
+  if (voiceDownloading || voiceImporting)
+    return;
+  QProcess proc;
+  proc.start(voiceHelperPath(), {"--select", modelId});
+  const bool ok = proc.waitForFinished(5000) && proc.exitStatus() == QProcess::NormalExit &&
+                  proc.exitCode() == 0;
+  showVoiceFeedback(ok ? QString() : ui::trUi("VoiceSwitchFailed", japanese));
+  refreshVoiceStatus();
+#else
+  (void)modelId;
+#endif
+}
+
+void SettingsWindow::deleteVoiceModel(const QString &modelId) {
+#ifndef _WIN32
+  if (voiceDownloading || voiceImporting)
+    return;
+  QProcess proc;
+  proc.start(voiceHelperPath(), {"--delete", modelId});
+  const bool ok = proc.waitForFinished(5000) && proc.exitStatus() == QProcess::NormalExit &&
+                  proc.exitCode() == 0;
+  if (!ok) {
+    showVoiceFeedback(ui::trUi("VoiceDeleteFailed", japanese));
+    refreshVoiceStatus();
+    return;
+  }
+  refreshVoiceStatus();
+  const bool anyLeft = std::any_of(voiceModels.begin(), voiceModels.end(),
+                                   [](const VoiceModelRow &r) { return r.installed; });
+  if (!anyLeft && settings.voiceEnabled) {
+    settings.voiceEnabled = false;
+    if (voiceEnabledSwitch) {
+      loading = true;
+      voiceEnabledSwitch->setChecked(false);
+      loading = false;
+    }
+    saveNow();
+  }
+  showVoiceFeedback(ui::trUi("VoiceDeleteDone", japanese));
+#else
+  (void)modelId;
+#endif
+}
+
 void SettingsWindow::buildVoicePage() {
   auto *page = new QWidget();
   auto *vl = new QVBoxLayout(page);
   vl->setContentsMargins(0, 0, 6, 12);
   vl->setSpacing(0);
 
-  makeGroupHeading(vl, "VoiceModel", 0);
+  auto *modelHeader = new QHBoxLayout();
+  modelHeader->setContentsMargins(1, 0, 0, 8);
+  auto *modelHeading = new QLabel();
+  modelHeading->setObjectName("GroupHeading");
+  retranslators.push_back([modelHeading](bool ja) {
+    modelHeading->setText(ui::trUi("VoiceModel", ja));
+  });
+  modelHeader->addWidget(modelHeading, 1, Qt::AlignVCenter);
+#ifndef _WIN32
+  voiceImportBtn = new QPushButton();
+  voiceImportBtn->setObjectName("HeaderActionButton");
+  voiceImportBtn->setFixedHeight(28);
+  voiceImportBtn->setCursor(Qt::PointingHandCursor);
+  retranslators.push_back([this](bool ja) {
+    voiceImportBtn->setText(ui::trUi("VoiceImport", ja));
+    voiceImportBtn->setToolTip(ui::trUi("VoiceImportHint", ja));
+  });
+  connect(voiceImportBtn, &QPushButton::clicked, this,
+          [this] { startVoiceImport(); });
+  modelHeader->addWidget(voiceImportBtn, 0, Qt::AlignVCenter);
+#endif
+  vl->addLayout(modelHeader);
+
   QVBoxLayout *modelCard = nullptr;
-  makePanelCard(vl, modelCard, 8, 17);
+  makePanelCard(vl, modelCard, 2, 17);
 
 #ifdef _WIN32
   auto *models = new QPushButton();
@@ -1578,84 +1921,255 @@ void SettingsWindow::buildVoicePage() {
   });
   modelCard->addWidget(models);
 #else
-  const auto helper = QCoreApplication::applicationDirPath() + "/finput-voice";
-  auto *info = new QLabel();
-  info->setObjectName("RowHint");
-  info->setWordWrap(true);
-  auto *job = new QProcess(modelCard);
-  QList<QPushButton *> actions;
-  for (auto id : {"sense-voice-small-int8", "qwen3-asr-0.6b-int8"}) {
-    auto *row = new QHBoxLayout();
-    const bool light = actions.empty();
-    auto *label = new QLabel(light ? "SenseVoice-Small · int8" : "Qwen3-ASR-0.6B · int8");
-    auto *button = new QPushButton();
-    button->setObjectName("HeaderActionButton");
-    button->setProperty("modelId", QString::fromLatin1(id));
-    row->addWidget(label, 1);
-    row->addWidget(button);
-    modelCard->addLayout(row);
-    actions.append(button);
-  }
-  modelCard->addWidget(info);
-  auto scan = [helper, actions, info, job](bool ja) {
-    if (job->state() != QProcess::NotRunning)
-      return;
-    QProcess probe;
-    probe.start(helper, {"--status"});
-    bool ok = probe.waitForFinished(1500) && probe.exitStatus() == QProcess::NormalExit &&
-              probe.exitCode() == 0;
-    const auto status = QString::fromUtf8(probe.readAllStandardOutput()).split('\n');
-    for (auto *button : actions) {
-      auto id = button->property("modelId").toString();
-      bool active = status.contains(id + " active");
-      bool installed = status.contains(id + " installed");
-      button->setProperty("installed", installed);
-      button->setEnabled(ok && !active);
-      auto size = id.startsWith("sense") ? "156 MiB" : "838 MiB";
-      button->setText(active ? "使用中"
-                      : installed ? (ja ? "切り替え" : "切换使用")
-                      : (ja ? QStringLiteral("インストール · ") : QStringLiteral("下载安装 · ")) + size);
-    }
-    if (!ok)
-      info->setText(ja ? "finput-voice と Python 3 を確認してください。" : "请检查 finput-voice 和 Python 3。");
-    else if (QStandardPaths::findExecutable("pw-record").isEmpty())
-      info->setText(ja ? "録音には pw-record が必要です。" : "录音需要安装 pw-record。");
-    else
-      info->setText(ja ? "初回は専用ランタイムも取得します。録音終了後にオフラインで認識します。"
-                       : "首次安装会同时下载专用运行库。录音结束后离线识别，最长 120 秒。");
+  voiceJob = new QProcess(this);
+  voiceModels.clear();
+  struct CatalogSeed {
+    const char *id;
+    const char *name;
+    const char *spec;
+    const char *tierKey;
+    const char *langsKey;
+    int downloadMb;
+    double installedMb;
   };
-  retranslators.push_back(scan);
-  for (auto *button : actions) {
-    connect(button, &QPushButton::clicked, this, [this, actions, helper, button, job, info] {
-      for (auto *other : actions)
-        other->setEnabled(false);
-      info->setText(japanese ? "モデルを準備しています…" : "正在准备模型，请保持窗口打开…");
-      job->start(helper, {button->property("installed").toBool() ? "--select" : "--install",
-                          button->property("modelId").toString()});
+  static constexpr CatalogSeed kCatalog[] = {
+      {"sense-voice-small-int8", "SenseVoice-Small", "int8", "VoiceTierLight",
+       "VoiceLangsSenseVoice", 164, 261.8},
+      {"qwen3-asr-0.6b-int8", "Qwen3-ASR-0.6B", "int8", "VoiceTierAccurate",
+       "VoiceLangsQwen3Asr", 847, 974.6},
+  };
+  for (size_t idx = 0; idx < std::size(kCatalog); ++idx) {
+    if (idx > 0)
+      addDivider(modelCard);
+    const auto &seed = kCatalog[idx];
+    VoiceModelRow row;
+    row.id = QString::fromLatin1(seed.id);
+    row.name = QString::fromLatin1(seed.name);
+    row.specTag = QString::fromLatin1(seed.spec);
+    row.tierKey = seed.tierKey;
+    row.langsKey = seed.langsKey;
+    row.downloadMb = seed.downloadMb;
+    row.installedMb = seed.installedMb;
+
+    auto *mainRow = new QHBoxLayout();
+    mainRow->setContentsMargins(0, 12, 0, 12);
+    mainRow->setSpacing(0);
+
+    row.radio = new ui::VoiceRadioButton();
+    connect(row.radio, &QPushButton::clicked, this,
+            [this, id = row.id] { selectVoiceModel(id); });
+    mainRow->addWidget(row.radio, 0, Qt::AlignVCenter);
+    mainRow->addSpacing(12);
+
+    auto *infoCol = new QVBoxLayout();
+    infoCol->setContentsMargins(0, 0, 14, 0);
+    infoCol->setSpacing(4);
+
+    auto *titleRow = new QHBoxLayout();
+    titleRow->setContentsMargins(0, 0, 0, 0);
+    titleRow->setSpacing(0);
+    row.nameLabel = new QLabel(row.name);
+    row.nameLabel->setObjectName("RowTitle");
+    QFont nameFont = row.nameLabel->font();
+    nameFont.setWeight(QFont::DemiBold);
+    row.nameLabel->setFont(nameFont);
+    titleRow->addWidget(row.nameLabel, 0, Qt::AlignVCenter);
+
+    row.specLabel = new QLabel(row.specTag);
+    row.specLabel->setObjectName("SpecTag");
+    titleRow->addSpacing(8);
+    titleRow->addWidget(row.specLabel, 0, Qt::AlignVCenter);
+
+    row.badgeFrame = new QFrame();
+    row.badgeFrame->setObjectName("VoiceStatusBadge");
+    auto *badgeLay = new QHBoxLayout(row.badgeFrame);
+    badgeLay->setContentsMargins(7, 1, 7, 1);
+    badgeLay->setSpacing(5);
+    row.badgeDot = new QWidget(row.badgeFrame);
+    row.badgeDot->setFixedSize(6, 6);
+    row.badgeLabel = new QLabel(row.badgeFrame);
+    row.badgeLabel->setObjectName("VoiceStatusBadgeText");
+    badgeLay->addWidget(row.badgeDot, 0, Qt::AlignVCenter);
+    badgeLay->addWidget(row.badgeLabel, 0, Qt::AlignVCenter);
+    row.badgeFrame->hide();
+    titleRow->addSpacing(6);
+    titleRow->addWidget(row.badgeFrame, 0, Qt::AlignVCenter);
+    titleRow->addStretch(1);
+    infoCol->addLayout(titleRow);
+
+    row.summaryLabel = new QLabel();
+    row.summaryLabel->setObjectName("RowHint");
+    row.summaryLabel->setWordWrap(true);
+    infoCol->addWidget(row.summaryLabel);
+    mainRow->addLayout(infoCol, 1);
+
+    auto *btnRow = new QHBoxLayout();
+    btnRow->setContentsMargins(0, 0, 0, 0);
+    btnRow->setSpacing(6);
+
+    row.selectBtn = new QPushButton();
+    row.selectBtn->setObjectName("VoiceRowSecondaryButton");
+    row.selectBtn->setCursor(Qt::PointingHandCursor);
+    connect(row.selectBtn, &QPushButton::clicked, this,
+            [this, id = row.id] { selectVoiceModel(id); });
+    btnRow->addWidget(row.selectBtn);
+
+    row.downloadBtn = new QPushButton();
+    row.downloadBtn->setObjectName("VoiceRowPrimaryButton");
+    row.downloadBtn->setCursor(Qt::PointingHandCursor);
+    connect(row.downloadBtn, &QPushButton::clicked, this,
+            [this, id = row.id] { startVoiceDownload(id, false); });
+    btnRow->addWidget(row.downloadBtn);
+
+    row.cancelBtn = new QPushButton();
+    row.cancelBtn->setObjectName("VoiceRowSecondaryButton");
+    row.cancelBtn->setCursor(Qt::PointingHandCursor);
+    row.cancelBtn->hide();
+    connect(row.cancelBtn, &QPushButton::clicked, this, [this] {
+      if (voiceDownloading && voiceJob && voiceJob->state() != QProcess::NotRunning) {
+        voiceCancelRequested = true;
+        voiceJob->terminate();
+      }
     });
+    btnRow->addWidget(row.cancelBtn);
+
+    row.redownloadBtn = new QPushButton();
+    row.redownloadBtn->setObjectName("VoiceRowIconButton");
+    row.redownloadBtn->setCursor(Qt::PointingHandCursor);
+    row.redownloadBtn->hide();
+    connect(row.redownloadBtn, &QPushButton::clicked, this,
+            [this, id = row.id] { startVoiceDownload(id, true); });
+    btnRow->addWidget(row.redownloadBtn);
+
+    row.deleteBtn = new QPushButton();
+    row.deleteBtn->setObjectName("VoiceRowDangerButton");
+    row.deleteBtn->setCursor(Qt::PointingHandCursor);
+    row.deleteBtn->hide();
+    connect(row.deleteBtn, &QPushButton::clicked, this,
+            [this, id = row.id] { deleteVoiceModel(id); });
+    btnRow->addWidget(row.deleteBtn);
+
+    mainRow->addLayout(btnRow, 0);
+    modelCard->addLayout(mainRow);
+
+    row.progressWrap = new QWidget();
+    auto *progLay = new QVBoxLayout(row.progressWrap);
+    progLay->setContentsMargins(30, 0, 0, 12);
+    progLay->setSpacing(5);
+    row.progressBar = new QProgressBar(row.progressWrap);
+    row.progressBar->setObjectName("VoiceProgressBar");
+    row.progressBar->setTextVisible(false);
+    row.progressBar->setRange(0, 100);
+    row.progressLabel = new QLabel(row.progressWrap);
+    row.progressLabel->setObjectName("RowHint");
+    row.progressLabel->setWordWrap(true);
+    progLay->addWidget(row.progressBar);
+    progLay->addWidget(row.progressLabel);
+    row.progressWrap->hide();
+    modelCard->addWidget(row.progressWrap);
+
+    voiceModels.push_back(row);
   }
-  connect(job, &QProcess::readyReadStandardOutput, this, [job, info, this] {
-    const auto message = QString::fromUtf8(job->readAllStandardOutput()).trimmed();
-    if (!japanese)
-      info->setText(message);
-  });
-  connect(job, &QProcess::finished, this, [this, scan, job](int code, QProcess::ExitStatus state) {
-    scan(japanese);
-    if (code || state != QProcess::NormalExit)
-      QMessageBox::warning(this, "Finput", QString::fromUtf8(job->readAllStandardError()).trimmed());
-  });
-  connect(job, &QProcess::errorOccurred, this, [this, scan, job](QProcess::ProcessError error) {
-    if (error == QProcess::FailedToStart) {
-      scan(japanese);
-      QMessageBox::warning(this, "Finput", job->errorString());
+
+  voiceFeedbackBar = new QWidget();
+  auto *fbLay = new QVBoxLayout(voiceFeedbackBar);
+  fbLay->setContentsMargins(0, 0, 0, 0);
+  fbLay->setSpacing(0);
+  addDivider(fbLay);
+  voiceFeedbackLabel = new QLabel(voiceFeedbackBar);
+  voiceFeedbackLabel->setObjectName("RowHint");
+  voiceFeedbackLabel->setWordWrap(true);
+  voiceFeedbackLabel->setContentsMargins(0, 9, 0, 11);
+  fbLay->addWidget(voiceFeedbackLabel);
+  voiceFeedbackBar->hide();
+  modelCard->addWidget(voiceFeedbackBar);
+
+  connect(voiceJob, &QProcess::readyReadStandardOutput, this, [this] {
+    const auto lines = QString::fromUtf8(voiceJob->readAllStandardOutput())
+                           .split('\n', Qt::SkipEmptyParts);
+    for (const auto &raw : lines) {
+      const auto parts = raw.trimmed().split(' ', Qt::SkipEmptyParts);
+      if (parts.size() < 3 || parts[0] != "PROGRESS")
+        continue;
+      const QString stage = parts[1];
+      const int pct = parts[2].toInt();
+      for (auto &row : voiceModels) {
+        if (row.id != voiceBusyModelId || !row.progressBar || !row.progressLabel)
+          continue;
+        if (stage == "extract") {
+          row.progressBar->setRange(0, 0);
+          row.progressLabel->setText(ui::trUi("VoiceExtracting", japanese));
+        } else {
+          row.progressBar->setRange(0, 100);
+          row.progressBar->setValue(std::clamp(pct, 0, 100));
+          QString text;
+          if (stage == "runtime")
+            text = ui::trUi("VoiceDownloadingRuntime", japanese).arg(pct);
+          else if (stage == "model")
+            text = ui::trUi("VoiceDownloadingModel", japanese).arg(row.name).arg(pct);
+          else
+            text = ui::trUi("VoiceDownloadingVad", japanese).arg(pct);
+          row.progressLabel->setText(text);
+        }
+      }
     }
   });
+
+  connect(voiceJob, &QProcess::finished, this,
+          [this](int code, QProcess::ExitStatus exitStatus) {
+            const bool wasDownloading = voiceDownloading;
+            const bool wasImporting = voiceImporting;
+            const bool cancelled = voiceCancelRequested || code == 130;
+            const QString err = QString::fromUtf8(voiceJob->readAllStandardError()).trimmed();
+            voiceDownloading = false;
+            voiceImporting = false;
+            voiceCancelRequested = false;
+            voiceBusyModelId.clear();
+
+            if (cancelled) {
+              showVoiceFeedback(ui::trUi("VoiceDownloadCancelled", japanese));
+            } else if (code == 0 && exitStatus == QProcess::NormalExit) {
+              if (!settings.voiceEnabled) {
+                settings.voiceEnabled = true;
+                if (voiceEnabledSwitch) {
+                  loading = true;
+                  voiceEnabledSwitch->setChecked(true);
+                  loading = false;
+                }
+                saveNow();
+              }
+              showVoiceFeedback(ui::trUi(wasImporting ? "VoiceImportDone" : "VoiceDownloadDone",
+                                         japanese));
+            } else if (wasDownloading || wasImporting) {
+              showVoiceFeedback(ui::trUi(wasImporting ? "VoiceImportFailed" : "VoiceDownloadFailed",
+                                         japanese)
+                                    .arg(err.isEmpty() ? QString::number(code) : err));
+            }
+            refreshVoiceStatus();
+          });
+
+  connect(voiceJob, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
+    if (error == QProcess::FailedToStart) {
+      const bool wasImporting = voiceImporting;
+      voiceDownloading = false;
+      voiceImporting = false;
+      voiceCancelRequested = false;
+      voiceBusyModelId.clear();
+      showVoiceFeedback(ui::trUi(wasImporting ? "VoiceImportFailed" : "VoiceDownloadFailed",
+                                 japanese)
+                            .arg(voiceJob->errorString()));
+      refreshVoiceStatus();
+    }
+  });
+
+  retranslators.push_back([this](bool) { refreshVoiceStatus(); });
 #endif
+
   makeGroupHeading(vl, "VoiceTrigger", 18);
   QVBoxLayout *trigCard = nullptr;
-  makePanelCard(vl, trigCard);
-  addToggleRow(trigCard, "VoiceEnabled", "VoiceEnabledHint",
-               &Settings::voiceEnabled);
+  voiceTriggerCard = makePanelCard(vl, trigCard);
+  voiceEnabledSwitch =
+      addToggleRow(trigCard, "VoiceEnabled", "VoiceEnabledHint", &Settings::voiceEnabled);
   addDivider(trigCard);
 
   auto addComboRow = [&](QVBoxLayout *parent, const char *titleKey,
@@ -1703,7 +2217,18 @@ void SettingsWindow::buildVoicePage() {
                {"F9", "F9"},
                {"F10", "F10"},
                {"None", "None"}},
-              [this](const QString &v) { settings.voiceHoldKey = v.toStdString(); });
+              [this](const QString &v) {
+                settings.voiceHoldKey = v.toStdString();
+                if (v != "None" && v.toStdString() == settings.voiceToggleKey && voiceToggleCombo) {
+                  settings.voiceToggleKey = "None";
+                  int noneIdx = voiceToggleCombo->findData("None");
+                  if (noneIdx >= 0) {
+                    loading = true;
+                    voiceToggleCombo->setCurrentIndex(noneIdx);
+                    loading = false;
+                  }
+                }
+              });
   addDivider(trigCard);
   addComboRow(trigCard, "VoiceToggleKey", "VoiceToggleKeyHint", voiceToggleCombo,
               {{"Ctrl+Alt+Space", "Ctrl+Alt+Space"},
@@ -1714,6 +2239,15 @@ void SettingsWindow::buildVoicePage() {
                {"None", "None"}},
               [this](const QString &v) {
                 settings.voiceToggleKey = v.toStdString();
+                if (v != "None" && v.toStdString() == settings.voiceHoldKey && voiceHoldCombo) {
+                  settings.voiceHoldKey = "None";
+                  int noneIdx = voiceHoldCombo->findData("None");
+                  if (noneIdx >= 0) {
+                    loading = true;
+                    voiceHoldCombo->setCurrentIndex(noneIdx);
+                    loading = false;
+                  }
+                }
               });
   addDivider(trigCard);
   addComboRow(trigCard, "VoiceLanguage", nullptr, voiceLangCombo,
@@ -1723,7 +2257,6 @@ void SettingsWindow::buildVoicePage() {
                {"ja", "ja"},
                {"en", "en"}},
               [this](const QString &v) { settings.voiceLanguage = v.toStdString(); });
-#ifdef _WIN32
   addDivider(trigCard);
   addComboRow(trigCard, "VoiceOutputMode", nullptr, voiceOutputCombo,
               {{"live", "live"}, {"segment", "segment"}, {"final", "final"}},
@@ -1739,7 +2272,7 @@ void SettingsWindow::buildVoicePage() {
 
   makeGroupHeading(vl, "VoiceOverlay", 18);
   QVBoxLayout *ovCard = nullptr;
-  makePanelCard(vl, ovCard);
+  voiceOverlayCard = makePanelCard(vl, ovCard);
   addComboRow(ovCard, "VoicePosition", nullptr, voicePosCombo,
               {{"bottom", "bottom"}, {"top", "top"}},
               [this](const QString &v) {
@@ -1756,14 +2289,12 @@ void SettingsWindow::buildVoicePage() {
                 settings.voiceIdleUnloadMinutes = v.toInt();
               });
 
-#endif
   retranslators.push_back([this](bool ja) {
     voiceLangCombo->setItemText(0, ui::trUi("VoiceLangAuto", ja));
     voiceLangCombo->setItemText(1, ui::trUi("VoiceLangFollow", ja));
     voiceLangCombo->setItemText(2, ui::trUi("VoiceLangZh", ja));
     voiceLangCombo->setItemText(3, ui::trUi("VoiceLangJa", ja));
     voiceLangCombo->setItemText(4, ui::trUi("VoiceLangEn", ja));
-#ifdef _WIN32
     voiceOutputCombo->setItemText(0, ui::trUi("VoiceLive", ja));
     voiceOutputCombo->setItemText(1, ui::trUi("VoiceSegment", ja));
     voiceOutputCombo->setItemText(2, ui::trUi("VoiceFinal", ja));
@@ -1773,7 +2304,6 @@ void SettingsWindow::buildVoicePage() {
     voiceIdleCombo->setItemText(1, ui::trUi("VoiceIdle10", ja));
     voiceIdleCombo->setItemText(2, ui::trUi("VoiceIdle30", ja));
     voiceIdleCombo->setItemText(3, ui::trUi("VoiceIdleNever", ja));
-#endif
   });
 
   vl->addStretch(1);
@@ -2468,6 +2998,7 @@ void SettingsWindow::applyTheme() {
     sg->setPaletteColors(pal);
   if (candPreview)
     candPreview->setPaletteColors(pal);
+  refreshVoiceIcons();
   syncWindowEffect();
 }
 
@@ -2574,13 +3105,11 @@ void SettingsWindow::syncUiFromSettings() {
   setComboData(voiceToggleCombo,
                QString::fromStdString(settings.voiceToggleKey));
   setComboData(voiceLangCombo, QString::fromStdString(settings.voiceLanguage));
-#ifdef _WIN32
   setComboData(voiceOutputCombo,
                QString::fromStdString(settings.voiceOutputMode));
   setComboData(voicePosCombo,
                QString::fromStdString(settings.voiceOverlayPosition));
   setComboData(voiceIdleCombo, QString::number(settings.voiceIdleUnloadMinutes));
-#endif
 
   immFontCombo->setCurrentText(QString::fromStdString(settings.immersiveFont));
   int isIdx = immSizeCombo->findData(settings.immersiveFontSize);

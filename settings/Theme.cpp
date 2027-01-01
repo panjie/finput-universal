@@ -469,6 +469,97 @@ QString buildWindowStyleSheet(const Palette &p) {
       padding: 5px 8px;
       font-size: 12px;
     }
+    QPushButton#VoiceRowPrimaryButton {
+      background-color: %8;
+      color: %12;
+      border: none;
+      border-radius: 7px;
+      padding: 0 11px;
+      min-height: 30px;
+      max-height: 30px;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+    QPushButton#VoiceRowPrimaryButton:hover {
+      opacity: 0.86;
+    }
+    QPushButton#VoiceRowPrimaryButton:disabled {
+      background-color: %11;
+      color: %7;
+    }
+    QPushButton#VoiceRowSecondaryButton {
+      background-color: %11;
+      color: %8;
+      border: none;
+      border-radius: 7px;
+      padding: 0 11px;
+      min-height: 30px;
+      max-height: 30px;
+      font-size: 12.5px;
+    }
+    QPushButton#VoiceRowSecondaryButton:hover {
+      background-color: %10;
+    }
+    QPushButton#VoiceRowSecondaryButton:disabled {
+      color: %7;
+    }
+    QPushButton#VoiceRowIconButton {
+      background-color: %11;
+      color: %7;
+      border: none;
+      border-radius: 7px;
+      padding: 0;
+      min-width: 30px;
+      max-width: 30px;
+      min-height: 30px;
+      max-height: 30px;
+    }
+    QPushButton#VoiceRowIconButton:hover {
+      background-color: %10;
+      color: %2;
+    }
+    QPushButton#VoiceRowIconButton:disabled {
+      color: %10;
+    }
+    QPushButton#VoiceRowDangerButton {
+      background-color: %11;
+      color: %7;
+      border: none;
+      border-radius: 7px;
+      padding: 0 10px;
+      min-height: 30px;
+      max-height: 30px;
+      font-size: 12.5px;
+    }
+    QPushButton#VoiceRowDangerButton:hover {
+      background-color: %15;
+      color: %14;
+    }
+    QPushButton#VoiceRowDangerButton:disabled {
+      color: %10;
+    }
+    QProgressBar#VoiceProgressBar {
+      background-color: %10;
+      border: none;
+      border-radius: 2px;
+      min-height: 4px;
+      max-height: 4px;
+    }
+    QProgressBar#VoiceProgressBar::chunk {
+      background-color: %8;
+      border-radius: 2px;
+    }
+    QFrame#VoiceStatusBadge {
+      background-color: %11;
+      border: none;
+      border-radius: 9px;
+    }
+    QLabel#VoiceStatusBadgeText {
+      color: %8;
+      font-size: 11px;
+      font-weight: 500;
+      background: transparent;
+    }
   )")
       .arg(p.canvas.name(),       // %1
            p.ink.name(),          // %2
@@ -566,8 +657,8 @@ QString trUi(std::string_view key, bool ja) {
 
           {"Voice", {"语音输入", "音声入力"}},
           {"VoiceDescription",
-           {"配置本地离线语音识别、快捷键和上屏方式。",
-            "オフライン音声入力、ショートカット、入力方法を設定します。"}},
+           {"本地离线语音识别，无需联网。可按设备性能选用模型，按住说话或快捷键开关。",
+            "ローカル処理のオフライン音声入力。端末性能に合わせてモデルを選び、長押しまたはショートカットで入力できます。"}},
           {"VoiceModel", {"离线语音模型", "オフライン音声モデル"}},
           {"VoiceTrigger", {"触发与语言", "操作と認識言語"}},
           {"VoiceOverlay", {"悬浮窗与内存", "オーバーレイとメモリ"}},
@@ -594,11 +685,11 @@ QString trUi(std::string_view key, bool ja) {
           {"VoicePostProcess", {"智能整理听写文本", "音声入力テキストを整える"}},
           {"VoicePostProcessHint",
            {"自动去除口语填充词、规范中文日期与百分比，并结合自定义词与 IT 词库纠正同音错别字。",
-            "フィラー除去、日付・割合の正規化、辞書による同音異義語補正を行います。"}},
+            "「えーと」「あのー」等のフィラー除去、中国語の日付・割合表記の正規化、辞書による同音異義語補正を行います。"}},
           {"VoiceCommands", {"语音微指令", "音声コマンド"}},
           {"VoiceCommandsHint",
-           {"单独说出「换行」「撤回上一句」「清空本次」可执行对应编辑操作。",
-            "単独で「改行」「取り消し」「やり直し」と話すと編集操作を実行します。"}},
+           {"单独说出「换行」「撤回上一句」「清空本次」（日文「改行」「取り消し」「やり直し」）可执行对应编辑操作。",
+            "単独で「改行」「取り消し」「やり直し」（中国語「换行」「撤回上一句」「清空本次」）と話すと編集操作を実行します。"}},
           {"VoicePosition", {"悬浮窗位置", "オーバーレイ位置"}},
           {"VoicePosBottom", {"屏幕底部居中", "画面下部に中央表示"}},
           {"VoicePosTop", {"屏幕顶部居中", "画面上部に中央表示"}},
@@ -609,6 +700,65 @@ QString trUi(std::string_view key, bool ja) {
           {"VoiceIdle10", {"10 分钟", "10 分"}},
           {"VoiceIdle30", {"30 分钟", "30 分"}},
           {"VoiceIdleNever", {"不自动释放", "解放しない"}},
+          {"VoiceImport", {"本地导入…", "ローカルから読み込む…"}},
+          {"VoiceImportHint",
+           {"从本地目录导入模型与运行库文件",
+            "ローカルフォルダーからモデルとランタイムを読み込みます"}},
+          {"VoiceChooseImport", {"选择要导入的模型", "読み込むモデルを選択"}},
+          {"VoiceSwitchFailed",
+           {"模型切换失败，请检查文件是否被占用。",
+            "モデルの切り替えに失敗しました。ファイルの使用状況を確認してください。"}},
+          {"VoiceBadgeReady", {"已就绪", "準備完了"}},
+          {"VoiceBadgeActive", {"使用中", "使用中"}},
+          {"VoiceBadgeInstalled", {"已安装", "導入済み"}},
+          {"VoiceTierLight", {"纯 CPU 轻量", "CPU 軽量"}},
+          {"VoiceTierAccurate", {"高精度多语", "高精度・多言語"}},
+          {"VoiceLangsSenseVoice", {"中 / 日 / 英 / 粤 / 韩", "日・中・英・韓・広東語"}},
+          {"VoiceLangsQwen3Asr",
+           {"中 / 日 / 英 / 多方言 · 支持热词",
+            "日・中・英・多言語・ホットワード"}},
+          {"VoiceModelSummaryInstalled",
+           {"%1 · %2 · 约 %3 MB", "%1 · %2 · 約 %3 MB"}},
+          {"VoiceModelSummaryMissing",
+           {"%1 · %2 · 下载约 %3 MB", "%1 · %2 · 約 %3 MB"}},
+          {"VoiceDownloadShort", {"下载", "ダウンロード"}},
+          {"VoiceRedownload", {"重新下载模型", "モデルを再ダウンロード"}},
+          {"VoiceCancelShort", {"取消", "中止"}},
+          {"VoiceSelectModel", {"切换使用此模型", "このモデルを使用"}},
+          {"VoiceSelectShort", {"选用", "使用"}},
+          {"VoiceDelete", {"删除模型", "モデルを削除"}},
+          {"VoiceDeleteShort", {"删除", "削除"}},
+          {"VoiceDownloadingRuntime",
+           {"正在下载语音推理运行库（sherpa-onnx）… %1%",
+            "音声ランタイムをダウンロードしています（sherpa-onnx）… %1%"}},
+          {"VoiceDownloadingModel",
+           {"正在下载 %1 模型… %2%",
+            "%1 モデルをダウンロードしています… %2%"}},
+          {"VoiceDownloadingVad",
+           {"正在下载 Silero VAD 模型… %1%",
+            "Silero VAD モデルをダウンロードしています… %1%"}},
+          {"VoiceExtracting",
+           {"正在解压并安装离线语音模型…",
+            "音声モデルを展開してインストールしています…"}},
+          {"VoiceDownloadDone",
+           {"离线语音模型安装完成，已自动开启语音输入。",
+            "オフライン音声モデルのインストールが完了し、音声入力を有効にしました。"}},
+          {"VoiceDownloadFailed",
+           {"下载或安装失败：%1", "ダウンロードまたはインストールに失敗しました：%1"}},
+          {"VoiceDownloadCancelled", {"已取消下载。", "ダウンロードを中止しました。"}},
+          {"VoiceImportDone",
+           {"已成功导入本地语音模型，已自动开启语音输入。",
+            "ローカルの音声モデルを読み込み、音声入力を有効にしました。"}},
+          {"VoiceImportFailed",
+           {"导入失败，请确认目录内包含完整的模型与运行库文件：%1",
+            "読み込みに失敗しました。必要なモデルとランタイムファイルを確認してください：%1"}},
+          {"VoiceDeleteDone", {"已删除离线语音模型。", "オフライン音声モデルを削除しました。"}},
+          {"VoiceDeleteFailed",
+           {"无法删除正在使用中的模型文件，请先关闭语音输入或稍后重试。",
+            "使用中のモデルを削除できませんでした。音声入力をオフにしてから再試行してください。"}},
+          {"VoiceMissingPwRecord",
+           {"录音需要安装 pw-record（pipewire-audio）。",
+            "録音には pw-record（pipewire-audio）が必要です。"}},
           {"ReduceMotion", {"减少动态效果", "視覚効果を減らす"}},
           {"ReduceMotionHint", {"保留主题配色和静态背景，关闭粒子与脚本动画。", "配色と背景を維持し、粒子やスクリプトの動きを停止します。"}},
 
