@@ -352,6 +352,8 @@ class Addon final : public InputMethodEngine {
     auto &panel = ic->inputPanel();
     panel.reset();
     ++state.revision;
+    if (r.rawPlaceholder && !custom)
+      panel.setAuxUp(Text(r.preedit));
     if (!r.preedit.empty() && !r.rawPlaceholder) {
       Text text(r.preedit, TextFormatFlag::Underline);
       text.setCursor(std::clamp(r.cursor, 0, int(r.preedit.size())));
@@ -780,7 +782,7 @@ public:
                                   ? Language::English
                                   : Language::Chinese);
     if (lang != Language::English && !sensitive(ic))
-      popup.start();
+      popup.start(ic);
     if (lang == Language::English && s.language != Language::English)
       s.previous = clampLanguage(s.language);
     bool changed = s.language != lang;

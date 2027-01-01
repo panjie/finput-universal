@@ -21,6 +21,10 @@ if(FINPUT_PACKAGE_FORMAT STREQUAL "DEB")
   set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "pipewire-bin, qt6-wayland")
 elseif(FINPUT_PACKAGE_FORMAT STREQUAL "RPM")
   install(PROGRAMS packaging/linux/finput-gnome DESTINATION ${CMAKE_INSTALL_BINDIR})
+  install(DIRECTORY platforms/linux/fcitx5/themes/finput
+          DESTINATION ${CMAKE_INSTALL_DATADIR}/fcitx5/themes)
+  install(DIRECTORY platforms/linux/gnome/finput-position@finput
+          DESTINATION ${CMAKE_INSTALL_DATADIR}/gnome-shell/extensions)
   set(CPACK_RPM_FILE_NAME RPM-DEFAULT)
   set(CPACK_RPM_SPEC_MORE_DEFINE "%define _binary_payload w7.zstdio")
   set(CPACK_RPM_PACKAGE_RELEASE "2")
@@ -33,8 +37,9 @@ elseif(FINPUT_PACKAGE_FORMAT STREQUAL "RPM")
   set(CPACK_RPM_PACKAGE_RECOMMENDS "fcitx5-qt6, fcitx5-gtk3, fcitx5-gtk4, fcitx5-autostart, fcitx5-configtool")
   set(CPACK_RPM_PACKAGE_SUGGESTS "fcitx5-qt5")
   set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
+      /usr/share/gnome-shell /usr/share/gnome-shell/extensions
       /usr/lib64/fcitx5 /usr/share/fcitx5 /usr/share/fcitx5/addon
-      /usr/share/fcitx5/inputmethod /usr/share/applications
+      /usr/share/fcitx5/inputmethod /usr/share/fcitx5/themes /usr/share/applications
       /usr/share/mime /usr/share/mime/packages /usr/share/licenses)
 else()
   message(FATAL_ERROR "Expected FINPUT_PACKAGE_FORMAT=DEB or RPM")

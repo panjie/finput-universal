@@ -1,5 +1,6 @@
 #include "CandidateWindow.hpp"
 #include "VoiceOverlayWindow.hpp"
+#include <QDBusVirtualObject>
 #include <algorithm>
 #include <iostream>
 #include <stdexcept>
@@ -10,6 +11,11 @@ void check(bool ok, const char *why) {
     throw std::runtime_error(why);
 }
 int main(int argc, char **argv) try {
+  bool position = argc == 2 && std::string_view(argv[1]) == "--gnome-position";
+  if (position) {
+    setenv("XDG_CURRENT_DESKTOP", "GNOME", 1);
+    setenv("XDG_SESSION_TYPE", "wayland", 1);
+  }
   bool live = argc == 2 && std::string_view(argv[1]) == "--outputs";
   if (!live)
     setenv("QT_QPA_PLATFORM", "offscreen", 1);
@@ -71,6 +77,42 @@ int main(int argc, char **argv) try {
     for (int i = 0; i < 4; ++i)
       app.processEvents();
   };
+  if (position) {
+    struct Origin : QDBusVirtualObject {
+      int x = 40;
+      QString introspect(const QString &) const override { return {}; }
+      bool handleMessage(const QDBusMessage &msg, const QDBusConnection &bus) override {
+        if (msg.interface() != "org.finput.Position" || msg.member() != "GetOrigin")
+          return false;
+        return bus.send(msg.createReply(QVariantList{true, x, 100}));
+      }
+    } service;
+    auto bus = QDBusConnection::sessionBus();
+    check(bus.registerService("org.gnome.Shell") &&
+              bus.registerVirtualObject("/org/finput/Position", &service),
+          "mock GNOME position service");
+    auto packet = popupPacket({1, 60, 80, 32, Placement::Relative, 2}, r);
+    check(transfer(pair[0], packet.data(), packet.size(), true) == ssize_t(packet.size()),
+          "relative frame");
+    auto waitFor = [&](auto placed) {
+      QElapsedTimer wait;
+      wait.start();
+      while (wait.elapsed() < 1500) {
+        app.processEvents();
+        if (popup.isVisible() && placed(popup.position()))
+          return true;
+        usleep(5000);
+      }
+      return false;
+    };
+    check(waitFor([](QPoint p) { return p == QPoint(70, 160); }), "GNOME relative caret");
+    service.x += 50;
+    check(waitFor([](QPoint p) { return p == QPoint(120, 160); }), "GNOME window move");
+    bus.unregisterObject("/org/finput/Position");
+    check(waitFor([&](QPoint p) { return p.y() == bounds.bottom() - popup.height() - 55; }),
+          "GNOME extension disabled");
+    return 0;
+  }
   if (live) {
     const auto screens = app.screens();
     check(screens.size() == 2, "expected two outputs");

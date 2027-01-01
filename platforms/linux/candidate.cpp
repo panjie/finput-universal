@@ -7,9 +7,7 @@ int main(int argc, char **argv) {
   // session.
   qputenv("QT_IM_MODULE", "compose");
   const bool voice = argc > 1 && std::string_view(argv[1]) == "--voice-overlay";
-  // Use the existing non-focusable X11 overlay via XWayland on Mutter.
-  if (voice && finput::gnomeWayland() && qEnvironmentVariableIsSet("DISPLAY") &&
-      !qEnvironmentVariableIsSet("QT_QPA_PLATFORM"))
+  if (finput::gnomeXwaylandPopup())
     qputenv("QT_QPA_PLATFORM", "xcb");
   QApplication app(argc, argv);
   app.setQuitOnLastWindowClosed(false);

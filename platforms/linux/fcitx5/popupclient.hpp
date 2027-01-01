@@ -17,9 +17,20 @@ namespace finput {
 // to start or render on the input path.
 class PopupClient {
   fcitx::Instance &instance;
-  // Mutter does not provide layer-shell. Keep the Fcitx panel available to
-  // ClassicUI and Kimpanel for every frontend, including IBus and GTK.
-  const bool systemPanel = gnomeWayland();
+  const bool gnome = gnomeWayland();
+  const bool systemPanel = gnome && !gnomeXwaylandPopup();
+  const bool preferClient = gnome && [] {
+    const auto *mode = std::getenv("FINPUT_GNOME_PANEL");
+    return !mode || std::string_view(mode) != "custom";
+  }();
+  // GTK and Qt can anchor their own Wayland popup to the input surface.
+  // Leave the candidate list in Fcitx's InputPanel for those contexts only.
+  bool usePanel(fcitx::InputContext *ic) const {
+    const auto flags = ic->capabilityFlags();
+    return systemPanel ||
+           (preferClient && flags.test(fcitx::CapabilityFlag::ClientSideInputPanel) &&
+            flags.test(fcitx::CapabilityFlag::RelativeRect));
+  }
   Channel process;
   int fd = -1;
   bool ready = false;
@@ -153,9 +164,9 @@ class PopupClient {
   }
 
 public:
-  void start() {
+  void start(fcitx::InputContext *ic) {
 #ifdef FINPUT_POPUP_PATH
-    if (systemPanel || fd >= 0 || std::chrono::steady_clock::now() < retry)
+    if (usePanel(ic) || fd >= 0 || std::chrono::steady_clock::now() < retry)
       return;
     auto path = getenv("FINPUT_POPUP");
     if (!path && !getenv("WAYLAND_DISPLAY") && !getenv("DISPLAY"))
@@ -205,10 +216,10 @@ public:
       sendFrame(ic);
   }
   bool showMode(fcitx::InputContext *ic, Language lang) {
-    if (!ic->hasFocus() || ic->capabilityFlags().testAny(
-                               fcitx::CapabilityFlag::PasswordOrSensitive))
+    if (usePanel(ic) || !ic->hasFocus() ||
+        ic->capabilityFlags().testAny(fcitx::CapabilityFlag::PasswordOrSensitive))
       return false;
-    start();
+    start(ic);
     if (fd < 0)
       return false;
     ++serial;
@@ -224,13 +235,13 @@ public:
       hide(ic);
   }
   bool show(fcitx::InputContext *ic, const Result &r) {
-    if (systemPanel || !ic->hasFocus() || !hasPopupContent(r) ||
+    if (usePanel(ic) || !ic->hasFocus() || !hasPopupContent(r) ||
         ic->capabilityFlags().testAny(
             fcitx::CapabilityFlag::PasswordOrSensitive)) {
       hide(ic);
       return false;
     }
-    start();
+    start(ic);
     ++serial;
     owner = ic->uuid();
     icon = ModeIcon::None;

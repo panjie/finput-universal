@@ -46,13 +46,40 @@ def check_group(add):
     return 0
 
 
+def apply_theme():
+    uri = "fcitx://config/addon/classicui"
+    controller("SetConfig", "sv", uri, "a{sv}", "1", "Theme", "s", "finput")
+    config = controller("GetConfig", "s", uri)[0]["data"]
+    if config.get("Theme", {}).get("data") != "finput":
+        print("未能启用候选窗主题，请检查 Fcitx5 的经典用户界面组件。")
+        return 1
+    print("已启用 Finput 青绿主题。该设置适用于 Fcitx5 的客户端和经典候选面板。")
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--add", action="store_true", help="将 Finput 中日英加入当前输入法组")
+    parser.add_argument("--theme", action="store_true", help="启用 Finput 青绿候选窗主题")
     args = parser.parse_args()
     for key in ("XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE", "GTK_IM_MODULE",
                 "QT_IM_MODULE", "XMODIFIERS"):
         print(key, os.getenv(key, "未设置"))
+    if ("GNOME" in os.getenv("XDG_CURRENT_DESKTOP", "").split(":")
+            and os.getenv("XDG_SESSION_TYPE") == "wayland" and os.getenv("DISPLAY")
+            and os.getenv("QT_QPA_PLATFORM", "") in ("", "xcb")):
+        if os.getenv("FINPUT_GNOME_PANEL") == "custom":
+            print("当前终端指定使用 Finput 自绘候选窗。")
+        else:
+            print("支持客户端候选窗的 Wayland 输入框默认自行定位，无需扩展。")
+        status = subprocess.run([
+            "busctl", "--user", "--auto-start=no", "--timeout=2", "call",
+            "org.gnome.Shell", "/org/finput/Position", "org.finput.Position", "GetOrigin"
+        ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if status.returncode:
+            print("自绘候选窗的可选定位扩展未连接。")
+        else:
+            print("GNOME 候选窗定位扩展已连接。")
     packages = ("fcitx5-autostart", "fcitx5-configtool", "fcitx5-gtk3",
                 "fcitx5-gtk4", "fcitx5-qt6")
     missing = [p for p in packages if subprocess.run(["rpm", "-q", "--quiet", p]).returncode]
@@ -61,6 +88,10 @@ def main():
     if subprocess.run(["fcitx5-remote", "--check"], stdout=subprocess.DEVNULL).returncode:
         print("未连接到 Fcitx5，请在桌面会话中启动 Fcitx5 后重试。")
         return 1
+    if args.theme:
+        result = apply_theme()
+        if result or not args.add:
+            return result
     return check_group(args.add)
 
 

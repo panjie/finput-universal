@@ -37,7 +37,15 @@ finput-gnome          # 确认已加入
 
 检查命令在未连接 Fcitx5、找不到插件或组中缺少条目时返回非零值。若未连接，可在当前桌面终端运行 `fcitx5 -d` 临时启动，再检查自启动包。若只需要部分语言，可在 Fcitx 5 配置中手动添加。添加命令保留已有条目和布局，不修改 GNOME 输入源或全局环境变量。切换时使用 Fcitx5 配置里的快捷键。
 
-GNOME Wayland 下候选和切换提示交给 Fcitx5，Finput 独立候选窗的主题、手势和语言图标不生效。GNOME Shell 搜索框等界面可能需要 [Kimpanel 扩展](https://fcitx-im.org/wiki/Using_Fcitx_5_on_Wayland#GNOME)。听写悬浮窗在有 XWayland 且未指定 Qt 平台时优先使用 X11，纯 Wayland 下位置由桌面决定。
+### GNOME 候选窗
+
+GNOME Wayland 下，同时支持客户端候选面板和相对光标坐标的输入框默认由 Fcitx5 输入模块在应用内绘制候选窗。GTK4 和 Qt6 使用 Wayland 弹窗跟随输入光标，无需 GNOME 扩展。面板支持预编辑、选词和横竖排方向。
+
+运行 `finput-gnome --theme` 可启用 RPM 随附的「Finput 青绿」圆角主题。主题应用于当前用户的 Fcitx5 客户端和经典候选面板，也会影响使用这些面板的其他输入法。已打开的应用如仍显示旧主题，可关闭后重新打开。Finput 自绘窗口的多行布局、动画、主题手势和语言图标不适用于客户端面板。
+
+XWayland 应用提供全局坐标时保留自绘候选窗。若想让支持客户端面板的应用也使用自绘窗口，可在启动 Fcitx5 时设置 `FINPUT_GNOME_PANEL=custom`，例如 `FINPUT_GNOME_PANEL=custom fcitx5 -rd`。自绘窗口要求 XWayland 且 `QT_QPA_PLATFORM` 未指定或为 xcb。只有相对坐标时，可用 `gnome-extensions enable finput-position@finput` 启用 RPM 随附的 GNOME 50 扩展提供窗口原点，无法定位时显示在屏幕下方。无 XWayland 时回退到 Fcitx5 面板。
+
+GNOME Shell 搜索框等界面可能需要 [Kimpanel 扩展](https://fcitx-im.org/wiki/Using_Fcitx_5_on_Wayland#GNOME)。听写悬浮窗在有 XWayland 且未指定 Qt 平台时优先使用 X11，纯 Wayland 下位置由桌面决定。
 
 ### 桌面复测
 
@@ -47,6 +55,8 @@ GNOME Wayland 下候选和切换提示交给 Fcitx5，Finput 独立候选窗的�
 4. 若出现异常，附上 `finput-gnome` 输出、应用名称和复现步骤。容器验证覆盖输入法组读写，无法验证真实 GNOME 窗口定位或快捷键。
 
 ### 无头回归
+
+在 Fedora 44 安装 GNOME Shell、Zenity 4、Python GObject、Qt6 开发库、Fcitx5 开发库和 GTK4、Qt6 输入模块后，运行 `FINPUT_BUILD=build/rpm bash tests/gnome-client.sh`。测试在独立 D-Bus 和无头 GNOME 会话中禁用扩展，向 GTK4 和 Qt6 文本框输入 `nihao`，检查 Wayland 弹窗锚点移动、空格上屏和独立候选窗没有启动。
 
 在准备好[隔离桌面测试环境](linux-desktop.md)的开发机上，可以让 Finput 走 GNOME 分支并使用 Sway 测试应用输入。该命令无法模拟 Mutter 的窗口定位、GNOME Shell 和登录自启动。
 

@@ -1,6 +1,9 @@
 #pragma once
 #include "CandidateCard.hpp"
 #include "paint.hpp"
+#include "desktop.hpp"
+#include <QDBusConnection>
+#include <QDBusPendingReply>
 #include "settings.hpp"
 #include <QApplication>
 #include <QCursor>
@@ -63,6 +66,8 @@ class Popup final : public QRasterWindow {
   }
   QElapsedTimer animClock;
   QProcess windowInfo;
+  const bool gnome = gnomeWayland();
+  bool pendingOrigin = false;
   std::optional<QPoint> origin;
   unsigned generation = 0, queried = 0;
   bool locating = false;
@@ -86,7 +91,8 @@ class Popup final : public QRasterWindow {
   }
   void locate() {
     if (anchor.placement != Placement::Relative || !hasContent(current) ||
-        !qEnvironmentVariableIsSet("HYPRLAND_INSTANCE_SIGNATURE") ||
+        (!gnome && !qEnvironmentVariableIsSet("HYPRLAND_INSTANCE_SIGNATURE")) ||
+        pendingOrigin ||
         windowInfo.state() != QProcess::NotRunning)
       return;
     queried = generation;
@@ -99,7 +105,35 @@ class Popup final : public QRasterWindow {
         }
       });
     }
-    windowInfo.start("hyprctl", {"-j", "activewindow"});
+    if (!gnome) {
+      windowInfo.start("hyprctl", {"-j", "activewindow"});
+      return;
+    }
+    auto call = QDBusMessage::createMethodCall(
+        "org.gnome.Shell", "/org/finput/Position", "org.finput.Position", "GetOrigin");
+    call.setAutoStartService(false);
+    pendingOrigin = true;
+    auto *watch = new QDBusPendingCallWatcher(
+        QDBusConnection::sessionBus().asyncCall(call, 150), this);
+    connect(watch, &QDBusPendingCallWatcher::finished, this, [this, watch] {
+      QDBusPendingReply<bool, int, int> result = *watch;
+      watch->deleteLater();
+      pendingOrigin = false;
+      if (queried != generation) {
+        locate();
+        return;
+      }
+      locating = false;
+      if (!hasContent(current) || anchor.placement != Placement::Relative)
+        return;
+      std::optional<QPoint> point;
+      if (result.isValid() && result.argumentAt<0>())
+        point = QPoint(result.argumentAt<1>(), result.argumentAt<2>());
+      if (origin != point || !isVisible()) {
+        origin = point;
+        refresh();
+      }
+    });
   }
 #ifdef FINPUT_LAYER
   LayerShellQt::Window *layer = nullptr;

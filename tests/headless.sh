@@ -35,7 +35,8 @@ EOF
 fi
 export HOME="$home" XDG_RUNTIME_DIR="$home" XDG_CONFIG_HOME="$home/config" XDG_CACHE_HOME="$home/cache"
 export XDG_STATE_HOME="$home/state" XDG_DATA_HOME="$home/share" XDG_DATA_DIRS="$build/share:/usr/share"
-export FCITX_ADDON_DIRS="$build:/usr/lib/fcitx5" FINPUT_CONFIG="$home/settings.json"
+libdir=$(pkg-config --variable=libdir Fcitx5Core)
+export FCITX_ADDON_DIRS="$build:$libdir/fcitx5" FINPUT_CONFIG="$home/settings.json"
 export FINPUT_DATA="$build/data" FINPUT_PROFILE="$home/profile" FINPUT_ENGINE="$build/finput-cli"
 export FINPUT_SETTINGS="$build/finput-settings" FINPUT_POPUP="$build/finput-candidates"
 export WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=2 WLR_RENDERER=pixman FINPUT_TEST_SWAY=1

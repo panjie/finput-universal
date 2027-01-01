@@ -42,7 +42,7 @@ nihongo
 
 Omarchy 可通过[顶栏下拉菜单](docs/linux-desktop.md#omarchy-顶栏)直接选择 Finput 中文、日文、英文。安装插件后请在 Fcitx5 输入法组中同时添加 finput、finput-ja 和 finput-en。
 
-构建脚本默认配置 /usr 前缀。在本机架构下，插件安装到 /usr/lib/fcitx5，注册文件在 /usr/share/fcitx5，数据在 /usr/share/finput。安装后的 finput-cli 与 finput-engine 使用同一可执行程序，插件以 --worker 参数启动后者。两端通过私有 Unix socketpair 通信。引擎不使用现有 Rime 的用户目录。
+构建脚本默认配置 /usr 前缀。插件安装目录由 CMAKE_INSTALL_LIBDIR 决定，Arch Linux 为 /usr/lib/fcitx5，Fedora 44 x86_64 为 /usr/lib64/fcitx5。注册文件在 /usr/share/fcitx5，数据在 /usr/share/finput。安装后的 finput-cli 与 finput-engine 使用同一可执行程序，插件以 --worker 参数启动后者。两端通过私有 Unix socketpair 通信。引擎不使用现有 Rime 的用户目录。
 
 先在临时目录检查安装布局。下面的命令不会改变系统配置。
 

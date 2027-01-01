@@ -22,4 +22,12 @@ inline bool gnomeWayland() {
   }
   return false;
 }
+// Mutter has no layer-shell. An XWayland tool window can use the same
+// non-focusable popup as an X11 desktop.
+inline bool gnomeXwaylandPopup() {
+  const auto *display = std::getenv("DISPLAY");
+  const auto *platform = std::getenv("QT_QPA_PLATFORM");
+  return gnomeWayland() && display && *display &&
+         (!platform || !*platform || std::string_view(platform) == "xcb");
+}
 } // namespace finput

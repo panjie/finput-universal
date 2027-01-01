@@ -84,7 +84,18 @@ int main(int argc, char **argv) try {
     return 0;
   }
   const bool gnome = argc == 2 && std::string_view(argv[1]) == "gnome";
-  setenv("XDG_CURRENT_DESKTOP", gnome ? "ubuntu:GNOME" : "Hyprland", 1);
+  const bool custom = argc == 2 && std::string_view(argv[1]) == "gnome-custom";
+  const bool client = argc == 2 && std::string_view(argv[1]) == "gnome-client";
+  if (custom)
+    setenv("FINPUT_GNOME_PANEL", "custom", 1);
+  else
+    unsetenv("FINPUT_GNOME_PANEL");
+  const bool xwayland = argc == 2 && std::string_view(argv[1]) == "gnome-xwayland";
+  if (xwayland || client || custom) {
+    setenv("DISPLAY", ":99", 1);
+    unsetenv("QT_QPA_PLATFORM");
+  }
+  setenv("XDG_CURRENT_DESKTOP", (gnome || xwayland || client || custom) ? "ubuntu:GNOME" : "Hyprland", 1);
   setenv("XDG_SESSION_TYPE", "wayland", 1);
   bool voice = argc == 2 && std::string_view(argv[1]) == "voice";
   bool immersive = argc == 2 && std::string_view(argv[1]) == "immersive";
@@ -183,6 +194,11 @@ int main(int argc, char **argv) try {
           "expected Japanese, English, Japanese, Chinese icons");
     return 0;
   }
+  if (client || custom)
+    a.setCapabilityFlags(CapabilityFlags(CapabilityFlag::ClientSideInputPanel) |
+                         CapabilityFlag::RelativeRect | CapabilityFlag::Preedit);
+  else if (xwayland)
+    a.setCapabilityFlags(CapabilityFlag::ClientSideInputPanel);
   a.focusIn();
   if (argc == 2 && !immersive && !voice) {
     type(a, "shi");
@@ -197,10 +213,12 @@ int main(int argc, char **argv) try {
                             return false;
                           });
     loop.exec();
-    if (gnome) {
+    if (gnome || client) {
       list = a.inputPanel().candidateList();
       check(a.commit.empty() && list && list->size() == 14,
             "GNOME keeps candidates in Fcitx after popup handshake timeout");
+      if (client)
+        check(!a.inputPanel().clientPreedit().empty(), "client receives preedit");
       list->candidate(13).select(&a);
       check(a.commit == target, "GNOME Fcitx panel selection");
       return 0;
