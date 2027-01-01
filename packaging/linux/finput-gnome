@@ -1,0 +1,71 @@
+#!/usr/bin/python3
+"""Check the Fedora desktop session and optionally register Finput."""
+import argparse
+import json
+import os
+import subprocess
+import sys
+
+
+def controller(method, *args):
+    output = subprocess.check_output([
+        "busctl", "--user", "--auto-start=no", "--timeout=5", "--json=short",
+        "call", "org.fcitx.Fcitx5", "/controller", "org.fcitx.Fcitx.Controller1",
+        method, *args
+    ], text=True)
+    return json.loads(output)["data"] if output.strip() else []
+
+
+def check_group(add):
+    names = ("finput", "finput-ja", "finput-en")
+    group, = controller("CurrentInputMethodGroup")
+    layout, entries = controller("InputMethodGroupInfo", "s", group)
+    print("当前输入法组", group, layout, [name for name, _ in entries])
+    available, = controller("AvailableInputMethods")
+    missing = set(names) - {item[0] for item in available}
+    if missing:
+        print("Fcitx5 未识别", sorted(missing), "请重新登录后重试。")
+        return 1
+    pending = [name for name in names if name not in dict(entries)]
+    if not pending:
+        print("Finput 已加入当前组。")
+        return 0
+    if not add:
+        print("运行 finput-gnome --add 将以下输入法加入当前组", pending)
+        return 1
+    if not entries:
+        print("当前组为空，请先在 Fcitx5 配置中添加键盘。")
+        return 1
+    updated = entries + [[name, ""] for name in pending]
+    controller("SetInputMethodGroupInfo", "ssa(ss)", group, layout,
+               str(len(updated)), *(field for pair in updated for field in pair))
+    if controller("InputMethodGroupInfo", "s", group) != [layout, updated]:
+        print("输入法组与预期不符，请在 Fcitx5 配置中核对。")
+        return 1
+    print("已加入", pending)
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--add", action="store_true", help="将 Finput 中日英加入当前输入法组")
+    args = parser.parse_args()
+    for key in ("XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE", "GTK_IM_MODULE",
+                "QT_IM_MODULE", "XMODIFIERS"):
+        print(key, os.getenv(key, "未设置"))
+    packages = ("fcitx5-autostart", "fcitx5-configtool", "fcitx5-gtk3",
+                "fcitx5-gtk4", "fcitx5-qt6")
+    missing = [p for p in packages if subprocess.run(["rpm", "-q", "--quiet", p]).returncode]
+    if missing:
+        print("可选组件未安装，可按需执行 sudo dnf install", *missing)
+    if subprocess.run(["fcitx5-remote", "--check"], stdout=subprocess.DEVNULL).returncode:
+        print("未连接到 Fcitx5，请在桌面会话中启动 Fcitx5 后重试。")
+        return 1
+    return check_group(args.add)
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (OSError, subprocess.CalledProcessError, ValueError) as error:
+        sys.exit(f"检查失败，请确认当前用户的桌面会话和 Fcitx5 版本。{error}")

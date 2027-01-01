@@ -13,6 +13,11 @@ case "$1" in
     ;;
   rpm)
     dnf -y --disable-repo=fedora-cisco-openh264 --setopt=install_weak_deps=False install ./fcitx5-finput*.rpm
+    rpm -q --recommends fcitx5-finput > /tmp/recommends
+    for package in fcitx5-{autostart,configtool,gtk3,gtk4,qt6}; do
+      grep -Fx "$package" /tmp/recommends
+    done
+    dnf -y --disable-repo=fedora-cisco-openh264 --setopt=install_weak_deps=False install /usr/bin/dbus-run-session /usr/bin/dbus-daemon
     libdir=lib64
     ;;
   *) exit 2 ;;
@@ -39,7 +44,22 @@ grep -Fx '1. 帰りに本を買った' "$HOME/result"
 if [[ $1 == deb ]]; then
   apt-get remove -y fcitx5-finput
 else
+  # Run against the installed plugin in a private bus, without a compositor.
+  XDG_RUNTIME_DIR=$(mktemp -d) XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=wayland dbus-run-session -- bash -ec '
+    fcitx5 --disable=all --enable=dbus,keyboard,finput &
+    pid=$!
+    trap "kill $pid" EXIT
+    for i in {1..50}; do
+      if fcitx5-remote --check >/dev/null; then break; fi
+      sleep 0.1
+    done
+    if finput-gnome; then exit 1; fi
+    finput-gnome --add
+    finput-gnome --add
+    finput-gnome
+  '
   rpm -e fcitx5-finput
+  test ! -e /usr/bin/finput-gnome
 fi
 test ! -e /usr/bin/finput-cli
 test ! -e /usr/"$libdir"/fcitx5/libfinput.so

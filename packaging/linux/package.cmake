@@ -20,16 +20,17 @@ if(FINPUT_PACKAGE_FORMAT STREQUAL "DEB")
   set(CPACK_DEBIAN_PACKAGE_DEPENDS "fcitx5, librime-plugin-lua, python3")
   set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "pipewire-bin, qt6-wayland")
 elseif(FINPUT_PACKAGE_FORMAT STREQUAL "RPM")
+  install(PROGRAMS packaging/linux/finput-gnome DESTINATION ${CMAKE_INSTALL_BINDIR})
   set(CPACK_RPM_FILE_NAME RPM-DEFAULT)
   set(CPACK_RPM_SPEC_MORE_DEFINE "%define _binary_payload w7.zstdio")
-  set(CPACK_RPM_PACKAGE_RELEASE "1")
+  set(CPACK_RPM_PACKAGE_RELEASE "2")
   set(CPACK_RPM_PACKAGE_RELEASE_DIST ON)
   set(CPACK_RPM_PACKAGE_LICENSE "Apache-2.0 AND LicenseRef-Finput-Resources")
-  set(CPACK_RPM_PACKAGE_REQUIRES "fcitx5, librime-lua, python3")
+  set(CPACK_RPM_PACKAGE_REQUIRES "fcitx5, librime-lua, python3, /usr/bin/busctl")
   # Fedora splits the input method frontends per toolkit; without one of them
   # Qt and GTK applications never hand keystrokes to Fcitx5. Qt5 stays a
   # suggestion because it would pull a second Qt stack onto Qt 6 only systems.
-  set(CPACK_RPM_PACKAGE_RECOMMENDS "fcitx5-qt6, fcitx5-gtk3, fcitx5-gtk4")
+  set(CPACK_RPM_PACKAGE_RECOMMENDS "fcitx5-qt6, fcitx5-gtk3, fcitx5-gtk4, fcitx5-autostart, fcitx5-configtool")
   set(CPACK_RPM_PACKAGE_SUGGESTS "fcitx5-qt5")
   set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
       /usr/lib64/fcitx5 /usr/share/fcitx5 /usr/share/fcitx5/addon

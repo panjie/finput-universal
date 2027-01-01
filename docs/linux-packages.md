@@ -3,7 +3,7 @@
 | 目标系统 | 软件包示例 | Fcitx5 插件目录 |
 | --- | --- | --- |
 | Ubuntu 26.04 amd64 | `fcitx5-finput_0.1.0-1_amd64.deb` | `/usr/lib/x86_64-linux-gnu/fcitx5` |
-| Fedora 44 x86_64 | `fcitx5-finput-0.1.0-1.fc44.x86_64.rpm` | `/usr/lib64/fcitx5` |
+| Fedora 44 x86_64 | `fcitx5-finput-0.1.0-2.fc44.x86_64.rpm` | `/usr/lib64/fcitx5` |
 
 这两个包分别在目标发行版上编译，包含中日文词库、索引、四项模型、Fcitx5 插件、设置和候选窗。离线听写模型需另行安装。其他发行版或更早版本的系统库可能不满足依赖。
 
@@ -16,12 +16,44 @@
 sudo apt install ./fcitx5-finput_0.1.0-1_amd64.deb
 
 # Fedora
-sudo dnf install ./fcitx5-finput-0.1.0-1.fc44.x86_64.rpm
+sudo dnf install ./fcitx5-finput-0.1.0-2.fc44.x86_64.rpm
 ```
 
 将桌面输入法框架设为 Fcitx5，重新登录或重启 Fcitx5，在输入法组中添加 Finput 中文、日文和英文。运行 `finput-engine --models` 应显示 `zh=1 zh_rerank=1 ja_lattice=1 ja_s9=1`。这两个发行版上的 Fcitx5 版本与项目原生 Wayland 定位接口的目标版本 5.1.24 不同，原生定位回退到 ClassicUI。
 
 升级时用相同命令指定新包。系统安装由包管理器维护，避免和用户目录下的同名插件混用。卸载使用 `sudo apt remove fcitx5-finput` 或 `sudo dnf remove fcitx5-finput`，个人学习数据保留在 `~/.local/share/finput`。
+
+## Fedora GNOME Wayland
+
+RPM 第 2 版推荐安装 `fcitx5-autostart`、`fcitx5-configtool`、`fcitx5-gtk3`、`fcitx5-gtk4` 和 `fcitx5-qt6`。若关闭了弱依赖，或是从旧版本升级，请检查这些包是否已安装。使用 Qt 5 应用时可另装 `fcitx5-qt5`。
+
+安装后注销并重新登录，在桌面终端以普通用户运行以下命令。
+
+```bash
+finput-gnome          # 检查会话变量、组件、Fcitx5 连接和当前组
+finput-gnome --add    # 需要时把缺少的中日英条目追加到当前组
+finput-gnome          # 确认已加入
+```
+
+检查命令在未连接 Fcitx5、找不到插件或组中缺少条目时返回非零值。若未连接，可在当前桌面终端运行 `fcitx5 -d` 临时启动，再检查自启动包。若只需要部分语言，可在 Fcitx 5 配置中手动添加。添加命令保留已有条目和布局，不修改 GNOME 输入源或全局环境变量。切换时使用 Fcitx5 配置里的快捷键。
+
+GNOME Wayland 下候选和切换提示交给 Fcitx5，Finput 独立候选窗的主题、手势和语言图标不生效。GNOME Shell 搜索框等界面可能需要 [Kimpanel 扩展](https://fcitx-im.org/wiki/Using_Fcitx_5_on_Wayland#GNOME)。听写悬浮窗在有 XWayland 且未指定 Qt 平台时优先使用 X11，纯 Wayland 下位置由桌面决定。
+
+### 桌面复测
+
+1. 在 GNOME 文本编辑器和 Qt 6 文本框各输入一次 `nihao`，检查预编辑、鼠标选词、上屏和失焦隐藏。
+2. 在 Firefox、Chromium 和 VS Code 中重复测试，记录原生 Wayland 或 XWayland，以及是否使用 Flatpak。若仅个别应用失败，先检查对应的输入模块。
+3. 切换到日文输入 `nihongo` 并转换，再切换到英文。多屏环境下移动窗口并检查候选位置。
+4. 若出现异常，附上 `finput-gnome` 输出、应用名称和复现步骤。容器验证覆盖输入法组读写，无法验证真实 GNOME 窗口定位或快捷键。
+
+### 无头回归
+
+在准备好[隔离桌面测试环境](linux-desktop.md)的开发机上，可以让 Finput 走 GNOME 分支并使用 Sway 测试应用输入。该命令无法模拟 Mutter 的窗口定位、GNOME Shell 和登录自启动。
+
+```bash
+XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=wayland bash tests/headless.sh \
+  desktop_integration xwayland_input browser_input editor_input vscode_input
+```
 
 ## 本地构建
 

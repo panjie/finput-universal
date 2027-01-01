@@ -1,5 +1,6 @@
 #pragma once
 #include "channel.hpp"
+#include "desktop.hpp"
 #include "paint.hpp"
 #ifdef FINPUT_NATIVE_POPUP
 #include "nativepopup.hpp"
@@ -16,6 +17,9 @@ namespace finput {
 // to start or render on the input path.
 class PopupClient {
   fcitx::Instance &instance;
+  // Mutter does not provide layer-shell. Keep the Fcitx panel available to
+  // ClassicUI and Kimpanel for every frontend, including IBus and GTK.
+  const bool systemPanel = gnomeWayland();
   Channel process;
   int fd = -1;
   bool ready = false;
@@ -151,7 +155,7 @@ class PopupClient {
 public:
   void start() {
 #ifdef FINPUT_POPUP_PATH
-    if (fd >= 0 || std::chrono::steady_clock::now() < retry)
+    if (systemPanel || fd >= 0 || std::chrono::steady_clock::now() < retry)
       return;
     auto path = getenv("FINPUT_POPUP");
     if (!path && !getenv("WAYLAND_DISPLAY") && !getenv("DISPLAY"))
@@ -220,7 +224,7 @@ public:
       hide(ic);
   }
   bool show(fcitx::InputContext *ic, const Result &r) {
-    if (!ic->hasFocus() || !hasPopupContent(r) ||
+    if (systemPanel || !ic->hasFocus() || !hasPopupContent(r) ||
         ic->capabilityFlags().testAny(
             fcitx::CapabilityFlag::PasswordOrSensitive)) {
       hide(ic);

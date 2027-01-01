@@ -83,6 +83,9 @@ int main(int argc, char **argv) try {
     usleep(600000);
     return 0;
   }
+  const bool gnome = argc == 2 && std::string_view(argv[1]) == "gnome";
+  setenv("XDG_CURRENT_DESKTOP", gnome ? "ubuntu:GNOME" : "Hyprland", 1);
+  setenv("XDG_SESSION_TYPE", "wayland", 1);
   bool voice = argc == 2 && std::string_view(argv[1]) == "voice";
   bool immersive = argc == 2 && std::string_view(argv[1]) == "immersive";
   if (getenv("FINPUT_TEST_PEER"))
@@ -194,6 +197,14 @@ int main(int argc, char **argv) try {
                             return false;
                           });
     loop.exec();
+    if (gnome) {
+      list = a.inputPanel().candidateList();
+      check(a.commit.empty() && list && list->size() == 14,
+            "GNOME keeps candidates in Fcitx after popup handshake timeout");
+      list->candidate(13).select(&a);
+      check(a.commit == target, "GNOME Fcitx panel selection");
+      return 0;
+    }
     check(a.commit == target, "ignore stale reply and commit candidate 14");
     return 0;
   }

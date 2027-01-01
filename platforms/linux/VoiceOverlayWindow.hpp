@@ -1,4 +1,5 @@
 #pragma once
+#include "desktop.hpp"
 #include "ThemePlugin.hpp"
 #include "settings.hpp"
 #include "voice/overlay_spec.hpp"
@@ -646,7 +647,7 @@ public:
     setFormat(fmt);
 
 #ifdef FINPUT_LAYER
-    if (QGuiApplication::platformName().startsWith("wayland")) {
+    if (!gnomeWayland() && QGuiApplication::platformName().startsWith("wayland")) {
       layer = LayerShellQt::Window::get(this);
       layer->setScope("finput-voice-overlay");
       layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
