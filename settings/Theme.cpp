@@ -442,9 +442,13 @@ QString buildWindowStyleSheet(const Palette &p) {
       padding: 5px 24px 5px 10px;
       min-height: 20px;
       font-size: 13.5px;
+      combobox-popup: 0;
     }
     QComboBox:hover {
       border-color: %7;
+    }
+    QComboBox:on {
+      border-color: %8;
     }
     QComboBox:disabled {
       color: %17;
@@ -456,15 +460,35 @@ QString buildWindowStyleSheet(const Palette &p) {
       width: 24px;
       border: none;
     }
+    QComboBox QFrame {
+      background: transparent;
+      border: none;
+    }
     QComboBox QAbstractItemView {
       background-color: %9;
       color: %2;
       border: 1px solid %10;
-      border-radius: 7px;
-      padding: 3px;
-      selection-background-color: %11;
+      border-radius: 8px;
+      padding: 4px;
+      selection-background-color: transparent;
       selection-color: %2;
       outline: none;
+    }
+    QComboBox QAbstractItemView::item {
+      min-height: 28px;
+      padding: 3px 10px;
+      border-radius: 5px;
+      border: none;
+      color: %2;
+      background-color: transparent;
+    }
+    QComboBox QAbstractItemView::item:hover {
+      background-color: %11;
+      color: %2;
+    }
+    QComboBox QAbstractItemView::item:selected {
+      background-color: %11;
+      color: %8;
     }
     QLineEdit, QPlainTextEdit {
       background-color: %1;

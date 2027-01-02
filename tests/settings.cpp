@@ -7,14 +7,18 @@
 #include "ThemePlugin.hpp"
 #include "engine.hpp"
 #include "settings.hpp"
+#include <QAbstractItemView>
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QFrame>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QStyle>
+#include <QStyledItemDelegate>
 #include <QTreeWidget>
 #include <chrono>
 #include <cstdlib>
@@ -744,8 +748,10 @@ end
     win.reloadFromDisk();
     app.processEvents();
     check(!findBtnByText(QStringLiteral("启用")) &&
-              !findBtnByText(QStringLiteral("导出")),
-          "plugin rows omit enable and export actions");
+              !findBtnByText(QStringLiteral("导出")) &&
+              !findBtnByText(QStringLiteral("导入")) &&
+              !findBtnByText(QStringLiteral("主题目录")),
+          "plugin section omits enable, export, import, and theme-folder actions");
 
     QPushButton *delBtn = findBtnByText(QStringLiteral("卸载"));
     check(delBtn != nullptr, "theme plugin 卸载 button found");
@@ -759,8 +765,21 @@ end
           "no orphaned plugin 卸载 button after uninstall");
 
     // Verify direct importThemeFromFile() (used when double-clicking .finput-theme)
+    auto visibleAccentHintText = [&win]() -> QString {
+      for (auto *lbl : win.findChildren<QLabel *>("AccentHint")) {
+        if (!lbl->isHidden() && !lbl->text().isEmpty())
+          return lbl->text();
+      }
+      return {};
+    };
+    win.importThemeFromFile(QString::fromStdString(badDir.string()));
+    app.processEvents();
+    check(!visibleAccentHintText().isEmpty(),
+          "failed importThemeFromFile surfaces error status");
     win.importThemeFromFile(QString::fromStdString(zipPkg.string()));
     app.processEvents();
+    check(visibleAccentHintText().isEmpty(),
+          "successful importThemeFromFile hides status banner without install-complete notice");
     check(win.currentSettings().colorScheme == "cyber-neon",
           "importThemeFromFile installed and enabled cyber-neon");
     check(finput::loadSettings(cfg).colorScheme == "cyber-neon",
@@ -771,6 +790,23 @@ end
     app.processEvents();
     check(finput::ui::loadUserThemes(themesDir).empty(),
           "cleanup after importThemeFromFile test");
+
+    // Verify QComboBox dropdown popups use single-layer frameless translucent containers
+    // (no nested Fusion menu frame) and QStyledItemDelegate for clean item QSS.
+    {
+      auto combos = win.findChildren<QComboBox *>();
+      check(!combos.isEmpty(), "SettingsWindow has QComboBox controls");
+      QComboBox *cb = combos.front();
+      check(cb->style()->styleHint(QStyle::SH_ComboBox_Popup, nullptr, cb) == 0,
+            "QComboBox disables Fusion menu-style overlay popup");
+      check(qobject_cast<QStyledItemDelegate *>(cb->itemDelegate()) != nullptr,
+            "QComboBox uses QStyledItemDelegate");
+      auto *popup = qobject_cast<QFrame *>(cb->view()->parentWidget());
+      check(popup != nullptr && popup->frameShape() == QFrame::NoFrame &&
+                popup->testAttribute(Qt::WA_TranslucentBackground) &&
+                (popup->windowFlags() & Qt::NoDropShadowWindowHint),
+            "QComboBox popup container is frameless and translucent");
+    }
 
     // Platform gating: themes restricted to unsupported platforms stay hidden and
     // cannot be installed on the wrong OS/distro.

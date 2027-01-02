@@ -3,6 +3,7 @@
 #ifdef Q_OS_LINUX
 #include "../platforms/linux/GnomeAppearance.hpp"
 #endif
+#include <QAbstractItemView>
 #include <QApplication>
 #include <QComboBox>
 #include <QCoreApplication>
@@ -17,6 +18,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFontDatabase>
+#include <QFrame>
 #include <QGraphicsOpacityEffect>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -41,6 +43,7 @@
 #include <QShortcut>
 #include <QStackedWidget>
 #include <QStandardPaths>
+#include <QStyledItemDelegate>
 #include <QStyleOption>
 #include <QTime>
 #include <QTemporaryDir>
@@ -140,11 +143,64 @@ protected:
 class ChevronStyle final : public QProxyStyle {
   QColor arrowColor;
 
+  static bool isComboPopupContainer(const QWidget *w) {
+    return w && qobject_cast<const QFrame *>(w) &&
+           qobject_cast<const QComboBox *>(w->parentWidget());
+  }
+
+  static void styleComboPopup(QFrame *popup) {
+    if (!popup)
+      return;
+    popup->setFrameShape(QFrame::NoFrame);
+    popup->setLineWidth(0);
+    popup->setAutoFillBackground(false);
+    popup->setContentsMargins(0, 3, 0, 3);
+    if (auto *lay = popup->layout())
+      lay->setContentsMargins(0, 0, 0, 0);
+    const Qt::WindowFlags need =
+        Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint;
+    if (!popup->isVisible() && (popup->windowFlags() & need) != need)
+      popup->setWindowFlags(popup->windowFlags() | need);
+    if (!popup->testAttribute(Qt::WA_TranslucentBackground))
+      popup->setAttribute(Qt::WA_TranslucentBackground, true);
+  }
+
 public:
   explicit ChevronStyle(const QColor &c) : QProxyStyle("fusion"), arrowColor(c) {}
   void setArrowColor(const QColor &c) { arrowColor = c; }
+
+  int styleHint(StyleHint hint, const QStyleOption *opt = nullptr,
+                const QWidget *w = nullptr,
+                QStyleHintReturn *returnData = nullptr) const override {
+    if (hint == SH_ComboBox_Popup)
+      return 0;
+    return QProxyStyle::styleHint(hint, opt, w, returnData);
+  }
+
+  void polish(QWidget *w) override {
+    QProxyStyle::polish(w);
+    if (auto *cb = qobject_cast<QComboBox *>(w)) {
+      if (!qobject_cast<QStyledItemDelegate *>(cb->itemDelegate()))
+        cb->setItemDelegate(new QStyledItemDelegate(cb));
+      if (auto *view = cb->view()) {
+        view->setFrameShape(QFrame::NoFrame);
+        view->setAutoFillBackground(false);
+        if (auto *vp = view->viewport())
+          vp->setAutoFillBackground(false);
+        if (auto *popup = qobject_cast<QFrame *>(view->parentWidget()))
+          styleComboPopup(popup);
+      }
+    } else if (isComboPopupContainer(w)) {
+      styleComboPopup(qobject_cast<QFrame *>(w));
+    }
+  }
+
   void drawPrimitive(PrimitiveElement elem, const QStyleOption *opt,
                      QPainter *p, const QWidget *w) const override {
+    if (elem == PE_Frame && isComboPopupContainer(w))
+      return;
+    if (elem == PE_FrameFocusRect && qobject_cast<const QAbstractItemView *>(w))
+      return;
     if (elem == PE_IndicatorArrowDown && opt) {
       p->save();
       p->setRenderHint(QPainter::Antialiasing, true);
@@ -1051,32 +1107,7 @@ void SettingsWindow::buildAppearancePage() {
   themeOptionsSection->hide();
   vl->addWidget(themeOptionsSection);
 
-  // Theme Plugins section header + Import & Open Themes Folder buttons
-  auto *hdrRow = new QHBoxLayout();
-  hdrRow->setContentsMargins(1, 18, 0, 8);
-  hdrRow->setSpacing(8);
-  auto *plugHeading = new QLabel();
-  plugHeading->setObjectName("GroupHeading");
-  auto *importBtn = new QPushButton();
-  importBtn->setObjectName("HeaderActionButton");
-  importBtn->setCursor(Qt::PointingHandCursor);
-  connect(importBtn, &QPushButton::clicked, this,
-          &SettingsWindow::importThemeDialog);
-  auto *openDirBtn = new QPushButton();
-  openDirBtn->setObjectName("HeaderActionButton");
-  openDirBtn->setCursor(Qt::PointingHandCursor);
-  auto openThemesFolder = [this]() {
-    auto dir = userThemesDir(path);
-    std::error_code ec;
-    std::filesystem::create_directories(dir, ec);
-    QDesktopServices::openUrl(
-        QUrl::fromLocalFile(QString::fromStdU16String(dir.u16string())));
-  };
-  connect(openDirBtn, &QPushButton::clicked, this, openThemesFolder);
-  hdrRow->addWidget(plugHeading, 1);
-  hdrRow->addWidget(importBtn, 0);
-  hdrRow->addWidget(openDirBtn, 0);
-  vl->addLayout(hdrRow);
+  makeGroupHeading(vl, "ThemePlugins");
 
   QVBoxLayout *plugCard = nullptr;
   makePanelCard(vl, plugCard, 12, 12);
@@ -1090,16 +1121,11 @@ void SettingsWindow::buildAppearancePage() {
   themePluginStatusLabel->hide();
   plugCard->addWidget(themePluginStatusLabel);
 
-  retranslators.push_back(
-      [this, plugHeading, importBtn, openDirBtn](bool ja) {
-        plugHeading->setText(ui::trUi("ThemePlugins", ja));
-        importBtn->setText(ui::trUi("ImportTheme", ja));
-        openDirBtn->setText(ja ? QStringLiteral("テーマフォルダ")
-                               : QStringLiteral("主题目录"));
-        if (themeOptionsHeading)
-          themeOptionsHeading->setText(ja ? QStringLiteral("テーマオプション")
-                                          : QStringLiteral("主题选项"));
-      });
+  retranslators.push_back([this](bool ja) {
+    if (themeOptionsHeading)
+      themeOptionsHeading->setText(ja ? QStringLiteral("テーマオプション")
+                                      : QStringLiteral("主题选项"));
+  });
 
   vl->addStretch(1);
   pages->addWidget(page);
@@ -1378,6 +1404,10 @@ void SettingsWindow::rebuildThemePluginsList() {
         retranslateUi();
         updatePreviews();
         saveNow();
+        if (themePluginStatusLabel) {
+          themePluginStatusLabel->clear();
+          themePluginStatusLabel->hide();
+        }
       } else if (themePluginStatusLabel) {
         themePluginStatusLabel->setText(QString::fromStdString(err));
         themePluginStatusLabel->show();
@@ -1413,11 +1443,8 @@ void SettingsWindow::importThemeFromFile(const QString &filePath) {
     updatePreviews();
     saveNow();
     if (themePluginStatusLabel) {
-      themePluginStatusLabel->setText(
-          (japanese ? QStringLiteral("インストール完了: ")
-                    : QStringLiteral("已安装并启用：")) +
-          QString::fromStdString(installedId));
-      themePluginStatusLabel->show();
+      themePluginStatusLabel->clear();
+      themePluginStatusLabel->hide();
     }
   } else if (themePluginStatusLabel) {
     themePluginStatusLabel->setText(
