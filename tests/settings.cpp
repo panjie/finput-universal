@@ -320,12 +320,20 @@ collectgarbage("collect")
         "DangerButton uses translucent dangerTint rgba instead of opaque hex");
   check(finput::Settings{}.candidateFont == "Noto Sans CJK SC Light",
         "default candidate font is Noto Sans CJK SC Light");
-  check(darkStyle.contains("font-weight: 700;") &&
-            darkStyle.contains("font-family: \"Noto Sans CJK SC\""),
-        "settings window titles use Noto Sans CJK SC Bold");
-
   // Switch shortcut combo on Input page.
   win.selectPage(0);
+  auto *sectionTitle = win.findChild<QLabel *>("SectionTitle");
+  auto *rowTitle = win.findChild<QLabel *>("RowTitle");
+  check(sectionTitle && rowTitle, "settings page has section and row titles");
+  sectionTitle->ensurePolished();
+  rowTitle->ensurePolished();
+  const QStringList settingsFonts = {"Noto Sans CJK SC", "Noto Sans SC"};
+  check(sectionTitle->font().families().mid(0, 2) == settingsFonts &&
+            sectionTitle->font().weight() == QFont::Bold,
+        "settings section titles request Noto Sans SC families with bold weight");
+  check(rowTitle->font().families().mid(0, 2) == settingsFonts,
+        "settings row titles request the same Noto Sans SC families");
+
   QComboBox *switchBox = nullptr;
   for (auto *cb : win.findChildren<QComboBox *>()) {
     if (cb->findData("Ctrl+J") >= 0) {

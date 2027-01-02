@@ -242,10 +242,12 @@ QString buildWindowStyleSheet(const Palette &p) {
   disabledSoft.setAlphaF(0.32);
 
   return QString(R"(
+    * {
+      font-family: "Noto Sans CJK SC", "Noto Sans SC", "Noto Sans", sans-serif;
+    }
     QMainWindow, QWidget#ContentSurface {
       background-color: %1;
       color: %2;
-      font-family: "Noto Sans CJK SC", "Noto Sans SC", "Noto Sans", sans-serif;
       font-size: 14px;
     }
     QWidget#NavRail {
@@ -253,7 +255,6 @@ QString buildWindowStyleSheet(const Palette &p) {
     }
     QLabel#BrandTitle {
       color: %4;
-      font-family: "Noto Sans CJK SC", "Noto Sans SC", "Noto Sans", sans-serif;
       font-size: 23px;
       font-weight: 700;
       background: transparent;
@@ -273,7 +274,6 @@ QString buildWindowStyleSheet(const Palette &p) {
     }
     QLabel#SectionTitle {
       color: %2;
-      font-family: "Noto Sans CJK SC", "Noto Sans SC", "Noto Sans", sans-serif;
       font-size: 27px;
       font-weight: 700;
       background: transparent;
@@ -285,7 +285,6 @@ QString buildWindowStyleSheet(const Palette &p) {
     }
     QLabel#GroupHeading {
       color: %2;
-      font-family: "Noto Sans CJK SC", "Noto Sans SC", "Noto Sans", sans-serif;
       font-size: 16px;
       font-weight: 700;
       background: transparent;
