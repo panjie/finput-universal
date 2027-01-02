@@ -66,20 +66,29 @@ def main():
                 "QT_IM_MODULE", "XMODIFIERS"):
         print(key, os.getenv(key, "未设置"))
     if ("GNOME" in os.getenv("XDG_CURRENT_DESKTOP", "").split(":")
-            and os.getenv("XDG_SESSION_TYPE") == "wayland" and os.getenv("DISPLAY")
-            and os.getenv("QT_QPA_PLATFORM", "") in ("", "xcb")):
-        if os.getenv("FINPUT_GNOME_PANEL") == "custom":
+            and os.getenv("XDG_SESSION_TYPE") == "wayland"):
+        if os.getenv("FINPUT_GNOME_PANEL") == "shell":
+            print("当前终端指定由 GNOME Shell 显示候选卡片。")
+        elif os.getenv("FINPUT_GNOME_PANEL") == "custom":
             print("当前终端指定使用 Finput 自绘候选窗。")
         else:
             print("支持客户端候选窗的 Wayland 输入框默认自行定位，无需扩展。")
-        status = subprocess.run([
+        probe = [
             "busctl", "--user", "--auto-start=no", "--timeout=2", "call",
-            "org.gnome.Shell", "/org/finput/Position", "org.finput.Position", "GetOrigin"
-        ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        if status.returncode:
-            print("自绘候选窗的可选定位扩展未连接。")
+            "org.gnome.Shell", "/org/finput/Position", "org.finput.Position"
+        ]
+        def connected(name):
+            return subprocess.run([*probe, name], stdout=subprocess.DEVNULL,
+                                  stderr=subprocess.DEVNULL).returncode == 0
+
+        if not connected("Probe"):
+            print("GNOME Shell 候选窗扩展未连接或仅支持旧版定位接口。")
         else:
-            print("GNOME 候选窗定位扩展已连接。")
+            print("GNOME Shell 候选窗扩展已连接。")
+            if connected("VoiceProbe") and connected("Accent"):
+                print("GNOME 顶栏、听写和强调色接口已加载。")
+            else:
+                print("当前会话仍在使用旧版扩展，升级后请注销并重新登录。")
     packages = ("fcitx5-autostart", "fcitx5-configtool", "fcitx5-gtk3",
                 "fcitx5-gtk4", "fcitx5-qt6")
     missing = [p for p in packages if subprocess.run(["rpm", "-q", "--quiet", p]).returncode]

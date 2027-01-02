@@ -30,6 +30,10 @@ DefaultIM=finput
 Name=keyboard-us
 [Groups/0/Items/1]
 Name=finput
+[Groups/0/Items/2]
+Name=finput-ja
+[Groups/0/Items/3]
+Name=finput-en
 [GroupOrder]
 0=Default
 PROFILE
@@ -44,7 +48,7 @@ public:
     using QLineEdit::QLineEdit;
     void inputMethodEvent(QInputMethodEvent *event) override {
         if (event->preeditString().size() >= 3)
-            move(10, 80);
+            move(qEnvironmentVariableIsSet("FINPUT_MONITOR_SCALE") ? 380 : 10, 80);
         QLineEdit::inputMethodEvent(event);
     }
 };
@@ -53,7 +57,7 @@ int main(int argc, char **argv) {
     QWidget form;
     form.resize(520, 150);
     Entry entry(&form);
-    entry.setGeometry(10, 10, 500, 50);
+    entry.setGeometry(10, 10, qEnvironmentVariableIsSet("FINPUT_MONITOR_SCALE") ? 130 : 500, 50);
     form.show();
     entry.setFocus();
     QObject::connect(&entry, &QLineEdit::returnPressed, [&] {
@@ -63,16 +67,47 @@ int main(int argc, char **argv) {
     return app.exec();
 }
 CPP
-timeout -k 3 60 dbus-run-session -- bash -eu <<'SESSION' >"$home/log" 2>&1 || { tail -45 "$home/log"; exit 1; }
+if [[ ${1:-} == monitors ]]; then
+    export FINPUT_MONITOR_SCALE=${2:-1.5}
+    set -- shell
+else
+    unset FINPUT_MONITOR_SCALE
+fi
+if [[ ${1:-} == shell ]]; then
+    export FINPUT_GNOME_PANEL=shell FINPUT_POPUP="$build/finput-candidates"
+    extensions="$XDG_DATA_HOME/gnome-shell/extensions"
+    mkdir -p "$extensions"
+    cp -r platforms/linux/gnome/finput-position@finput "$extensions/"
+    if [[ -n ${FINPUT_MONITOR_SCALE:-} ]]; then
+        cat tests/gnome-monitors.js >>"$extensions/finput-position@finput/extension.js"
+    fi
+    test_extension="$extensions/finput-position@finput/extension.js"
+    sed -i '/<method name="Probe"/i\    <method name="TestControls"><arg type="s"/><arg type="s" direction="out"/></method>' "$test_extension"
+    cat tests/gnome-controls.js >>"$test_extension"
+    # Only the isolated copy logs actor geometry. No screenshot service needed.
+    sed -i '/this._actor.show();/a\            console.log("FinputFrame", ...this._actor.get_position(), ...this._actor.get_size(), ...global.get_pointer().slice(0,2), GLib.compute_checksum_for_data(GLib.ChecksumType.SHA256, pixels));' "$extensions/finput-position@finput/extension.js"
+    printf '{"Theme":"Light","CandidateLines":2,"PageSize":3,"Horizontal":true}\n' >"$FINPUT_CONFIG"
+fi
+timeout -k 3 60 dbus-run-session -- bash -eu <<'SESSION' >"$home/log" 2>&1 || { tail -50 "$home/log"; tail -65 "$home/shell"; exit 1; }
 gsettings set org.gnome.shell welcome-dialog-last-shown-version "50.0"
-gsettings set org.gnome.shell disable-user-extensions true
-gnome-shell --headless --wayland --virtual-monitor 1280x800 --wayland-display wayland-test >"$HOME/shell" 2>&1 &
+if [[ ${FINPUT_GNOME_PANEL:-} == shell ]]; then
+    gsettings set org.gnome.shell enabled-extensions "['finput-position@finput']"
+else
+    gsettings set org.gnome.shell disable-user-extensions true
+fi
+monitors=(--virtual-monitor 1280x800)
+if [[ -n ${FINPUT_MONITOR_SCALE:-} ]]; then
+    gsettings set org.gnome.mutter experimental-features "['scale-monitor-framebuffer']"
+    monitors=(--virtual-monitor 2880x1800 --virtual-monitor 1920x1080)
+fi
+gnome-shell --headless --wayland "${monitors[@]}" --wayland-display wayland-test >"$HOME/shell" 2>&1 &
 shell=$!
 trap 'kill "$shell" || true' EXIT
 sleep 4
 export WAYLAND_DISPLAY=wayland-test
-# Simulate XWayland availability for the addon, without connecting to X11.
-DISPLAY=:99 fcitx5 --disable=all --enable=dbus,dbusfrontend,keyboard,finput,classicui >"$HOME/fcitx" 2>&1 &
+# Only the client-panel test simulates XWayland availability.
+if [[ ${FINPUT_GNOME_PANEL:-} != shell ]]; then export DISPLAY=:99; fi
+fcitx5 --disable=all --enable=dbus,dbusfrontend,keyboard,finput,classicui >"$HOME/fcitx" 2>&1 &
 sleep 1
 python3 packaging/linux/finput-gnome --theme
 rg -qx 'Theme=finput' "$XDG_CONFIG_HOME/fcitx5/conf/classicui.conf"

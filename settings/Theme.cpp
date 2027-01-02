@@ -1,4 +1,7 @@
 #include "Theme.hpp"
+#ifdef Q_OS_LINUX
+#include "../platforms/linux/GnomeAppearance.hpp"
+#endif
 #include <QApplication>
 #include <QDateTime>
 #include <QLocale>
@@ -88,6 +91,10 @@ QString rgba(const QColor &c) {
 } // namespace
 
 bool isSystemDark() {
+#ifdef Q_OS_LINUX
+  if (auto *desktop = GnomeAppearance::get(); desktop && desktop->dark)
+    return *desktop->dark;
+#endif
   if (auto *hints = QGuiApplication::styleHints()) {
     auto scheme = hints->colorScheme();
     if (scheme == Qt::ColorScheme::Dark)
@@ -112,6 +119,12 @@ QString effectiveColorScheme(const std::string &scheme, int seed) {
                           static_cast<int>(kColorSchemes.size()));
     return QString::fromLatin1(kColorSchemes[idx].id);
   }
+#ifdef Q_OS_LINUX
+  if (scheme == "GNOME") {
+    if (auto *desktop = GnomeAppearance::get())
+      return "GNOME-" + desktop->accent;
+  }
+#endif
   QString q = QString::fromStdString(scheme);
   for (const auto &s : kColorSchemes) {
     if (q == s.id)
@@ -121,6 +134,32 @@ QString effectiveColorScheme(const std::string &scheme, int seed) {
 }
 
 Palette buildPalette(const QString &scheme, bool dark) {
+#ifdef Q_OS_LINUX
+  if (scheme.startsWith("GNOME-")) {
+    // Use coordinated Finput surfaces and contrasting accent shades.
+    struct Accent { const char *id, *base, *light, *dark; };
+    static constexpr Accent accents[] = {
+        {"blue", "Indigo", "#1c71d8", "#99c1f1"},
+        {"teal", "Green", "#007d78", "#7bdad5"},
+        {"green", "Green", "#187642", "#8ff0a4"},
+        {"yellow", "Amber", "#906300", "#f9e06a"},
+        {"orange", "Amber", "#b34b00", "#ffbe6f"},
+        {"red", "Sakura", "#c01c28", "#ff9999"},
+        {"pink", "Sakura", "#b51b68", "#ffa1cf"},
+        {"purple", "Wisteria", "#813d9c", "#dc8add"},
+        {"slate", "Ink", "#52616e", "#c0bfbc"}};
+    for (const auto &a : accents) {
+      if (scheme.mid(6) != a.id)
+        continue;
+      auto p = buildPalette(a.base, dark);
+      p.mark = p.accent = QColor(dark ? a.dark : a.light);
+      p.candidateEdge = p.accent;
+      p.onAccent = QColor(dark ? "#151515" : "#ffffff");
+      return p;
+    }
+    return buildPalette("Indigo", dark);
+  }
+#endif
   if (scheme == "Indigo") {
     return dark ? makePalette(true, "#151B24", "#EAEFF7", "#1D2634", "#A5B4C9",
                               "#9DC2F5", "#13233A", "#314054", "#2A3C54",

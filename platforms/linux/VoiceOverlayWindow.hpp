@@ -1,5 +1,7 @@
 #pragma once
 #include "desktop.hpp"
+#include "ShellPanel.hpp"
+#include "GnomeAppearance.hpp"
 #include "ThemePlugin.hpp"
 #include "settings.hpp"
 #include "voice/overlay_spec.hpp"
@@ -50,6 +52,8 @@ class VoiceOverlayWindow final : public QRasterWindow {
   static constexpr qreal kMargin = Spec::kMarginDip;
   static constexpr qreal kPillHeight = Spec::kPillHeightDip;
 
+  ShellPanel *shell;
+  qint64 lastAppearanceCheck = 0;
   Settings settings;
   uint64_t settingsStamp = 0;
   uint64_t themesStamp = 0;
@@ -174,17 +178,22 @@ class VoiceOverlayWindow final : public QRasterWindow {
     auto tstamp = ui::themesDirStamp(tdir);
     if (!force && stamp == settingsStamp && tstamp == themesStamp)
       return;
+    const bool preferencesChanged = stamp != settingsStamp;
     settingsStamp = stamp;
     themesStamp = tstamp;
     settings = stamp ? loadSettings(path) : Settings{};
     dark = settings.theme == "Dark" ||
-           (settings.theme == "System" && ui::isSystemDark());
+           (settings.theme == "System" && (shell ? shell->dark : ui::isSystemDark()));
     themeRuntime.sync(settings, tdir, dark, tstamp);
     pal = themeRuntime.palette();
-    position = settings.voiceOverlayPosition == "top" ? "top" : "bottom";
-    languageCode = QString::fromStdString(settings.voiceLanguage);
-    japaneseUi = ui::isJapaneseUi(settings.uiLanguage);
-    updateLanguageBadge();
+    // A delayed desktop theme notification must not undo the active
+    // dictation session's explicit position or resolved language.
+    if (renderState == VoiceOverlayState::Hidden || preferencesChanged) {
+      position = settings.voiceOverlayPosition == "top" ? "top" : "bottom";
+      languageCode = QString::fromStdString(settings.voiceLanguage);
+      japaneseUi = ui::isJapaneseUi(settings.uiLanguage);
+      updateLanguageBadge();
+    }
   }
 
   struct LayoutMetrics {
@@ -309,7 +318,29 @@ class VoiceOverlayWindow final : public QRasterWindow {
     }
     displayRms += (targetRms - displayRms) * (targetRms > displayRms ? 0.55f : 0.28f);
 
+    if (now - lastAppearanceCheck >= 500) {
+      lastAppearanceCheck = now;
+      syncAppearance(false);
+    }
     const auto m = computeLayout(now);
+    if (shell) {
+      if (shell->uploading())
+        return;
+      const QSize canvas(m.totalW, m.totalH);
+      QImage image(canvas * shell->outputScale, QImage::Format_RGBA8888_Premultiplied);
+      if (image.isNull())
+        return;
+      image.setDevicePixelRatio(shell->outputScale);
+      {
+        QPainter painter(&image);
+        paintFrame(painter, canvas, now);
+      }
+      const bool top = position == "top";
+      const int margin = qRound(top ? Spec::kTopEdgeOffsetDip - kMargin - m.overhangPad + slideOffset
+                                    : Spec::kBottomEdgeOffsetDip - kMargin - slideOffset);
+      shell->presentVoice(top, margin, m.isRec && !fadingOut, image);
+      return;
+    }
     positionAndResize(m, slideOffset);
     update();
   }
@@ -636,7 +667,16 @@ protected:
   }
 
 public:
-  explicit VoiceOverlayWindow(int fd = -1) {
+  explicit VoiceOverlayWindow(int fd = -1, ShellPanel *panel = nullptr) : shell(panel) {
+    if (shell) {
+      connect(shell, &ShellPanel::output, this, [this](uint, int scale) {
+        shell->outputScale = std::clamp(scale, 1, 4);
+      });
+      connect(shell, &ShellPanel::colorScheme, this, [this](bool value) {
+        shell->dark = value;
+        syncAppearance(true);
+      });
+    }
     auto flags = Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus | Qt::Tool |
                  Qt::WindowTransparentForInput;
     if (QGuiApplication::platformName() == "xcb")
@@ -657,11 +697,13 @@ public:
     }
 #endif
 
+    if (auto *desktop = GnomeAppearance::get())
+      connect(desktop, &GnomeAppearance::changed, this, [this] { syncAppearance(true); });
     clock.start();
     syncAppearance(true);
 
     animTimer.setTimerType(Qt::PreciseTimer);
-    animTimer.setInterval(kAnimIntervalMs);
+    animTimer.setInterval(shell ? 33 : kAnimIntervalMs);
     connect(&animTimer, &QTimer::timeout, this, [this] { tick(); });
 
     autoHideTimer.setSingleShot(true);
@@ -734,6 +776,8 @@ public:
   }
 
   void hideImmediate() {
+    if (shell)
+      shell->clear();
     autoHideTimer.stop();
     animTimer.stop();
     fadingOut = false;

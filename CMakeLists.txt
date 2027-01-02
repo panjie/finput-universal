@@ -178,7 +178,9 @@ endif()
 find_package(Qt6 COMPONENTS Widgets QUIET)
 pkg_check_modules(LIBZIP REQUIRED IMPORTED_TARGET libzip)
 if(Qt6Widgets_FOUND)
+  find_package(Qt6 REQUIRED COMPONENTS DBus)
   list(APPEND FINPUT_SETTINGS_SOURCES
+    platforms/linux/GnomeAppearance.hpp
     settings/ImmersiveWindow.cpp
     settings/ImmersiveWindow.hpp
     platforms/linux/settings_backend.cpp)
@@ -188,7 +190,7 @@ if(Qt6Widgets_FOUND)
   set_target_properties(finput-settings PROPERTIES AUTOMOC ON)
   target_include_directories(finput-settings PRIVATE settings)
   target_compile_definitions(finput-settings PRIVATE FINPUT_VERSION="${PROJECT_VERSION}")
-  target_link_libraries(finput-settings PRIVATE finput-config Qt6::Widgets PkgConfig::LUA PkgConfig::LIBZIP)
+  target_link_libraries(finput-settings PRIVATE finput-config Qt6::DBus Qt6::Widgets PkgConfig::LUA PkgConfig::LIBZIP)
   install(TARGETS finput-settings RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT candidate-update)
   install(FILES platforms/linux/finput-settings.desktop
           DESTINATION ${CMAKE_INSTALL_DATADIR}/applications
@@ -203,7 +205,7 @@ if(Qt6Widgets_FOUND)
     set_target_properties(settings-test PROPERTIES AUTOMOC ON)
     target_compile_definitions(settings-test PRIVATE FINPUT_VERSION="${PROJECT_VERSION}")
     target_include_directories(settings-test PRIVATE settings)
-    target_link_libraries(settings-test PRIVATE finput-core finput-config Qt6::Widgets PkgConfig::LUA PkgConfig::LIBZIP)
+    target_link_libraries(settings-test PRIVATE finput-core finput-config Qt6::DBus Qt6::Widgets PkgConfig::LUA PkgConfig::LIBZIP)
     add_dependencies(settings-test finput-data finput-cli)
     add_test(NAME immersive-addon COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/isolated.py $<TARGET_FILE:fcitx-test> immersive)
     add_test(NAME settings COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/isolated.py
@@ -237,9 +239,10 @@ if(BUILD_TESTING AND FINPUT_FULL_DATA
 endif()
 
 if(Qt6Widgets_FOUND)
-  find_package(Qt6 REQUIRED COMPONENTS DBus)
   qt6_add_resources(mode_icons resources/modes/icons.qrc)
   add_executable(finput-candidates ${mode_icons} platforms/linux/candidate.cpp settings/CandidateCard.cpp settings/SeasonalEffect.cpp settings/Theme.cpp settings/ThemeLua.cpp settings/ThemePlugin.cpp)
+  set_target_properties(finput-candidates PROPERTIES AUTOMOC ON)
+  target_sources(finput-candidates PRIVATE platforms/linux/ShellPanel.hpp platforms/linux/GnomeAppearance.hpp)
   target_include_directories(finput-candidates PRIVATE settings)
   target_link_libraries(finput-candidates PRIVATE Qt6::DBus finput-config Qt6::Widgets PkgConfig::LUA PkgConfig::LIBZIP)
   find_package(LayerShellQt QUIET)
@@ -255,6 +258,8 @@ if(Qt6Widgets_FOUND)
 endif()
 if(BUILD_TESTING AND Qt6Widgets_FOUND)
   add_executable(popup-test ${mode_icons} tests/popup.cpp settings/CandidateCard.cpp settings/SeasonalEffect.cpp settings/Theme.cpp settings/ThemeLua.cpp settings/ThemePlugin.cpp)
+  set_target_properties(popup-test PROPERTIES AUTOMOC ON)
+  target_sources(popup-test PRIVATE platforms/linux/ShellPanel.hpp platforms/linux/GnomeAppearance.hpp)
   target_include_directories(popup-test PRIVATE settings platforms/linux)
   target_link_libraries(popup-test PRIVATE Qt6::DBus finput-core Qt6::Widgets PkgConfig::LUA PkgConfig::LIBZIP)
   if(LayerShellQt_FOUND)

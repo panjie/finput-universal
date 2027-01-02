@@ -1053,6 +1053,7 @@ void ThemeRuntime::sync(const Settings &settings, const fs::path &themesDir,
 
   std::ostringstream key;
   key << settings.colorScheme << '|' << settings.colorSeed << '|'
+      << effectiveColorScheme(settings.colorScheme, settings.colorSeed).toStdString() << '|'
       << settings.effectId << '|' << settings.effectSeed << '|' << dark << '|'
       << stamp;
   for (const auto &[pid, om] : settings.themeOptions) {

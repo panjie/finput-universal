@@ -3,7 +3,7 @@
 | 目标系统 | 软件包示例 | Fcitx5 插件目录 |
 | --- | --- | --- |
 | Ubuntu 26.04 amd64 | `fcitx5-finput_0.1.0-1_amd64.deb` | `/usr/lib/x86_64-linux-gnu/fcitx5` |
-| Fedora 44 x86_64 | `fcitx5-finput-0.1.0-2.fc44.x86_64.rpm` | `/usr/lib64/fcitx5` |
+| Fedora 44 x86_64 | `fcitx5-finput-0.1.0-9.fc44.x86_64.rpm` | `/usr/lib64/fcitx5` |
 
 这两个包分别在目标发行版上编译，包含中日文词库、索引、四项模型、Fcitx5 插件、设置和候选窗。离线听写模型需另行安装。其他发行版或更早版本的系统库可能不满足依赖。
 
@@ -16,7 +16,7 @@
 sudo apt install ./fcitx5-finput_0.1.0-1_amd64.deb
 
 # Fedora
-sudo dnf install ./fcitx5-finput-0.1.0-2.fc44.x86_64.rpm
+sudo dnf install ./fcitx5-finput-0.1.0-9.fc44.x86_64.rpm
 ```
 
 将桌面输入法框架设为 Fcitx5，重新登录或重启 Fcitx5，在输入法组中添加 Finput 中文、日文和英文。运行 `finput-engine --models` 应显示 `zh=1 zh_rerank=1 ja_lattice=1 ja_s9=1`。这两个发行版上的 Fcitx5 版本与项目原生 Wayland 定位接口的目标版本 5.1.24 不同，原生定位回退到 ClassicUI。
@@ -25,7 +25,9 @@ sudo dnf install ./fcitx5-finput-0.1.0-2.fc44.x86_64.rpm
 
 ## Fedora GNOME Wayland
 
-RPM 第 2 版推荐安装 `fcitx5-autostart`、`fcitx5-configtool`、`fcitx5-gtk3`、`fcitx5-gtk4` 和 `fcitx5-qt6`。若关闭了弱依赖，或是从旧版本升级，请检查这些包是否已安装。使用 Qt 5 应用时可另装 `fcitx5-qt5`。
+RPM 推荐安装 `fcitx5-autostart`、`fcitx5-configtool`、`fcitx5-gtk3`、`fcitx5-gtk4` 和 `fcitx5-qt6`。若关闭了弱依赖，或是从旧版本升级，请检查这些包是否已安装。使用 Qt 5 应用时可另装 `fcitx5-qt5`。
+
+Fedora 44 的 `0.1.0-9` 新增 GNOME Shell 50 顶栏语言菜单和可选的原生候选窗。启用原生模式后，可使用多行候选、跟随 GNOME 强调色，并在 Shell 中显示听写悬浮窗。升级后如需使用这些功能，请重新登录以加载扩展，再按下文启用 Shell 模式。
 
 安装后注销并重新登录，在桌面终端以普通用户运行以下命令。
 
@@ -47,9 +49,33 @@ GNOME Wayland 下，同时支持客户端候选面板和相对光标坐标的输
 
 **已知限制：Finput 设置里的主题和配色不改变客户端面板。** 深浅色、配色和季节特效只作用于 Finput 自绘候选窗和听写悬浮窗。客户端面板读取的是 Fcitx5 的主题，需要在 Fcitx5 配置工具的「经典用户界面」中修改主题、深色主题和字体；本机可选 `default`、`default-dark` 和 `finput`，修改后对所有使用 Fcitx5 面板的输入法生效。
 
+#### GNOME Shell 50 原生候选窗
+
+新版 RPM 随附 Finput 扩展，沿用旧定位扩展的标识。安装或更新后若 Shell 仍加载旧版，请注销并重新登录。保存正在输入的内容后运行以下命令，最后一条会重启 Fcitx5。
+
+```bash
+gnome-extensions enable finput-position@finput
+finput-gnome
+FINPUT_GNOME_PANEL=shell fcitx5 -rd
+```
+
+检查输出应包含「GNOME Shell 候选窗扩展已连接」。在 Finput 设置中选择每行 3 个、2 行，输入 `nihao`，再切换深浅色检查效果。此模式不要求 XWayland。Qt 离屏绘制候选卡片，通过会话 D-Bus 定向发送图像，Shell 负责显示、跟随窗口和回传鼠标坐标。多行、主题、手势和语言图标共用 Finput 的绘制与交互代码。
+
+**顶栏**　扩展启用后，当前 Fcitx5 组包含 Finput 时显示语言标记。中、あ、EN 对应中文、日文和英文，US 对应系统美式键盘。左键打开当前组菜单，圆点标记当前输入法，底部可打开 Finput 设置。右键依次轮换组内条目。切换应用后标记随焦点刷新，快捷键切换的显示可能延迟约一秒。
+
+**听写**　Shell 模式下，听写胶囊在焦点窗口所在屏幕的工作区顶部或底部居中，位置可在语音设置中选择。胶囊允许鼠标穿透，显示准备、录音频谱、计时、识别、预览和提示。录音时顶栏同时显示麦克风，结束后消失。扩展仅显示听写程序发送的图像，不访问麦克风。旧版扩展缺少语音接口时沿用独立悬浮窗。
+
+**外观**　深浅色选择「系统」后跟随 GNOME 明暗偏好。启用新版扩展时，主题色一栏增加「跟随 GNOME 强调色」色块，选中后设置预览、自绘候选卡片和听写胶囊将同步调整。深浅色和强调色可独立设置。原来的内置配色、随机轮换、主题插件仍可选，不会自动覆盖个人选择。顶栏和菜单沿用 Shell 样式。
+
+多屏时，扩展根据光标所在屏幕的工作区定位，空间不足时向上展开。窗口横跨两屏时，以光标为准。缺少光标位置时，使用窗口中心附近屏幕的底部。缩放变化时按目标屏幕重新绘制，图像最多按四倍分辨率生成，过大的候选卡片会降低渲染倍率。升级扩展后需重新登录才能加载新代码。
+
+环境变量只对这次启动的 Fcitx5 生效。长期使用可将它加到现有 Fcitx5 启动命令。运行 `env -u FINPUT_GNOME_PANEL fcitx5 -rd` 恢复默认模式。扩展未加载、版本过旧、渲染失败或缺少焦点窗口时回退到 Fcitx5 面板。此模式面向有焦点窗口的应用，Shell 搜索框不在支持范围内。
+
+#### XWayland 自绘候选窗
+
 XWayland 应用提供全局坐标时保留自绘候选窗。若想让支持客户端面板的应用也使用自绘窗口，可在启动 Fcitx5 时设置 `FINPUT_GNOME_PANEL=custom`，例如 `FINPUT_GNOME_PANEL=custom fcitx5 -rd`。自绘窗口要求 XWayland 且 `QT_QPA_PLATFORM` 未指定或为 xcb。只有相对坐标时，可用 `gnome-extensions enable finput-position@finput` 启用 RPM 随附的 GNOME 50 扩展提供窗口原点，无法定位时显示在屏幕下方。无 XWayland 时回退到 Fcitx5 面板。
 
-GNOME Shell 搜索框等界面可能需要 [Kimpanel 扩展](https://fcitx-im.org/wiki/Using_Fcitx_5_on_Wayland#GNOME)。听写悬浮窗在有 XWayland 且未指定 Qt 平台时优先使用 X11，纯 Wayland 下位置由桌面决定。
+GNOME Shell 搜索框等界面可能需要 [Kimpanel 扩展](https://fcitx-im.org/wiki/Using_Fcitx_5_on_Wayland#GNOME)。独立听写悬浮窗在有 XWayland 且未指定 Qt 平台时优先使用 X11，纯 Wayland 下位置由桌面决定。
 
 ### 桌面复测
 
@@ -61,6 +87,10 @@ GNOME Shell 搜索框等界面可能需要 [Kimpanel 扩展](https://fcitx-im.or
 ### 无头回归
 
 在 Fedora 44 安装 GNOME Shell、Zenity 4、Python GObject、Qt6 开发库、Fcitx5 开发库和 GTK4、Qt6 输入模块后，运行 `FINPUT_BUILD=build/rpm bash tests/gnome-client.sh`。测试在独立 D-Bus 和无头 GNOME 会话中禁用扩展，向 GTK4 和 Qt6 文本框输入 `nihao`，检查 Wayland 弹窗锚点移动、空格上屏和独立候选窗没有启动。
+
+运行 `FINPUT_BUILD=build/rpm bash tests/gnome-client.sh shell` 可在独立会话里加载工作树中的扩展。测试不向 Fcitx5 提供 DISPLAY，检查顶栏菜单、模拟听写悬浮窗、卡片高度、深浅色、系统强调色、光标移动、鼠标上屏及禁用扩展后的回退。语音用例只发送模拟状态和频谱，不打开麦克风。
+
+双屏回归使用 `FINPUT_BUILD=build/rpm bash tests/gnome-client.sh monitors 1.5`。主屏倍率可替换为 `1`、`1.25`、`2` 或 `2.5`，副屏固定为 100%。仅在隔离会话中移动 Qt 窗口、移除虚拟副屏和切换焦点，检查首帧、跨屏位置、贴边避让及渲染倍率。
 
 在准备好[隔离桌面测试环境](linux-desktop.md)的开发机上，可以让 Finput 走 GNOME 分支并使用 Sway 测试应用输入。该命令无法模拟 Mutter 的窗口定位、GNOME Shell 和登录自启动。
 

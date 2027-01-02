@@ -9,8 +9,14 @@ int main(int argc, char **argv) {
   // The panel never accepts text input and must not create its own Fcitx
   // session.
   qputenv("QT_IM_MODULE", "compose");
-  const bool voice = argc > 1 && std::string_view(argv[1]) == "--voice-overlay";
-  if (finput::gnomeXwaylandPopup()) {
+  const std::string_view mode = argc > 1 ? argv[1] : "";
+  const bool fallback = mode == "--voice-overlay-fallback";
+  const bool voice = mode == "--voice-overlay" || fallback;
+  const bool shell = !fallback && finput::gnomeShellPanel();
+  const auto originalPlatform = qgetenv("QT_QPA_PLATFORM");
+  if (shell) {
+    qputenv("QT_QPA_PLATFORM", "offscreen");
+  } else if (finput::gnomeXwaylandPopup()) {
     // Mutter offers no layer-shell fallback. Leave quietly on a display
     // without XWayland instead of letting Qt abort.
     if (!finput::xDisplayReachable())
@@ -37,7 +43,21 @@ int main(int argc, char **argv) {
   )
     return 1;
   if (voice) {
-    finput::VoiceOverlayWindow overlay(0);
+    std::unique_ptr<finput::ShellPanel> panel;
+    if (shell) {
+      panel = std::make_unique<finput::ShellPanel>();
+      if (!panel->start(true)) {
+        // A previous extension may still be loaded after an RPM upgrade.
+        // No input has been read yet. Keep the original pipe and Qt backend.
+        if (originalPlatform.isNull())
+          qunsetenv("QT_QPA_PLATFORM");
+        else
+          qputenv("QT_QPA_PLATFORM", originalPlatform);
+        execl("/proc/self/exe", argv[0], "--voice-overlay-fallback", nullptr);
+        return 1;
+      }
+    }
+    finput::VoiceOverlayWindow overlay(0, panel.get());
     return app.exec();
   }
   finput::Popup popup(0);

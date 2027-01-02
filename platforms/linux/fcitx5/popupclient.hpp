@@ -18,8 +18,9 @@ namespace finput {
 class PopupClient {
   fcitx::Instance &instance;
   const bool gnome = gnomeWayland();
-  const bool systemPanel = gnome && !gnomeXwaylandPopup();
-  const bool preferClient = gnome && [] {
+  const bool shell = gnomeShellPanel();
+  const bool systemPanel = gnome && !shell && !gnomeXwaylandPopup();
+  const bool preferClient = gnome && !shell && [] {
     const auto *mode = std::getenv("FINPUT_GNOME_PANEL");
     return !mode || std::string_view(mode) != "custom";
   }();
@@ -73,7 +74,7 @@ class PopupClient {
             : Placement::Global;
     if (rect.height() <= 0 && !rect.left() && !rect.top())
       placement = Placement::Unknown;
-    if (ic->frontendName() == "wayland_v2" && visible()) {
+    if (!shell && ic->frontendName() == "wayland_v2" && visible()) {
 #ifdef FINPUT_NATIVE_POPUP
       if (!native.attach(instance, ic, [this](Feedback f) {
             auto *target = instance.inputContextManager().findByUUID(owner);

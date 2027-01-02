@@ -2,6 +2,7 @@
 #include "CandidateCard.hpp"
 #include "paint.hpp"
 #include "desktop.hpp"
+#include "ShellPanel.hpp"
 #include <QDBusConnection>
 #include <QDBusPendingReply>
 #include "settings.hpp"
@@ -39,6 +40,7 @@ inline double screenDistance(QRect bounds, QPoint point) {
 }
 
 class Popup final : public QRasterWindow {
+  std::unique_ptr<ShellPanel> shell;
   Anchor anchor{};
   Result current{};
   int hoverId = -1;
@@ -90,7 +92,7 @@ class Popup final : public QRasterWindow {
     return Action::Ready;
   }
   void locate() {
-    if (anchor.placement != Placement::Relative || !hasContent(current) ||
+    if (shell || anchor.placement != Placement::Relative || !hasContent(current) ||
         (!gnome && !qEnvironmentVariableIsSet("HYPRLAND_INSTANCE_SIGNATURE")) ||
         pendingOrigin ||
         windowInfo.state() != QProcess::NotRunning)
@@ -143,9 +145,31 @@ class Popup final : public QRasterWindow {
     if (transfer(socket.socket(), &f, sizeof f, true, MSG_DONTWAIT) != sizeof f)
       QCoreApplication::quit();
   }
+  void drawFrame(QImage &image, int scale = pixelScale) {
+    image.setDevicePixelRatio(scale);
+    image.fill(Qt::transparent);
+    QPainter painter(&image);
+    if (showingIcon())
+      drawIcon(painter, gap);
+    else
+      card->paint(painter, pal, hoverId, effect, animClock.elapsed() * 0.001,
+                  &themeRuntime, cardOuter);
+  }
   bool paintNative() {
     auto size = card ? card->totalSize(cardOuter)
                      : QSize(iconSize + gap, iconSize + gap);
+    if (shell) {
+      int scale = shell->outputScale;
+      // Keep very wide grids within the Shell transport budget.
+      while (scale > 1 && (qint64(size.width()) * size.height() * scale * scale >
+                           4 * 1024 * 1024 || size.width() * scale > 8192))
+        --scale;
+      QImage image(size * scale, QImage::Format_RGBA8888_Premultiplied);
+      if (image.isNull())
+        return false;
+      drawFrame(image, scale);
+      return shell->present(anchor, image);
+    }
     auto regions =
         card ? card->nativeTargets(maxPaintTargets) : QList<ui::CardRegion>{};
     Paint msg{{anchor.serial, Action::Paint, 0},
@@ -172,14 +196,7 @@ class Popup final : public QRasterWindow {
       {
         QImage image(static_cast<uchar *>(data), size.width(), size.height(),
                      QImage::Format_ARGB32_Premultiplied);
-        image.setDevicePixelRatio(pixelScale);
-        image.fill(Qt::transparent);
-        QPainter painter(&image);
-        if (showingIcon())
-          drawIcon(painter, gap);
-        else
-          card->paint(painter, pal, -1, effect, animClock.elapsed() * 0.001,
-                      &themeRuntime, cardOuter);
+        drawFrame(image);
       }
       munmap(data, bytes);
       ok = paintMessage(socket.socket(), msg, fd, true) == sizeof msg;
@@ -246,7 +263,7 @@ class Popup final : public QRasterWindow {
         iconClock.start();
         iconTimer.start(visibleMs);
       }
-      if (anchor.placement == Placement::Native) {
+      if (shell || anchor.placement == Placement::Native) {
         hide();
         if (!paintNative())
           QCoreApplication::quit();
@@ -275,7 +292,8 @@ class Popup final : public QRasterWindow {
       stamp = next;
     }
     bool dark = settings.theme == "Dark" ||
-                (settings.theme == "System" && ui::isSystemDark());
+                (settings.theme == "System" &&
+                 (shell ? shell->dark : ui::isSystemDark()));
     auto themesDir = userThemesDir(path);
     // During composition the refresh timer already checks asset changes.
     if (!timer.isActive())
@@ -305,7 +323,7 @@ class Popup final : public QRasterWindow {
 
     cardOuter = themeRuntime.outerMargins(pal.dark);
     card.emplace(opts);
-    if (anchor.placement == Placement::Native) {
+    if (shell || anchor.placement == Placement::Native) {
       if (isVisible())
         hide();
       if (themeRuntime.wantsAnimation()) {
@@ -356,6 +374,8 @@ class Popup final : public QRasterWindow {
       iconTimer.stop();
     auto r = decode({buf + sizeof anchor, size_t(n) - sizeof anchor});
     if (!r || !hasContent(*r)) {
+      if (shell)
+        shell->clear();
       anchor.icon = ModeIcon::None;
       hide();
       timer.stop();
@@ -509,6 +529,8 @@ public:
     connect(&iconTimer, &QTimer::timeout, this, [this] {
       if (iconClock.elapsed() >= visibleMs + fadeMs) {
         iconTimer.stop();
+        if (shell)
+          shell->clear();
         hide();
         anchor.icon = ModeIcon::None;
         reply(Action::DismissIcon);
@@ -516,7 +538,7 @@ public:
       }
       if (iconTimer.interval() != 16)
         iconTimer.start(16);
-      if (anchor.placement == Placement::Native) {
+      if (shell || anchor.placement == Placement::Native) {
         if (!paintNative())
           QCoreApplication::quit();
       } else
@@ -528,7 +550,7 @@ public:
         animTimer.stop();
         return;
       }
-      if (anchor.placement == Placement::Native) {
+      if (shell || anchor.placement == Placement::Native) {
         if (!paintNative())
           QCoreApplication::quit();
       } else if (isVisible()) {
@@ -567,6 +589,47 @@ public:
         refresh();
       }
     });
+    if (gnomeShellPanel()) {
+      shell = std::make_unique<ShellPanel>();
+      connect(shell.get(), &ShellPanel::output, this, [this](uint serial, int scale) {
+        if (serial != uint(anchor.serial) || scale < 1 || scale > 4 ||
+            shell->outputScale == scale || !hasContent(current))
+          return;
+        shell->outputScale = scale;
+        if (!paintNative())
+          QCoreApplication::quit();
+      });
+      connect(shell.get(), &ShellPanel::colorScheme, this, [this](bool dark) {
+        shell->dark = dark;
+        if (card && settings.theme == "System")
+          refresh();
+      });
+      connect(shell.get(), &ShellPanel::pointer, this,
+              [this](uint serial, int button, int x, int y) {
+        if (!card || serial != uint(anchor.serial))
+          return;
+        const QPoint local(x - cardOuter.left(), y - cardOuter.top());
+        auto hit = QRect(QPoint(), card->size).contains(local)
+                       ? card->hitTarget(local)
+                       : ui::CardHit{};
+        if (button == 0) {
+          if (hoverId != hit.hoverId) {
+            hoverId = hit.hoverId;
+            if (!paintNative())
+              QCoreApplication::quit();
+          }
+        } else if (button == 1 && hit.kind != ui::CardHitKind::None)
+          reply(toAction(hit.kind), hit.index);
+        else if (button == 4 || button == 5)
+          reply(button == 4 ? Action::Previous : Action::Next);
+        else if (button == 3 || (button == 2 && hit.kind == ui::CardHitKind::None))
+          applyGesture(button == 3);
+      });
+      if (!shell->start()) {
+        QTimer::singleShot(0, qApp, &QCoreApplication::quit);
+        return;
+      }
+    }
     reply(Action::Ready);
   }
 };

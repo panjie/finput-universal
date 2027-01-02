@@ -10,6 +10,10 @@
 - `~/.config/systemd/user/omarchy-fcitx5.service.d/50-finput.conf` 仅对该输入法服务设置 FCITX_ADDON_DIRS，包含安装前缀中的 lib/fcitx5 和 /usr/lib/fcitx5。
 - 本轮实测 Default 组依次为 finput、finput-ja、finput-en。用户切换后，Fcitx5 可能记住最近使用的输入法。
 
+## GNOME 顶栏
+
+GNOME Shell 50 使用 RPM 中的 `finput-position@finput` 扩展。点击顶栏语言标记可选择当前 Fcitx5 组中的输入法或打开设置，右键轮换。使用 `FINPUT_GNOME_PANEL=shell` 时，候选卡片和听写悬浮窗均由 Shell 显示。详见 [GNOME 顶栏、听写与配色](linux-packages.md#gnome-shell-50-原生候选窗)。
+
 ## Omarchy 顶栏
 
 在文本框中单击，再点顶栏右侧带下拉箭头的语言标记。左键展开菜单选择「中文」「日本語」「English」或点击底部「设置…」打开设置窗口，右键轮换整个 Fcitx5 列表。中、あ、EN 分别表示三个 Finput 模式。US 表示系统美式键盘，拼和も分别表示原有拼音和 Mozc。全屏应用可能遮住顶栏。切换前先确认或取消正在编辑的文字。
@@ -83,14 +87,14 @@ systemctl --user start omarchy-fcitx5.service
 
 ## Finput 独立候选窗
 
-GNOME Wayland 优先使用支持相对坐标的客户端候选面板，无需扩展。下文的自绘样式、手势和图标仅适用于独立候选窗。参见 [Fedora GNOME 安装与检查](linux-packages.md#fedora-gnome-wayland)。
+GNOME Wayland 优先使用支持相对坐标的客户端候选面板，无需扩展。GNOME Shell 50 可选择 `FINPUT_GNOME_PANEL=shell` 配合新版扩展，直接在 Shell 显示自绘卡片，无需 XWayland。下文的自绘样式、手势和图标也适用于该模式。参见 [Fedora GNOME 安装与检查](linux-packages.md#fedora-gnome-wayland)。
 
-已知限制：GNOME Wayland 的客户端面板只能把整页候选排成一行或一列。设置里选了多行（例如每行 5 个、2 行）时，横排会显示为一行 10 个，不会换行。多行布局只在独立候选窗中生效。Finput 设置里的主题和配色同样只作用于独立候选窗和听写悬浮窗，客户端面板的外观需要在 Fcitx5 配置工具的「经典用户界面」中修改。详见 [GNOME 候选窗](linux-packages.md#gnome-候选窗)。
+已知限制：GNOME Wayland 的客户端面板只能把整页候选排成一行或一列。设置里选了多行（例如每行 5 个、2 行）时，横排会显示为一行 10 个，不会换行。多行布局在 Shell 原生候选窗和独立候选窗中生效。Finput 设置里的主题和配色适用于 Shell 候选卡片、独立候选窗和听写悬浮窗，客户端面板的外观需要在 Fcitx5 配置工具的「经典用户界面」中修改。详见 [GNOME 候选窗](linux-packages.md#gnome-候选窗)。
 
 在本机已有的 `~/.local/opt/finput` 安装上，从项目根目录运行 `./scripts/update-candidates.sh`。脚本使用 `build/desktop`，编译、运行相关测试并暂存 4 个二进制文件、14 个 Lua 脚本和桌面注册文件，再备份旧版，停止并恢复 `omarchy-fcitx5.service`。不更改个人配置、学习库、词库或其他输入法。仅试装可用 `--stage`，回退使用 `./scripts/update-candidates.sh --rollback <脚本打印的备份目录>`。打开中的设置窗口需要关闭再打开。
 
 - Qt 6 Widgets 编译独立进程 `finput-candidates`，Wayland 使用 LayerShellQt。候选卡与设置预览共用 `settings/CandidateCard.cpp`，预览的点阵背景及示例输入句子不属于弹窗。最多 3 行或 3 列，每行或每列最多 9 个。实际数量取决于当前页可用候选。
-- `finput-candidates` 启动时先确认 `$DISPLAY` 指向的 X 套接字可连接。GNOME Wayland 下没有可用的 XWayland 时直接以状态码 1 退出，其他 Wayland 桌面改用 Wayland 平台，避免 Qt 加载 xcb 失败后中止进程并留下 core dump。`ctest -R candidates-display` 覆盖这几种环境。
+- `finput-candidates` 使用 XWayland 后端时先确认 `$DISPLAY` 指向的 X 套接字可连接。GNOME Wayland 下没有可用的 XWayland 时直接以状态码 1 退出，其他 Wayland 桌面改用 Wayland 平台，避免 Qt 加载 xcb 失败后中止进程并留下 core dump。`ctest -R candidates-display` 覆盖这几种环境。
 - 当前配置为横排、每行 7 个、2 行时，输入 `shi` 可验证第 8 项换行、点击第 14 项、滚轮或 Page Down 翻页、Esc 隐藏。数字键沿用 Rime 原有逻辑，10 及以上可点击或用方向键移动高亮后确认。日文遵循原有转换逻辑。
 - Fcitx5 插件通过独立 socketpair 发送候选和定位信息。候选窗不请求键盘焦点，失焦和敏感框会隐藏。启动握手前及进程异常退出时由原生面板接管。foot 等原生 Wayland v2 应用通过 zwp_input_popup_surface_v2 跟随插入点。该路径依赖 Fcitx5 5.1.24、Fcitx5ModuleWayland、wayland-client 和 wayland-scanner，版本不匹配时回退 ClassicUI。其他使用 Hyprland 相对坐标的应用在弹出时查询活动窗口原点，移动窗口后可能需要重新开始组合。
 - 离屏测试 `ctest --test-dir build/desktop -R popup --output-on-failure` 会保存 `build/desktop/candidate-2x7.png`。已验证单屏 Hyprland 1.6 倍缩放下的 foot 和 Qt，跨屏尚未实测。

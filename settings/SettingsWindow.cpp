@@ -1,5 +1,8 @@
 #include "SettingsWindow.hpp"
 #include "PlatformBackend.hpp"
+#ifdef Q_OS_LINUX
+#include "../platforms/linux/GnomeAppearance.hpp"
+#endif
 #include <QApplication>
 #include <QComboBox>
 #include <QCoreApplication>
@@ -372,6 +375,15 @@ SettingsWindow::SettingsWindow(std::filesystem::path configPath,
     updatePreviews();
   });
   watch->start(1000);
+#ifdef Q_OS_LINUX
+  if (auto *desktop = GnomeAppearance::get())
+    connect(desktop, &GnomeAppearance::changed, this, [this] {
+      applyTheme();
+      rebuildThemeSwatches();
+      retranslateUi();
+      updatePreviews();
+    });
+#endif
 }
 
 SettingsWindow::~SettingsWindow() {
@@ -959,7 +971,8 @@ void SettingsWindow::buildAppearancePage() {
       } else {
         QString eff = ui::effectiveColorScheme(settings.colorScheme,
                                                settings.colorSeed);
-        currentColorLabel->setText(ui::trUi(eff.toStdString(), ja));
+        currentColorLabel->setText(eff.startsWith("GNOME-") ? QStringLiteral("GNOME")
+                                                             : ui::trUi(eff.toStdString(), ja));
       }
     });
     row->addWidget(lbl, 0);
@@ -1111,6 +1124,14 @@ void SettingsWindow::rebuildThemeSwatches() {
         {s.id, "", ui::trUi(s.labelKey, japanese), ui::IconKind::None,
          QColor(s.lightHex), QColor(s.darkHex), true});
   }
+#ifdef Q_OS_LINUX
+  if (auto *desktop = GnomeAppearance::get(); desktop && !desktop->accent.isEmpty()) {
+    const auto id = ui::effectiveColorScheme("GNOME", 0);
+    swatchOpts.push_back({"GNOME", "", japanese ? "GNOME のアクセントカラー" : "跟随 GNOME 强调色",
+                          ui::IconKind::None, ui::buildPalette(id, false).accent,
+                          ui::buildPalette(id, true).accent, true});
+  }
+#endif
   for (const auto &p : themeRuntime.plugins()) {
     if (!p.isTheme())
       continue;

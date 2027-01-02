@@ -1,6 +1,6 @@
 {
   "uuid": "finput-position@finput",
-  "name": "Finput Candidate Position",
-  "description": "Provide the focused window's surface origin for Finput candidate placement.",
+  "name": "Finput",
+  "description": "Switch Fcitx input methods, show Finput candidate and dictation overlays, and follow GNOME appearance.",
   "shell-version": ["50"]
 }

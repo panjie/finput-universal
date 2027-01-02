@@ -70,7 +70,7 @@ ctest --test-dir build -R latency -V
 
 ## 资源和限制
 
-桌面限制：GNOME Wayland 下由应用自行绘制的候选面板不支持多行候选，也不读取 Finput 设置里的主题和配色，这两项只在 Finput 独立候选窗中生效，见 [GNOME 候选窗](docs/linux-packages.md#gnome-候选窗)。
+桌面限制：GNOME Wayland 下由应用自行绘制的候选面板不支持多行候选，也不读取 Finput 设置里的主题和配色，GNOME Shell 50 可启用 Finput 扩展并以 `FINPUT_GNOME_PANEL=shell` 启动 Fcitx5，在纯 Wayland 下使用多行和主题，见 [GNOME 候选窗](docs/linux-packages.md#gnome-候选窗)。
 
 Lua、方案、辅助词典、日文表达与第三方声明源自 Finput Windows 仓库 2cf0e2c。保留原项目 LICENSE 与 resources/ 下的来源说明。已适配 Linux 路径、可选模型加载和 Lua 5.5 循环变量。默认中文使用本机雾凇拼音和 Finput IT 词条，日文用原项目维护词表与 basic_ja.tsv 生成 946 条测试数据。当前资源用于本机验证，分发前还需核对系统词库来源和许可。
 

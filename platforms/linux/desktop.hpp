@@ -29,6 +29,10 @@ inline bool gnomeWayland() {
   }
   return false;
 }
+inline bool gnomeShellPanel() {
+  const auto *mode = std::getenv("FINPUT_GNOME_PANEL");
+  return gnomeWayland() && mode && std::string_view(mode) == "shell";
+}
 // Mutter has no layer-shell. An XWayland tool window can use the same
 // non-focusable popup as an X11 desktop.
 inline bool gnomeXwaylandPopup() {
