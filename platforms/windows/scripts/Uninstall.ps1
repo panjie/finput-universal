@@ -429,22 +429,13 @@ try {
     $root.DeleteSubKeyTree('Software\Classes\.finput-theme',$false)
     $root.DeleteSubKeyTree('Software\Classes\Finput.ThemePackage',$false)
     Complete-FinputFileRemoval $destination
-    $hasRemainingNonDeferred = [IO.Directory]::Exists($destination) -and @(
-        Get-ChildItem -LiteralPath $destination -Force -ErrorAction SilentlyContinue |
-            Where-Object { $_.FullName -notin $deferredTipDlls }
-    ).Count -gt 0
-    $done = if ($removeAllData) {
-        Pick '已卸载 Finput，并删除了全部本地数据。' 'Finput をアンインストールし、すべてのローカルデータを削除しました。'
-    } elseif ($hasRemainingNonDeferred) {
-        Pick '已卸载 Finput。用户数据保留在安装目录中。' 'Finput をアンインストールしました。ユーザーデータはインストールフォルダーに保持されています。'
-    } else { Pick '已卸载 Finput。' 'Finput をアンインストールしました。' }
     if ($deferredTipDlls.Count -gt 0) {
         $lockedList = ($deferredTipDlls | Sort-Object -Unique) -join "`n"
-        $done += "`n`n" + (Pick `
+        $remaining = (Pick `
             '以下输入法组件正被运行中的应用占用，关闭相关应用或重新登录后可手动删除：' `
             '以下の入力コンポーネントは実行中のアプリで使用中のため残っています。該当アプリを閉じるかサインアウト後に削除できます：') + "`n" + $lockedList
+        Show-UninstallResult $remaining
     }
-    Show-UninstallResult $done
 } catch {
     $failure = (Pick '卸载未完成。请关闭使用 Finput 的应用，或注销并重新登录后重试。' 'アンインストールを完了できませんでした。Finput を使用しているアプリを閉じるか、サインアウトしてからもう一度お試しください。') + "`n`n" + $_.Exception.Message
     Show-UninstallResult $failure -ErrorMessage
