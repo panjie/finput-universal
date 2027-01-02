@@ -131,4 +131,4 @@ bash scripts/package-container.sh rpm
 
 [Linux 工作流](../.github/workflows/linux.yml) 在 PR、main 推送、v 标签及手动运行时构建并检查两个包。手动运行或推送 v 标签时，下载对应的 `Finput-ubuntu-26.04-amd64` 和 `Finput-fedora-44-x86_64` Actions 产物。版本号读取仓库根目录的 `VERSION`，发布前应与标签一致。
 
-工作流不自动创建公开 Release。公开分发前请核对 [第三方资源许可](../resources/THIRD-PARTY-NOTICES)，将两个安装包和合并后的 SHA256SUMS 加入发布附件。
+工作流不自动创建公开 Release。公开分发前请核对 [第三方资源许可](../resources/THIRD-PARTY-NOTICES)，将安装包和合并后的 SHA256SUMS 加入发布附件。`v0.1.0` 已按此流程发布：<https://github.com/panjie/finput-universal/releases/tag/v0.1.0>。
