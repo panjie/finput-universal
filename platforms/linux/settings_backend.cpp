@@ -2,6 +2,10 @@
 #include "ImmersiveWindow.hpp"
 #include <QApplication>
 #include <QPixmap>
+#include <QDir>
+#include <QFileInfo>
+#include <QProcess>
+#include <QStandardPaths>
 #include <QTimer>
 #include <QWindow>
 
@@ -19,17 +23,20 @@ bool saveSettingsFile(const std::filesystem::path &path, const Settings &setting
 bool supportsSwitchNone() { return true; }
 void onSwitchShortcutChanged(Settings &) {}
 
-bool usesNativeUpdater() { return false; }
-void openNativeUpdater() {}
-
-bool usesNativeVoiceManager() { return false; }
-void openNativeVoiceManager() {}
-
-bool usesNativeWordsManager() { return false; }
-void openNativeWordsManager() {}
+void startLearnedWordCommand(QProcess &process, const std::filesystem::path &,
+                             const QString &language, const QString &request) {
+  auto cli = QDir(QCoreApplication::applicationDirPath()).filePath("finput-cli");
+  if (!QFileInfo::exists(cli))
+    cli = QStandardPaths::findExecutable("finput-cli");
+  if (cli.isEmpty()) {
+    const auto local = QDir::home().filePath(".local/bin/finput-cli");
+    cli = QFileInfo::exists(local) ? local : QStringLiteral("finput-cli");
+  }
+  process.start(cli, {"--manage-words", language, request});
+}
 
 int runImmersiveMode(QApplication &app, std::filesystem::path configPath,
-                     int commitFd, const QString &renderOut) {
+                     int commitFd, const QString &renderOut, quint32, quint32) {
   ImmersiveWindow imm(std::move(configPath), commitFd);
   QObject::connect(&imm, &ImmersiveWindow::dispatched, &app, &QApplication::quit);
   if (!renderOut.isEmpty()) {

@@ -1,297 +1,170 @@
 using System;
+using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
-using System.Security.Principal;
 using System.Text;
-using System.Threading;
-using System.Windows;
-using System.Windows.Interop;
-using System.Windows.Threading;
 
 namespace Finput
 {
     internal static class Program
     {
         [DllImport("user32.dll")]
-        static extern bool AllowSetForegroundWindow(uint dwProcessId);
-        [DllImport("user32.dll")]
-        static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
-        [DllImport("user32.dll")]
-        static extern bool IsIconic(IntPtr hWnd);
-        [DllImport("user32.dll")]
-        static extern bool SetForegroundWindow(IntPtr hWnd);
-        [DllImport("user32.dll")]
-        static extern IntPtr GetForegroundWindow();
+        static extern bool AllowSetForegroundWindow(uint processId);
 
-        static bool TryParseHwnd(string value, out IntPtr hwnd)
+        static bool TryParseHwnd(string text, out IntPtr hwnd)
         {
-            ulong parsed;
-            if (UInt64.TryParse(value, out parsed) && parsed != 0)
-            {
-                hwnd = unchecked((IntPtr)(long)parsed);
-                return true;
+            ulong value;
+            bool valid = UInt64.TryParse(text, out value) && value > 0 && value <= UInt32.MaxValue;
+            hwnd = valid ? new IntPtr((long)value) : IntPtr.Zero;
+            return valid;
+        }
+
+        static int StartQt(string installDir, string arguments)
+        {
+            string exe = Path.Combine(installDir, "qt-ui", "finput-settings.exe");
+            using (var process = Process.Start(new ProcessStartInfo(exe, arguments) { UseShellExecute = false })) {
+                AllowSetForegroundWindow((uint)process.Id);
             }
-            hwnd = IntPtr.Zero;
-            return false;
+            return 0;
+        }
+
+        static void Print(Stream stream, string text)
+        {
+            using (var writer = new StreamWriter(stream, new UTF8Encoding(false)) { AutoFlush = true })
+                writer.WriteLine(text);
         }
 
         [STAThread]
         static int Main(string[] args)
         {
-            NativeThemeRenderer.EnsureInitialized();
-            bool prepare = args.Length == 1 && args[0] == "--prepare-profile";
-            bool gesture = args.Length == 3 && args[0] == "--theme-gesture";
-            bool deploy = args.Length == 2 && (args[0] == "--initialize-index" || args[0] == "--update-index");
-            bool immersive = args.Length >= 1 && args[0] == "--immersive";
-            bool installTheme = args.Length >= 2 && args[0] == "--install-theme";
-            bool validateTheme = args.Length == 2 && args[0] == "--validate-theme";
-            bool packTheme = args.Length == 3 && args[0] == "--pack-theme";
-            bool listThemes = args.Length == 1 && args[0] == "--list-themes";
-            string updatedVersion = (args.Length == 2 && args[0] == "--updated") ? args[1] : null;
-            bool restoreAppearance = args.Length == 1 && args[0] == "--restore-appearance";
-            string setTheme = null, setMode = null, setEffect = null;
-            bool setAppearance = false, setAppearanceEphemeral = false;
-            if (args.Length >= 2 && (args[0] == "--ephemeral" || args[0] == "--set-theme" || args[0] == "--set-mode" || args[0] == "--set-effect"))
-            {
-                bool validPairs = true;
-                bool hasOption = false;
-                for (int i = 0; validPairs && i < args.Length; )
-                {
-                    if (args[i] == "--ephemeral") { setAppearanceEphemeral = true; i += 1; }
-                    else if (i + 1 < args.Length && args[i] == "--set-theme") { setTheme = args[i + 1]; hasOption = true; i += 2; }
-                    else if (i + 1 < args.Length && args[i] == "--set-mode") { setMode = args[i + 1]; hasOption = true; i += 2; }
-                    else if (i + 1 < args.Length && args[i] == "--set-effect") { setEffect = args[i + 1]; hasOption = true; i += 2; }
-                    else validPairs = false;
-                }
-                setAppearance = validPairs && hasOption;
-            }
-            string openSection = "Input";
-            try
-            {
-                string installDir = AppDomain.CurrentDomain.BaseDirectory;
-                string directory = Path.Combine(installDir, "profile");
-                // Keep deployment, rollback and Windows-only profile fields in one place.
-                if (args.Length == 2 && args[0] == "--apply-qt")
-                {
-                    Profile.ApplyQt(directory, args[1], Path.Combine(installDir, "FinputEngine.exe"));
-                    return 0;
-                }
-                if (args.Length == 2 && args[0] == "--native" &&
-                    (args[1] == "Voice" || args[1] == "Words"))
-                    openSection = args[1];
-                string qt = Path.Combine(installDir, "qt-ui", "finput-settings.exe");
-                if (args.Length == 0 && File.Exists(qt))
-                {
-                    try
-                    {
-                        using (var process = System.Diagnostics.Process.Start(qt))
-                            if (process != null && (!process.WaitForExit(500) || process.ExitCode == 0))
-                                return 0;
-                    }
-                    catch (System.ComponentModel.Win32Exception) { }
-                }
-                if (validateTheme)
-                {
-                    var res = ThemeManager.ValidatePath(args[1]);
-                    if (!res.Valid)
-                    {
-                        using (var error = new StreamWriter(Console.OpenStandardError(), new UTF8Encoding(false)))
-                            error.WriteLine(res.Error);
-                        return 1;
-                    }
-                    Console.WriteLine("OK " + res.Plugin.Id + " (" + res.Plugin.Kind + " v" + res.Plugin.Version + ")");
-                    return 0;
-                }
-                if (packTheme)
-                {
-                    var res = ThemeManager.PackTheme(args[1], args[2]);
-                    if (!res.Valid)
-                    {
-                        using (var error = new StreamWriter(Console.OpenStandardError(), new UTF8Encoding(false)))
-                            error.WriteLine(res.Error);
-                        return 1;
-                    }
-                    Console.WriteLine("PACKED " + res.Plugin.Id + " -> " + args[2]);
-                    return 0;
-                }
-                if (listThemes)
-                {
-                    var catalog = ThemeManager.LoadCatalog(directory);
-                    foreach (var t in catalog.Themes)
-                        Console.WriteLine(t.Kind + "\t" + t.Id + "\t" + t.Version + "\t" + (t.IsBuiltIn ? "builtin" : "user"));
-                    foreach (var e in catalog.Effects)
-                        Console.WriteLine(e.Kind + "\t" + e.Id + "\t" + e.Version + "\t" + (e.IsBuiltIn ? "builtin" : "user"));
-                    return 0;
-                }
-                if (installTheme)
-                {
-                    bool quiet = args.Length >= 3 && args[2] == "--quiet";
-                    string pkgPath = args[1];
-                    Preferences previewPrefs = null;
-                    if (!quiet)
-                    {
-                        try { previewPrefs = Profile.Load(directory); }
-                        catch { previewPrefs = new Preferences(); }
-                    }
-                    var preview = quiet
-                        ? ThemeManager.ValidatePath(pkgPath)
-                        : ThemeManager.ValidateForInstall(pkgPath, previewPrefs);
-                    if (!preview.Valid)
-                    {
-                        if (quiet)
-                        {
-                            using (var error = new StreamWriter(Console.OpenStandardError(), new UTF8Encoding(false)))
-                                error.WriteLine(preview.Error);
-                        }
-                        else
-                        {
-                            ThemeInstallDialog.ShowError(directory, preview.Error);
-                        }
-                        return 1;
-                    }
-                    Func<ThemeValidationResult> installAndActivate = () => {
-                        var installed = ThemeManager.InstallPackage(directory, pkgPath);
-                        if (!installed.Valid) return installed;
-                        var prefs = Profile.Load(directory);
-                        if (installed.Plugin.IsEffect)
-                        {
-                            prefs.EffectSeed = 0;
-                            prefs.EffectId = installed.Plugin.Id;
-                        }
-                        else
-                        {
-                            prefs.ColorSeed = 0;
-                            prefs.ColorScheme = installed.Plugin.Id;
-                        }
-                        prefs.WriteAppearance(directory);
-                        Profile.Write(directory, "finput_settings.json", Profile.Serialize(prefs));
-                        return installed;
-                    };
-                    if (!quiet)
-                    {
-                        var outcome = ThemeInstallDialog.ShowInstall(directory, preview, installAndActivate);
-                        if (outcome != ThemeInstallOutcome.Installed)
-                            return outcome == ThemeInstallOutcome.Failed ? 1 : 0;
-                        openSection = "Appearance";
-                    }
-                    else
-                    {
-                        var quietResult = installAndActivate();
-                        if (!quietResult.Valid)
-                        {
-                            using (var error = new StreamWriter(Console.OpenStandardError(), new UTF8Encoding(false)))
-                                error.WriteLine(quietResult.Error);
-                            return 1;
-                        }
-                        Console.WriteLine("INSTALLED " + quietResult.Plugin.Id);
+            string installDir = AppDomain.CurrentDomain.BaseDirectory;
+            string profile = Path.Combine(installDir, "profile");
+            try {
+                string command = args.Length == 0 ? "" : args[0];
+                switch (command) {
+                    case "--voice-model":
+                        return VoiceModelCommand.Run(installDir, args.Skip(1).ToArray());
+                    case "--manage-words":
+                        return LearnedWordCommand.Run(args);
+                    case "--update":
+                        return UpdateCommand.Run(installDir, args.Skip(1).ToArray());
+                    case "--apply-qt":
+                        if (args.Length != 2) break;
+                        Profile.ApplyQt(profile, args[1], Path.Combine(installDir, "FinputEngine.exe"));
                         return 0;
-                    }
-                }
-                if (prepare)
-                {
-                    Profile.Prepare(directory);
-                    VoiceAssets.TryMigrateLegacy(installDir);
-                    return 0;
-                }
-                if (gesture) return Profile.ThemeGesture(directory, args[1], args[2]) ? 0 : 1;
-                if (restoreAppearance) return Profile.RestoreAppearance(directory) ? 0 : 1;
-                if (setAppearance)
-                {
-                    if (Profile.ApplyAppearance(directory, setTheme, setMode, setEffect, setAppearanceEphemeral)) return 0;
-                    using (var error = new StreamWriter(Console.OpenStandardError(), new UTF8Encoding(false)))
-                        error.WriteLine("Invalid theme, mode, or effect.");
-                    return 1;
-                }
-                if (deploy)
-                {
-                    bool initialize = args[0] == "--initialize-index";
-                    IndexCache.Deploy(directory, args[1], initialize, !initialize);
-                    return 0;
-                }
-                if (immersive)
-                {
-                    IntPtr targetFg = IntPtr.Zero, targetFocus = IntPtr.Zero;
-                    for (int i = 1; i + 1 < args.Length; ++i)
-                    {
-                        IntPtr parsed;
-                        if (args[i] == "--target" && TryParseHwnd(args[i + 1], out parsed))
-                            targetFg = parsed;
-                        else if (args[i] == "--focus" && TryParseHwnd(args[i + 1], out parsed))
-                            targetFocus = parsed;
-                    }
-                    string immersiveEventName = @"Local\Finput.Immersive." + WindowsIdentity.GetCurrent().User.Value;
-                    bool firstImmersive;
-                    using (var activateImmersive = new EventWaitHandle(false, EventResetMode.AutoReset, immersiveEventName, out firstImmersive))
-                    {
-                        if (!firstImmersive) { AllowSetForegroundWindow(0xFFFFFFFFu); activateImmersive.Set(); return 0; }
-                        var editor = new ImmersiveEditorWindow(directory, targetFg, targetFocus);
-                        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
-                        timer.Tick += delegate {
-                            if (!activateImmersive.WaitOne(0)) return;
-                            editor.BringToFront();
-                        };
-                        timer.Start();
-                        try { editor.Window.ShowDialog(); }
-                        finally { timer.Stop(); }
-                    }
-                    return 0;
-                }
-
-                string userSid = WindowsIdentity.GetCurrent().User.Value;
-                string name = @"Local\Finput.Settings." + userSid;
-                string appearanceEventName = @"Local\Finput.Settings.Appearance." + userSid;
-                bool first;
-                using (var activate = new EventWaitHandle(false, EventResetMode.AutoReset, name, out first))
-                using (var activateAppearance = new EventWaitHandle(false, EventResetMode.AutoReset, appearanceEventName))
-                {
-                    if (!first)
-                    {
-                        AllowSetForegroundWindow(0xFFFFFFFFu);
-                        if (openSection == "Appearance") activateAppearance.Set();
-                        activate.Set();
+                    case "--prepare-profile":
+                        if (args.Length != 1) break;
+                        Profile.Prepare(profile);
+                        VoiceAssets.TryMigrateLegacy(installDir);
                         return 0;
-                    }
-                    var settings = new SettingsWindow(directory, openSection, updatedVersion);
-                    var window = settings.Window;
-                    var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
-                    timer.Tick += delegate {
-                        bool jumpAppearance = activateAppearance.WaitOne(0);
-                        bool signaled = activate.WaitOne(0);
-                        if (!signaled && !jumpAppearance) return;
-                        if (jumpAppearance) settings.OpenAppearanceAfterExternalInstall();
-                        IntPtr hwnd = new WindowInteropHelper(window).Handle;
-                        if (window.WindowState == WindowState.Minimized || (hwnd != IntPtr.Zero && IsIconic(hwnd)))
-                        {
-                            window.WindowState = WindowState.Normal;
-                            if (hwnd != IntPtr.Zero) ShowWindow(hwnd, 9);
+                    case "--initialize-index":
+                    case "--update-index":
+                        if (args.Length != 2) break;
+                        bool initialize = command == "--initialize-index";
+                        IndexCache.Deploy(profile, args[1], initialize, !initialize);
+                        return 0;
+                    case "--theme-gesture":
+                        if (args.Length != 3) break;
+                        return Profile.ThemeGesture(profile, args[1], args[2]) ? 0 : 1;
+                    case "--restore-appearance":
+                        return Profile.RestoreAppearance(profile) ? 0 : 1;
+                    case "--ephemeral":
+                    case "--set-theme":
+                    case "--set-mode":
+                    case "--set-effect":
+                        return SetAppearance(profile, args);
+                    case "--validate-theme":
+                    case "--pack-theme":
+                    case "--list-themes":
+                    case "--install-theme":
+                        return ThemeCommand(installDir, profile, args);
+                    case "--commit-immersive":
+                        IntPtr target, focus, owner;
+                        if (args.Length != 4 || !TryParseHwnd(args[1], out target) ||
+                            !TryParseHwnd(args[2], out focus) || !TryParseHwnd(args[3], out owner))
+                            break;
+                        using (var input = new StreamReader(Console.OpenStandardInput(), Encoding.UTF8)) {
+                            string text = input.ReadToEnd();
+                            return text.Length != 0 && text.IndexOf('\0') < 0 &&
+                                ImmersiveCommit.TryCommitToTarget(text, target, focus, owner) ? 0 : 1;
                         }
-                        if (hwnd != IntPtr.Zero) SetForegroundWindow(hwnd);
-                        window.Activate();
-                        if (hwnd != IntPtr.Zero && GetForegroundWindow() != hwnd)
-                        {
-                            bool wasTopmost = window.Topmost;
-                            window.Topmost = true;
-                            window.Topmost = wasTopmost;
-                            SetForegroundWindow(hwnd);
-                            window.Activate();
+                    case "--immersive":
+                        string arguments = "--immersive";
+                        for (int i = 1; i + 1 < args.Length; i += 2) {
+                            uint value;
+                            if ((args[i] != "--target" && args[i] != "--focus") ||
+                                !UInt32.TryParse(args[i + 1], out value)) return 1;
+                            arguments += " " + args[i] + " " + value;
                         }
-                    };
-                    timer.Start();
-                    try { window.ShowDialog(); }
-                    finally { timer.Stop(); }
+                        if ((args.Length & 1) == 0) return 1;
+                        return StartQt(installDir, arguments);
+                    case "--updated":
+                    case "":
+                        return StartQt(installDir, "");
                 }
-                return 0;
-            }
-            catch (Exception e)
-            {
-                if ((args.Length == 2 && args[0] == "--apply-qt") || prepare || deploy || gesture || setAppearance || restoreAppearance || validateTheme || packTheme || listThemes || (installTheme && args.Length >= 3 && args[2] == "--quiet"))
-                    using (var error = new StreamWriter(Console.OpenStandardError(), new UTF8Encoding(false)))
-                        error.WriteLine(e.GetBaseException().Message);
-                else if (installTheme)
-                    ThemeInstallDialog.ShowError(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "profile"), e.GetBaseException().Message);
-                else MessageBox.Show(e.GetBaseException().Message, "Finput", MessageBoxButton.OK, MessageBoxImage.Error);
+                throw new ArgumentException("Invalid Finput settings command.");
+            } catch (Exception error) {
+                Print(Console.OpenStandardError(), error.GetBaseException().Message);
                 return 1;
             }
+        }
+
+        static int SetAppearance(string profile, string[] args)
+        {
+            string theme = null, mode = null, effect = null;
+            bool ephemeral = false;
+            for (int i = 0; i < args.Length; ++i) {
+                if (args[i] == "--ephemeral") { ephemeral = true; continue; }
+                if (i + 1 == args.Length) return 1;
+                switch (args[i]) {
+                    case "--set-theme": theme = args[++i]; break;
+                    case "--set-mode": mode = args[++i]; break;
+                    case "--set-effect": effect = args[++i]; break;
+                    default: return 1;
+                }
+            }
+            return (theme != null || mode != null || effect != null) &&
+                Profile.ApplyAppearance(profile, theme, mode, effect, ephemeral) ? 0 : 1;
+        }
+
+        static int ThemeCommand(string installDir, string profile, string[] args)
+        {
+            NativeThemeValidation.Initialize(installDir);
+            if (args[0] == "--list-themes" && args.Length == 1) {
+                var catalog = ThemeManager.LoadCatalog(profile);
+                foreach (var item in catalog.Themes.Concat(catalog.Effects))
+                    Console.WriteLine(item.Kind + "\t" + item.Id + "\t" + item.Version + "\t" + (item.IsBuiltIn ? "builtin" : "user"));
+                return 0;
+            }
+
+            ThemeValidationResult result;
+            if (args[0] == "--pack-theme" && args.Length == 3)
+                result = ThemeManager.PackTheme(args[1], args[2]);
+            else if (args[0] == "--validate-theme" && args.Length == 2)
+                result = ThemeManager.ValidatePath(args[1]);
+            else if (args[0] == "--install-theme" && args.Length >= 2) {
+                if (args.Length == 2) {
+                    if (args[1].Contains("\"")) return 1;
+                    return StartQt(installDir, "-- \"" + args[1] + "\"");
+                }
+                if (args.Length != 3 || args[2] != "--quiet") return 1;
+                result = ThemeManager.ValidatePath(args[1]);
+                if (result.Valid) result = ThemeManager.InstallPackage(profile, args[1]);
+                if (result.Valid) {
+                    var prefs = Profile.Load(profile);
+                    if (result.Plugin.IsEffect) { prefs.EffectSeed = 0; prefs.EffectId = result.Plugin.Id; }
+                    else { prefs.ColorSeed = 0; prefs.ColorScheme = result.Plugin.Id; }
+                    prefs.WriteAppearance(profile);
+                    Profile.Write(profile, "finput_settings.json", Profile.Serialize(prefs));
+                }
+            } else return 1;
+            if (!result.Valid) {
+                Print(Console.OpenStandardError(), result.Error);
+                return 1;
+            }
+            Print(Console.OpenStandardOutput(), result.Plugin.Id);
+            return 0;
         }
     }
 }

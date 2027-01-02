@@ -3,6 +3,7 @@
 #include "ThemePlugin.hpp"
 #include "Widgets.hpp"
 #include "settings.hpp"
+#include <QElapsedTimer>
 #include <QMainWindow>
 #include <filesystem>
 #include <functional>
@@ -20,6 +21,7 @@ class QPushButton;
 class QScrollArea;
 class QStackedWidget;
 class QTimer;
+class QTreeWidget;
 class QVBoxLayout;
 
 namespace finput {
@@ -39,6 +41,9 @@ public:
   void importThemeFromFile(const QString &filePath);
 
 protected:
+#ifdef Q_OS_WIN
+  bool nativeEvent(const QByteArray &type, void *message, qintptr *result) override;
+#endif
   bool eventFilter(QObject *obj, QEvent *event) override;
   void showEvent(QShowEvent *event) override;
   void hideEvent(QHideEvent *event) override;
@@ -114,8 +119,15 @@ private:
     qint64 assetSize = 0;
   };
   UpdateInfo latestUpdate;
+  QElapsedTimer updateCheckAge;
+  bool updateDialogOpen = false;
   QProcess *bgUpdateProc = nullptr;
   QLabel *sectionTitle = nullptr;
+#ifdef Q_OS_WIN
+  QWidget *captionButtons = nullptr;
+  QPushButton *maximizeButton = nullptr;
+  void updateCaptionButtons();
+#endif
   QLabel *sectionDesc = nullptr;
   QScrollArea *scroller = nullptr;
   QStackedWidget *pages = nullptr;
@@ -206,7 +218,10 @@ private:
   bool voiceDownloading = false;
   bool voiceImporting = false;
   bool voiceCancelRequested = false;
-  QString voiceHelperPath() const;
+  bool voiceStatusAvailable = false;
+  bool closeAfterVoiceJob = false;
+  void runVoiceCommand(QProcess &process, QStringList args);
+  void cancelVoiceDownload();
   void refreshVoiceStatus();
   void refreshVoiceIcons();
   void showVoiceFeedback(const QString &msg);
@@ -247,6 +262,13 @@ private:
   QPlainTextEdit *wordsEdit = nullptr;
   QPushButton *wordsImportBtn = nullptr;
   QLabel *wordImportStatus = nullptr;
+  QTreeWidget *learnedWords = nullptr;
+  QLabel *learnedWordsStatus = nullptr;
+  QPushButton *learnedWordsReload = nullptr;
+  QPushButton *learnedWordsDelete = nullptr;
+  bool deletingLearnedWords = false;
+  bool closeAfterWordJob = false;
+  const char *learnedWordResult = nullptr;
   QTimer *wordsSaveTimer = nullptr;
   std::set<QString> assembledWords;
   std::set<QString> assembledOnly;
@@ -268,6 +290,10 @@ private:
   void mergeAssembledWords(const std::vector<QString> &keys);
   void commitWordsDraft();
   void flushPendingWordDeletes();
+  void updateLearnedWordActions();
+  void deleteSelectedLearnedWords();
+  void finishLearnedWordDelete(bool success);
+  void queueWordDeletes(const std::vector<QString> &keys);
 };
 
 } // namespace finput

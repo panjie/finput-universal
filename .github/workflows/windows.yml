@@ -2,7 +2,7 @@ name: Windows x64
 on:
   workflow_dispatch:
   push:
-    tags: ['v*']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
 permissions:
   contents: read
 jobs:
@@ -11,6 +11,15 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate Windows release tag
+        if: github.event_name == 'push'
+        shell: bash
+        run: bash scripts/windows-release.sh check-tag "$GITHUB_REF_NAME"
+      - name: Test Windows release logic
+        shell: bash
+        run: bash tests/windows-release.sh
       - uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
@@ -36,13 +45,42 @@ jobs:
           ctest --test-dir build/windows --output-on-failure
           cmake --build build/windows --target windows-installer
           test -s build/windows/FinputSetup.exe
-          cd build/windows
-          sha256sum FinputSetup.exe > SHA256SUMS
+          bash scripts/windows-release.sh prepare build/windows/FinputSetup.exe build/windows/release-assets
+      - name: Verify installer version
+        shell: pwsh
+        run: |
+          $expected = (Get-Content -LiteralPath VERSION -Raw).Trim()
+          $asset = Get-Item -LiteralPath build/windows/release-assets/FinputSetup-windows-x64.exe
+          if ($asset.VersionInfo.ProductVersion -ne $expected) {
+            throw "Windows installer version $($asset.VersionInfo.ProductVersion) does not match $expected."
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: Finput-windows-x64
           path: |
-            build/windows/FinputSetup.exe
-            build/windows/SHA256SUMS
+            build/windows/release-assets/FinputSetup-windows-x64.exe
+            build/windows/release-assets/SHA256SUMS-windows-x64.txt
           if-no-files-found: error
           retention-days: 3
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: windows-release-${{ github.ref }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Finput-windows-x64
+          path: release-assets
+      - name: Publish the tested Windows installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/windows-release.sh publish "$GITHUB_REF_NAME" release-assets

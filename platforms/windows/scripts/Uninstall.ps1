@@ -284,125 +284,40 @@ if ($Register) {
     exit 0
 }
 
-Add-Type -AssemblyName PresentationFramework
-function Show-UninstallPrompt {
-    $xaml = @'
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Width="460" SizeToContent="Height" ResizeMode="NoResize"
-        WindowStartupLocation="CenterScreen" ShowInTaskbar="False"
-        Background="#F8F8F4" Foreground="#182D25" UseLayoutRounding="True" FontFamily="Noto Sans SC">
- <Window.Resources>
-  <Style x:Key="OptionCheckBox" TargetType="CheckBox">
-   <Setter Property="Cursor" Value="Hand"/>
-   <Setter Property="FontSize" Value="13"/>
-   <Setter Property="Foreground" Value="#182D25"/>
-   <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-   <Setter Property="Template">
-    <Setter.Value>
-     <ControlTemplate TargetType="CheckBox">
-      <Border Name="Surface" Background="#FFFFFF" BorderBrush="#DFE6DE" BorderThickness="1"
-              CornerRadius="9" Padding="14,12">
-       <Grid>
-        <Grid.ColumnDefinitions>
-         <ColumnDefinition Width="Auto"/>
-         <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
-        <Border Name="Box" Width="18" Height="18" CornerRadius="4" BorderThickness="1"
-                BorderBrush="#9AAEA2" VerticalAlignment="Top" Margin="0,1,10,0">
-         <Path Name="Check" Width="11" Height="8" Stretch="Uniform" Data="M 0,4 L 3,7 L 9,1"
-               Stroke="White" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-               StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"
-               Visibility="Collapsed"/>
-        </Border>
-        <ContentPresenter Grid.Column="1"/>
-       </Grid>
-      </Border>
-      <ControlTemplate.Triggers>
-       <Trigger Property="IsChecked" Value="True">
-        <Setter TargetName="Box" Property="Background" Value="#195F48"/>
-        <Setter TargetName="Box" Property="BorderThickness" Value="0"/>
-        <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
-       </Trigger>
-       <Trigger Property="IsMouseOver" Value="True">
-        <Setter TargetName="Box" Property="BorderBrush" Value="#195F48"/>
-       </Trigger>
-       <Trigger Property="IsKeyboardFocused" Value="True">
-        <Setter TargetName="Surface" Property="BorderBrush" Value="#195F48"/>
-       </Trigger>
-      </ControlTemplate.Triggers>
-     </ControlTemplate>
-    </Setter.Value>
-   </Setter>
-  </Style>
-  <Style x:Key="PrimaryButton" TargetType="Button">
-   <Setter Property="FontSize" Value="13"/>
-   <Setter Property="Padding" Value="22,9"/>
-   <Setter Property="MinWidth" Value="96"/>
-   <Setter Property="Foreground" Value="White"/>
-   <Setter Property="Background" Value="#195F48"/>
-   <Setter Property="BorderThickness" Value="0"/>
-   <Setter Property="Cursor" Value="Hand"/>
-   <Setter Property="Template">
-    <Setter.Value>
-     <ControlTemplate TargetType="Button">
-      <Border Name="Surface" CornerRadius="7" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
-       <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-      </Border>
-      <ControlTemplate.Triggers>
-       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Opacity" Value=".86"/></Trigger>
-       <Trigger Property="IsPressed" Value="True"><Setter TargetName="Surface" Property="Opacity" Value=".72"/></Trigger>
-      </ControlTemplate.Triggers>
-     </ControlTemplate>
-    </Setter.Value>
-   </Setter>
-  </Style>
- </Window.Resources>
- <StackPanel Margin="26,24,26,22">
-  <TextBlock Name="Heading" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap"/>
-  <TextBlock Name="Description" Foreground="#52675D" FontSize="13" TextWrapping="Wrap" Margin="0,9,0,17"/>
-  <CheckBox Name="RemoveAllData" Style="{StaticResource OptionCheckBox}">
-   <StackPanel>
-    <TextBlock Name="OptionLabel" TextWrapping="Wrap"/>
-    <TextBlock Name="Hint" Foreground="#6B7F74" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"/>
-   </StackPanel>
-  </CheckBox>
-  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
-   <Button Name="ConfirmButton" Style="{StaticResource PrimaryButton}" IsDefault="True"/>
-  </StackPanel>
- </StackPanel>
-</Window>
-'@
-    $window = [System.Windows.Markup.XamlReader]::Parse($xaml)
-    $window.Title = 'Finput'
-    # Use the installed Finput icon instead of the PowerShell host icon.
-    $iconPath = Join-Path $destination 'finput.ico'
-    if (Test-Path -LiteralPath $iconPath) {
-        try {
-            $iconStream = [IO.File]::OpenRead($iconPath)
-            try {
-                $window.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create($iconStream,
-                    [System.Windows.Media.Imaging.BitmapCreateOptions]::None,
-                    [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad)
-            } finally { $iconStream.Dispose() }
-        } catch { }
+$qtUi = Join-Path $destination 'qt-ui'
+$qtTemporary = Join-Path ([IO.Path]::GetTempPath()) ('FinputUninstallQt-' + [Guid]::NewGuid().ToString('N'))
+$qtProgram = Join-Path $qtTemporary 'finput-settings.exe'
+function Start-UninstallUi([string]$option, [string]$value) {
+    # The option value is a resolved Windows path and cannot contain a quote.
+    $arguments = '--{0} "{1}"' -f $option, $value
+    $start = [Diagnostics.ProcessStartInfo]::new($qtProgram, $arguments)
+    $start.UseShellExecute = $false
+    $start.WorkingDirectory = $qtTemporary
+    $process = [Diagnostics.Process]::Start($start)
+    try { $process.WaitForExit(); return $process.ExitCode }
+    finally { $process.Dispose() }
+}
+
+function Initialize-UninstallUi {
+    $null = [IO.Directory]::CreateDirectory($qtTemporary)
+    Copy-Item -LiteralPath (Join-Path $qtUi 'finput-settings.exe'),(Join-Path $qtUi 'qt.conf') -Destination $qtTemporary
+    Get-ChildItem -LiteralPath $qtUi -Filter '*.dll' -File | Copy-Item -Destination $qtTemporary
+    $platforms = Join-Path $qtTemporary 'platforms'
+    $null = [IO.Directory]::CreateDirectory($platforms)
+    Copy-Item -LiteralPath (Join-Path $qtUi 'platforms\qwindows.dll') -Destination $platforms
+}
+
+function Show-UninstallResult([string]$text) {
+    if (Test-Path -LiteralPath $qtProgram -PathType Leaf) {
+        $messageFile = Join-Path $qtTemporary 'message.txt'
+        [IO.File]::WriteAllText($messageFile, $text, [Text.UTF8Encoding]::new($false))
+        if ((Start-UninstallUi 'maintenance-message' $messageFile) -eq 0) { return }
     }
-    $window.FindName('Heading').Text = Pick '卸载 Finput' 'Finput のアンインストール'
-    $window.FindName('Description').Text = Pick '将卸载当前账户的 Finput，并停用输入法。' 'このアカウントの Finput をアンインストールし、入力機能を無効にします。'
-    $option = $window.FindName('RemoveAllData')
-    $label = Pick '删除全部本地数据' 'すべてのローカルデータを削除する'
-    $hint = Pick ("永久删除安装目录（$destination），包括设置、已安装的主题、自定义词、词典和学习记录。") ("インストールフォルダー（$destination）を完全に削除します（設定、インストール済みのテーマ、単語登録、辞書、学習履歴を含みます）。")
-    $window.FindName('OptionLabel').Text = $label
-    $window.FindName('Hint').Text = $hint
-    [System.Windows.Automation.AutomationProperties]::SetName($option, $label)
-    [System.Windows.Automation.AutomationProperties]::SetHelpText($option, $hint)
-    $window.FindName('ConfirmButton').Content = Pick '卸载' 'アンインストール'
-    $window.FindName('ConfirmButton').Add_Click({ $window.DialogResult = $true })
-    $window.Add_KeyDown({ param($sender, $eventArgs)
-        if ($eventArgs.Key -eq [System.Windows.Input.Key]::Escape) { $window.Close() }
-    })
-    if ($window.ShowDialog() -ne $true) { return $null }
-    return [pscustomobject]@{ RemoveAllData = $option.IsChecked -eq $true }
+    # An incomplete Qt installation can still report why it could not open the uninstaller.
+    Add-Type -Name UninstallError -Namespace Finput -MemberDefinition '
+        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        public static extern int MessageBoxW(System.IntPtr owner, string text, string caption, uint flags);'
+    [void][Finput.UninstallError]::MessageBoxW([IntPtr]::Zero, $text, 'Finput', 0x10)
 }
 $mutex = New-Object Threading.Mutex($false, 'Local\Finput.Setup')
 $owned = $false
@@ -415,9 +330,11 @@ try {
     }
     try { $owned = $mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $owned = $true }
     if (!$owned) { throw (Pick '安装或卸载程序已打开。' 'インストーラーまたはアンインストーラーが既に開いています。') }
-    $prompt = Show-UninstallPrompt
-    if (!$prompt) { exit 0 }
-    $removeAllData = $prompt.RemoveAllData
+    Initialize-UninstallUi
+    $choice = Start-UninstallUi 'uninstall-confirm' $destination
+    if ($choice -eq 0) { exit 0 }
+    if ($choice -notin 10,11) { throw 'Could not open the Qt uninstaller.' }
+    $removeAllData = $choice -eq 11
     if ($removeAllData) { Assert-FinputDataDirectory $destination }
     $session = (Get-Process -Id $PID).SessionId
     $legacy = [IO.Path]::GetFullPath((Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'FinputNative')).TrimEnd('\')
@@ -526,13 +443,17 @@ try {
             '以下输入法组件正被运行中的应用占用，关闭相关应用或重新登录后可手动删除：' `
             '以下の入力コンポーネントは実行中のアプリで使用中のため残っています。該当アプリを閉じるかサインアウト後に削除できます：') + "`n" + $lockedList
     }
-    [void][Windows.MessageBox]::Show($done,'Finput')
+    Show-UninstallResult $done
 } catch {
     $failure = (Pick '卸载未完成。请关闭使用 Finput 的应用，或注销并重新登录后重试。' 'アンインストールを完了できませんでした。Finput を使用しているアプリを閉じるか、サインアウトしてからもう一度お試しください。') + "`n`n" + $_.Exception.Message
-    [void][Windows.MessageBox]::Show($failure,'Finput')
+    Show-UninstallResult $failure
     exit 1
 } finally {
     if ($owned) { $mutex.ReleaseMutex() }
     $mutex.Dispose()
     $root.Dispose()
+    if ([IO.Path]::GetDirectoryName($qtTemporary) -eq [IO.Path]::GetTempPath().TrimEnd('\') -and
+        [IO.Directory]::Exists($qtTemporary)) {
+        try { [IO.Directory]::Delete($qtTemporary, $true) } catch [IO.IOException] {}
+    }
 }

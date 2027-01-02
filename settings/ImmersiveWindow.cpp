@@ -1,8 +1,15 @@
 #include "immersive.hpp"
 #include <QSaveFile>
+#ifdef Q_OS_WIN
+#include <QProcess>
+#include <qt_windows.h>
+#else
 #include <QSocketNotifier>
 #include <sys/socket.h>
+#include <unistd.h>
+#endif
 #include "ImmersiveWindow.hpp"
+#include "PlatformBackend.hpp"
 #include "Theme.hpp"
 #include <QApplication>
 #include <QClipboard>
@@ -10,6 +17,7 @@
 #include <QDate>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QFont>
 #include <QFontMetrics>
 #include <QFrame>
@@ -28,7 +36,6 @@
 #include <QWheelEvent>
 #include <algorithm>
 #include <cstdlib>
-#include <unistd.h>
 
 namespace finput {
 namespace {
@@ -125,6 +132,9 @@ QString ImmersiveWindow::T(const char *zh, const char *ja) const {
 }
 
 std::filesystem::path ImmersiveWindow::draftPath() const {
+#ifdef Q_OS_WIN
+  return configPath.parent_path() / L"immersive_draft.txt";
+#else
   const char *xdg = std::getenv("XDG_STATE_HOME");
   std::filesystem::path base;
   if (xdg && *xdg) {
@@ -134,6 +144,7 @@ std::filesystem::path ImmersiveWindow::draftPath() const {
     base = std::filesystem::path(home ? home : "/tmp") / ".local" / "state";
   }
   return base / "finput" / "immersive-draft.txt";
+#endif
 }
 
 ImmersiveWindow::ImmersiveWindow(std::filesystem::path cfgPath, int commitSocketFd,
@@ -360,11 +371,22 @@ ImmersiveWindow::ImmersiveWindow(std::filesystem::path cfgPath, int commitSocket
 }
 
 ImmersiveWindow::~ImmersiveWindow() {
+#ifndef Q_OS_WIN
   if (commitFd >= 0) {
     ::close(commitFd);
     commitFd = -1;
   }
+#endif
 }
+
+#ifdef Q_OS_WIN
+void ImmersiveWindow::setWindowsTarget(quint32 foreground, quint32 focus) {
+  targetWindow = foreground;
+  targetFocus = focus;
+  if (!targetWindow || !targetFocus)
+    commitBtn->setText(T("复制正文 (Esc)", "本文をコピー (Esc)"));
+}
+#endif
 
 QString ImmersiveWindow::editorText() const { return editor->toPlainText(); }
 
@@ -375,7 +397,7 @@ void ImmersiveWindow::setEditorText(const QString &text) {
 
 void ImmersiveWindow::loadDraft() {
   auto p = draftPath();
-  QFile f(QString::fromStdString(p.string()));
+  QFile f(QFileInfo(p).filePath());
   if (!f.exists() || !f.open(QIODevice::ReadOnly))
     return;
   QString text = QString::fromUtf8(f.readAll());
@@ -398,7 +420,7 @@ bool ImmersiveWindow::saveDraft() {
   auto p = draftPath();
   std::error_code ec;
   std::filesystem::create_directories(p.parent_path(), ec);
-  QSaveFile f(QString::fromStdString(p.string()));
+  QSaveFile f(QFileInfo(p).filePath());
   const auto bytes = text.toUtf8();
   return f.open(QIODevice::WriteOnly) &&
          f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner) &&
@@ -470,17 +492,26 @@ void ImmersiveWindow::adjustFontSize(int delta) {
     return;
   settings.immersiveFontSize = next;
   applyTypography();
-  saveSettings(configPath, settings);
+  platform::saveSettingsFile(configPath, settings, nullptr);
 }
 
 void ImmersiveWindow::finishTransfer(bool accepted) {
   if (!sending)
     return;
   sending = false;
+#ifndef Q_OS_WIN
   for (auto *notifier : findChildren<QSocketNotifier *>(QString(), Qt::FindDirectChildrenOnly))
     notifier->setEnabled(false);
   ::close(commitFd);
   commitFd = -1;
+#else
+  if (accepted) {
+    QSaveFile recent(QFileInfo(configPath.parent_path() / L"immersive_last_submission.txt").filePath());
+    const auto bytes = editor->toPlainText().toUtf8();
+    if (recent.open(QIODevice::WriteOnly) && recent.write(bytes) == bytes.size())
+      recent.commit();
+  }
+#endif
   outgoing.clear();
   if (accepted) {
     committed = true;
@@ -502,7 +533,13 @@ void ImmersiveWindow::commitAndClose() {
     return;
   draftTimer->stop();
   const QString text = editor->toPlainText();
-  if (commitFd < 0 || text.isEmpty()) {
+  const bool hasTarget =
+#ifdef Q_OS_WIN
+      targetWindow && targetFocus && !transferFailed;
+#else
+      commitFd >= 0;
+#endif
+  if (!hasTarget || text.isEmpty()) {
     if (!text.isEmpty())
       QGuiApplication::clipboard()->setText(text);
     if (transferFailed) {
@@ -520,13 +557,55 @@ void ImmersiveWindow::commitAndClose() {
     return;
   }
   outgoing = text.toUtf8();
-  if (outgoing.size() > qsizetype(immersiveLimit) || outgoing.contains(char(0))) {
+  if (outgoing.contains(char(0))
+#ifndef Q_OS_WIN
+      || outgoing.size() > qsizetype(immersiveLimit)
+#endif
+      ) {
+#ifdef Q_OS_WIN
+    counterLabel->setText(T("正文含空字符，请复制正文", "ヌル文字あり。本文をコピーしてください"));
+#else
     counterLabel->setText(T("正文超过 512 KiB 或含空字符，请复制正文",
                             "512 KiB 超過またはヌル文字あり。本文をコピーしてください"));
+#endif
     return;
   }
-  outgoing.append(char(0));
   sending = true;
+#ifdef Q_OS_WIN
+  auto *helper = new QProcess(this);
+  const auto owner = static_cast<quint32>(winId());
+  connect(helper, &QProcess::started, this, [this, helper] {
+    AllowSetForegroundWindow(static_cast<DWORD>(helper->processId()));
+    // The editor owns foreground activation while the user is submitting.
+    // Return it to the original window before hiding or sending the payload.
+    const auto target = reinterpret_cast<HWND>(static_cast<ULONG_PTR>(targetWindow));
+    if (IsWindow(target) && GetForegroundWindow() == reinterpret_cast<HWND>(winId()))
+      SetForegroundWindow(target);
+    hide();
+    helper->write(outgoing);
+    helper->closeWriteChannel();
+  });
+  connect(helper, &QProcess::finished, this, [this, helper](int code, QProcess::ExitStatus status) {
+    const auto error = QString::fromUtf8(helper->readAllStandardError()).trimmed();
+    helper->deleteLater();
+    finishTransfer(code == 0 && status == QProcess::NormalExit);
+    if (transferFailed && !error.isEmpty())
+      counterLabel->setToolTip(error);
+  });
+  connect(helper, &QProcess::errorOccurred, this, [this, helper](QProcess::ProcessError error) {
+    if (error == QProcess::FailedToStart) {
+      helper->deleteLater();
+      finishTransfer(false);
+    }
+  });
+  QTimer::singleShot(8000, helper, [helper] {
+    if (helper->state() != QProcess::NotRunning) helper->kill();
+  });
+  helper->start(QDir(QCoreApplication::applicationDirPath()).absoluteFilePath("../Finput.Settings.exe"),
+                {"--commit-immersive", QString::number(targetWindow), QString::number(targetFocus),
+                 QString::number(owner)});
+#else
+  outgoing.append(char(0));
   hide(); // Return focus to the originating context before waiting for its ACK.
   auto *writer = new QSocketNotifier(commitFd, QSocketNotifier::Write, this);
   connect(writer, &QSocketNotifier::activated, this, [this, writer] {
@@ -550,16 +629,21 @@ void ImmersiveWindow::commitAndClose() {
     });
   });
   QTimer::singleShot(8000, this, [this] { finishTransfer(false); });
+#endif
 }
 
 void ImmersiveWindow::cancelAndClose() {
+  if (sending)
+    return;
   draftTimer->stop();
   committed = true;
   deleteDraft();
+#ifndef Q_OS_WIN
   if (commitFd >= 0) {
     ::close(commitFd);
     commitFd = -1;
   }
+#endif
   close();
 }
 
@@ -573,6 +657,19 @@ void ImmersiveWindow::paintEvent(QPaintEvent *) {
 }
 
 void ImmersiveWindow::keyPressEvent(QKeyEvent *e) {
+#ifdef Q_OS_WIN
+  if (e->key() == Qt::Key_R && e->modifiers() == (Qt::ControlModifier | Qt::ShiftModifier)) {
+    if (!previewMode && editor->toPlainText().isEmpty()) {
+      QFile recent(QFileInfo(configPath.parent_path() / L"immersive_last_submission.txt").filePath());
+      if (recent.open(QIODevice::ReadOnly)) {
+        setEditorText(QString::fromUtf8(recent.readAll()));
+        editor->moveCursor(QTextCursor::End);
+        saveDraft();
+      }
+    }
+    return;
+  }
+#endif
   if (e->key() == Qt::Key_Escape && e->modifiers() == Qt::NoModifier) {
     commitAndClose();
     return;
@@ -597,7 +694,7 @@ void ImmersiveWindow::keyPressEvent(QKeyEvent *e) {
     if (e->key() == Qt::Key_0) {
       settings.immersiveFontSize = 22;
       applyTypography();
-      saveSettings(configPath, settings);
+      platform::saveSettingsFile(configPath, settings, nullptr);
       return;
     }
   }
@@ -607,7 +704,11 @@ void ImmersiveWindow::keyPressEvent(QKeyEvent *e) {
 bool ImmersiveWindow::eventFilter(QObject *obj, QEvent *e) {
   if ((obj == editor || obj == preview) && e->type() == QEvent::KeyPress) {
     auto *ke = static_cast<QKeyEvent *>(e);
-    if ((ke->key() == Qt::Key_Escape && ke->modifiers() == Qt::NoModifier) ||
+    if (
+#ifdef Q_OS_WIN
+        (ke->key() == Qt::Key_R && ke->modifiers() == (Qt::ControlModifier | Qt::ShiftModifier)) ||
+#endif
+        (ke->key() == Qt::Key_Escape && ke->modifiers() == Qt::NoModifier) ||
         ((ke->modifiers() & Qt::ControlModifier) &&
          (ke->key() == Qt::Key_W || ke->key() == Qt::Key_P ||
           ke->key() == Qt::Key_Plus || ke->key() == Qt::Key_Equal ||
@@ -627,16 +728,22 @@ bool ImmersiveWindow::eventFilter(QObject *obj, QEvent *e) {
 }
 
 void ImmersiveWindow::closeEvent(QCloseEvent *e) {
+  if (sending) {
+    e->ignore();
+    return;
+  }
   draftTimer->stop();
   if (!committed && !saveDraft()) {
     counterLabel->setText(T("草稿保存失败，请复制正文", "下書き保存失敗。本文をコピーしてください"));
     e->ignore();
     return;
   }
+#ifndef Q_OS_WIN
   if (commitFd >= 0) {
     ::close(commitFd);
     commitFd = -1;
   }
+#endif
   QWidget::closeEvent(e);
 }
 

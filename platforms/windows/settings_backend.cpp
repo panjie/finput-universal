@@ -1,10 +1,15 @@
 #include "PlatformBackend.hpp"
+#include "ImmersiveWindow.hpp"
 #include <QApplication>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
 #include <QProcess>
+#include <QScreen>
 #include <QTemporaryDir>
+#include <QTimer>
+#include <QWindow>
+#include <qt_windows.h>
 
 namespace finput::platform {
 
@@ -52,30 +57,77 @@ void onSwitchShortcutChanged(Settings &settings) {
   settings.customHotkey = settings.switchShortcut == "Ctrl+;" ? "Ctrl+;" : "";
 }
 
-bool usesNativeUpdater() { return true; }
-void openNativeUpdater() {
-  QProcess::startDetached(windowsHelper(), {QStringLiteral("--native")});
+void startLearnedWordCommand(QProcess &process, const std::filesystem::path &config,
+                             const QString &language, const QString &request) {
+  process.start(windowsHelper(), {"--manage-words", QString::fromStdWString(config.parent_path().wstring()),
+                                  language, request});
 }
 
-bool usesNativeVoiceManager() { return true; }
-void openNativeVoiceManager() {
-  QProcess::startDetached(windowsHelper(),
-                          {QStringLiteral("--native"), QStringLiteral("Voice")});
-}
-
-bool usesNativeWordsManager() { return true; }
-void openNativeWordsManager() {
-  QProcess::startDetached(windowsHelper(),
-                          {QStringLiteral("--native"), QStringLiteral("Words")});
-}
-
-int runImmersiveMode(QApplication &app, std::filesystem::path, int, const QString &) {
-  return QProcess::startDetached(
-             QDir(app.applicationDirPath())
-                 .absoluteFilePath(QStringLiteral("../Finput.Settings.exe")),
-             {QStringLiteral("--immersive")})
-             ? 0
-             : 1;
+int runImmersiveMode(QApplication &app, std::filesystem::path config, int,
+                     const QString &renderOut, quint32 foreground, quint32 focus) {
+  ImmersiveWindow editor(std::move(config));
+  editor.setWindowsTarget(foreground, focus);
+  QObject::connect(&editor, &ImmersiveWindow::dispatched, &app, &QApplication::quit);
+  if (!renderOut.isEmpty()) {
+    editor.resize(1280, 960);
+    editor.show();
+    int result = 0;
+    QTimer::singleShot(180, &editor, [&] {
+      result = editor.grab().save(renderOut) ? 0 : 1;
+      app.quit();
+    });
+    app.exec();
+    return result;
+  }
+  HANDLE activation = CreateEventW(nullptr, FALSE, FALSE, L"Local\\Finput.QtImmersive");
+  if (activation && GetLastError() == ERROR_ALREADY_EXISTS) {
+    AllowSetForegroundWindow(ASFW_ANY);
+    SetEvent(activation);
+    CloseHandle(activation);
+    return 0;
+  }
+  const auto target = reinterpret_cast<HWND>(static_cast<ULONG_PTR>(foreground));
+  editor.winId();
+  MONITORINFOEXW info{};
+  info.cbSize = sizeof(info);
+  if (target && GetMonitorInfoW(MonitorFromWindow(target, MONITOR_DEFAULTTONEAREST), &info)) {
+    const auto device = QString::fromWCharArray(info.szDevice);
+    for (auto *screen : app.screens()) {
+      if (device.endsWith(screen->name(), Qt::CaseInsensitive)) {
+        editor.windowHandle()->setScreen(screen);
+        break;
+      }
+    }
+  }
+  editor.showFullScreen();
+  const auto hwnd = reinterpret_cast<HWND>(editor.winId());
+  SetPropW(hwnd, L"Finput.ImmersiveEditor", reinterpret_cast<HANDLE>(1));
+  auto activateEditor = [&] {
+    editor.raise();
+    if (GetForegroundWindow() != hwnd && !SetForegroundWindow(hwnd)) {
+      const DWORD foregroundThread = GetWindowThreadProcessId(GetForegroundWindow(), nullptr);
+      const DWORD thread = GetCurrentThreadId();
+      const bool attached = foregroundThread && foregroundThread != thread &&
+                            AttachThreadInput(thread, foregroundThread, TRUE);
+      BringWindowToTop(hwnd);
+      SetForegroundWindow(hwnd);
+      if (attached) AttachThreadInput(thread, foregroundThread, FALSE);
+    }
+    editor.activateWindow();
+  };
+  QTimer activate;
+  if (activation) {
+    QObject::connect(&activate, &QTimer::timeout, &editor, [&] {
+      if (editor.isVisible() && WaitForSingleObject(activation, 0) == WAIT_OBJECT_0)
+        activateEditor();
+    });
+    activate.start(150);
+  }
+  QTimer::singleShot(0, &editor, activateEditor);
+  const int result = app.exec();
+  RemovePropW(hwnd, L"Finput.ImmersiveEditor");
+  if (activation) CloseHandle(activation);
+  return result;
 }
 
 } // namespace finput::platform

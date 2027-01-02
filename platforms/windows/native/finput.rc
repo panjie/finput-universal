@@ -1,12 +1,13 @@
 #pragma code_page(65001)
 
 #include <windows.h>
+#include "finput_version.h"
 
 1 ICON "finput.ico"
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 1,6,1,0
- PRODUCTVERSION 1,6,1,0
+ FILEVERSION FINPUT_FILE_VERSION
+ PRODUCTVERSION FINPUT_FILE_VERSION
  FILEFLAGSMASK 0x3fL
  FILEFLAGS 0x0L
  FILEOS VOS_NT_WINDOWS32
@@ -19,11 +20,11 @@ VS_VERSION_INFO VERSIONINFO
     {
       VALUE "CompanyName", "Finput\0"
       VALUE "FileDescription", "Finput IME Engine\0"
-      VALUE "FileVersion", "1.6.1.0\0"
+      VALUE "FileVersion", FINPUT_FILE_VERSION_TEXT
       VALUE "InternalName", "FinputEngine\0"
       VALUE "OriginalFilename", "FinputEngine.exe\0"
       VALUE "ProductName", "Finput\0"
-      VALUE "ProductVersion", "1.6.1\0"
+      VALUE "ProductVersion", FINPUT_PRODUCT_VERSION_TEXT
       VALUE "LegalCopyright", "Copyright (C) Finput contributors\0"
       VALUE "Comments", "Finput background input engine\0"
     }
@@ -31,11 +32,11 @@ VS_VERSION_INFO VERSIONINFO
     {
       VALUE "CompanyName", "Finput\0"
       VALUE "FileDescription", "Finput 输入法引擎\0"
-      VALUE "FileVersion", "1.6.1.0\0"
+      VALUE "FileVersion", FINPUT_FILE_VERSION_TEXT
       VALUE "InternalName", "FinputEngine\0"
       VALUE "OriginalFilename", "FinputEngine.exe\0"
       VALUE "ProductName", "Finput\0"
-      VALUE "ProductVersion", "1.6.1\0"
+      VALUE "ProductVersion", FINPUT_PRODUCT_VERSION_TEXT
       VALUE "LegalCopyright", "Copyright (C) Finput contributors\0"
       VALUE "Comments", "Finput 输入法后台引擎\0"
     }

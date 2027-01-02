@@ -1,0 +1,3 @@
+# Git Bash and MSYS2 run these scripts on Windows CI runners.
+scripts/windows-release.sh text eol=lf
+tests/windows-release.sh text eol=lf

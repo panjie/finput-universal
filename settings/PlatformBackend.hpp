@@ -5,6 +5,7 @@
 #include <string>
 
 class QApplication;
+class QProcess;
 
 namespace finput::platform {
 
@@ -19,20 +20,13 @@ bool saveSettingsFile(const std::filesystem::path &path, const Settings &setting
 bool supportsSwitchNone();
 void onSwitchShortcutChanged(Settings &settings);
 
-/// Whether update checking/installation is delegated to a native platform UI.
-bool usesNativeUpdater();
-void openNativeUpdater();
-
-/// Whether voice model download/management is delegated to a native platform UI.
-bool usesNativeVoiceManager();
-void openNativeVoiceManager();
-
-/// Whether learned user-word management is delegated to a native platform UI.
-bool usesNativeWordsManager();
-void openNativeWordsManager();
+/// Start a learned-word query or deletion for the active input profile.
+void startLearnedWordCommand(QProcess &process, const std::filesystem::path &config,
+                             const QString &language, const QString &request);
 
 /// Run the fullscreen immersive editor (--immersive).
 int runImmersiveMode(QApplication &app, std::filesystem::path configPath,
-                     int commitFd, const QString &renderOut);
+                     int commitFd, const QString &renderOut,
+                     quint32 foreground = 0, quint32 focus = 0);
 
 } // namespace finput::platform

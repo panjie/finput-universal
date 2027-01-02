@@ -111,15 +111,9 @@ $updater=Join-Path $stage 'Finput.Updater.exe'
 $updaterWork=Join-Path ([IO.Path]::GetTempPath()) ('finput-updater-build-'+[guid]::NewGuid())
 $null=[IO.Directory]::CreateDirectory($updaterWork)
 try {
-    $wpf=Join-Path $framework 'WPF'
-    $armWpf=Join-Path $env:windir 'Microsoft.NET\FrameworkArm64\v4.0.30319\WPF'
-    if ($Arm64 -and (Test-Path "$armWpf\PresentationCore.dll")) { $wpf=$armWpf }
-    $wpfRefs=foreach ($assembly in 'WindowsBase','PresentationCore','PresentationFramework') {
-        "/reference:$wpf\$assembly.dll"
-    }
     $updaterPlatform=if ($Arm64) { 'arm64' } else { 'x64' }
     $updaterCsc=if ($Arm64) { & "$PSScriptRoot\Get-Arm64Csc.ps1" $updaterWork } else { "$framework\csc.exe" }
-    & $updaterCsc /nologo /target:winexe "/platform:$updaterPlatform" /optimize+ /codepage:65001 "/out:$updater" @wpfRefs /reference:System.Xaml.dll /reference:System.Web.Extensions.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll "/win32icon:$PSScriptRoot\..\assets\finput.ico" "/resource:$PSScriptRoot\..\assets\finput.ico,finput.ico" "$PSScriptRoot\..\AssemblyVersion.cs" "$PSScriptRoot\..\installer\Updater.cs" "$PSScriptRoot\..\installer\SetupText.cs" "$PSScriptRoot\..\installer\InstallEngine.cs" "$PSScriptRoot\..\installer\InstallLocation.cs"
+    & $updaterCsc /nologo /target:winexe "/platform:$updaterPlatform" /optimize+ /codepage:65001 "/out:$updater" /reference:System.Web.Extensions.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll "/win32icon:$PSScriptRoot\..\assets\finput.ico" "$PSScriptRoot\..\AssemblyVersion.cs" "$PSScriptRoot\..\installer\Updater.cs" "$PSScriptRoot\..\installer\SetupText.cs" "$PSScriptRoot\..\installer\InstallEngine.cs" "$PSScriptRoot\..\installer\InstallLocation.cs"
     if ($LASTEXITCODE) { throw 'Could not compile Finput.Updater.exe' }
 } finally {
     if ([IO.Directory]::Exists($updaterWork)) { [IO.Directory]::Delete($updaterWork, $true) }

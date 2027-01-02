@@ -1,6 +1,9 @@
 #include "PlatformBackend.hpp"
 #include "SettingsWindow.hpp"
 #include "ThemePlugin.hpp"
+#ifdef Q_OS_WIN
+#include "../platforms/windows/maintenance_ui.hpp"
+#endif
 #include <QApplication>
 #include <QCommandLineOption>
 #include <QCommandLineParser>
@@ -48,10 +51,34 @@ int main(int argc, char **argv) {
   parser.addOption(commitFdOpt);
   parser.addOption(installThemeOpt);
   parser.addOption(themeGestureOpt);
+#ifdef Q_OS_WIN
+  parser.addOption({"setup-worker", "Run the Qt installer", "worker"});
+  parser.addOption({"setup-directory", "Default installation directory", "path"});
+  parser.addOption({"setup-upgrade", "Show upgrade options"});
+  parser.addOption({"update-worker", "Apply a staged Windows update", "worker"});
+  parser.addOption({"update-plan", "Staged update directory", "directory"});
+  parser.addOption({"uninstall-confirm", "Confirm uninstallation", "directory"});
+  parser.addOption({"maintenance-message", "Display a maintenance result", "file"});
+  parser.addOption({"target", "Target Windows foreground window", "hwnd"});
+  parser.addOption({"focus", "Target Windows input window", "hwnd"});
+#endif
   parser.addPositionalArgument(
       "theme", "Optional .finput-theme file(s) to import and enable",
       "[file...]");
   parser.process(app);
+
+#ifdef Q_OS_WIN
+  if (parser.isSet("setup-worker"))
+    return finput::platform::runMaintenanceUi(parser.value("setup-worker"),
+        parser.value("setup-directory"), false, parser.isSet("setup-upgrade"));
+  if (parser.isSet("update-worker"))
+    return finput::platform::runMaintenanceUi(parser.value("update-worker"),
+        parser.value("update-plan"), true);
+  if (parser.isSet("uninstall-confirm"))
+    return finput::platform::confirmUninstall(parser.value("uninstall-confirm"));
+  if (parser.isSet("maintenance-message"))
+    return finput::platform::showMaintenanceMessage(parser.value("maintenance-message"));
+#endif
 
   auto path = finput::platform::defaultSettingsFile(app.applicationDirPath());
   if (parser.isSet(configOpt))
@@ -82,7 +109,12 @@ int main(int argc, char **argv) {
   if (parser.isSet(immersiveOpt)) {
     const int fd = parser.isSet(commitFdOpt) ? parser.value(commitFdOpt).toInt() : -1;
     const QString outFile = parser.isSet(renderOpt) ? parser.value(renderOpt) : QString();
+#ifdef Q_OS_WIN
+    return finput::platform::runImmersiveMode(app, std::move(path), fd, outFile,
+        parser.value("target").toUInt(), parser.value("focus").toUInt());
+#else
     return finput::platform::runImmersiveMode(app, std::move(path), fd, outFile);
+#endif
   }
 
   finput::SettingsWindow win(std::move(path));

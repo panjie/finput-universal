@@ -480,6 +480,22 @@ QString buildWindowStyleSheet(const Palette &p) {
     QLineEdit:focus, QPlainTextEdit:focus {
       border-color: %8;
     }
+    QTreeWidget#LearnedWords {
+      background-color: %1;
+      color: %2;
+      border: 1px solid %10;
+      border-radius: 6px;
+      selection-background-color: %8;
+      selection-color: %12;
+      font-size: 13px;
+    }
+    QTreeWidget#LearnedWords::item { padding: 5px 8px; }
+    QTreeWidget#LearnedWords QHeaderView::section {
+      background-color: %11;
+      color: %2;
+      border: none;
+      padding: 6px 8px;
+    }
     QListWidget {
       background-color: %1;
       color: %2;
@@ -817,6 +833,8 @@ QString trUi(std::string_view key, bool ja) {
           {"VoiceIdle30", {"30 分钟", "30 分"}},
           {"VoiceIdleNever", {"不自动释放", "解放しない"}},
           {"VoiceImport", {"本地导入…", "ローカルから読み込む…"}},
+          {"VoiceManageModels", {"管理语音模型", "音声モデルの管理"}},
+          {"VoiceStatusFailed", {"无法读取语音模型状态，请重新打开设置后重试。", "音声モデルの状態を読み取れません。設定を開き直してください。"}},
           {"VoiceImportHint",
            {"从本地目录导入模型与运行库文件",
             "ローカルフォルダーからモデルとランタイムを読み込みます"}},
@@ -869,6 +887,7 @@ QString trUi(std::string_view key, bool ja) {
            {"导入失败，请确认目录内包含完整的模型与运行库文件：%1",
             "読み込みに失敗しました。必要なモデルとランタイムファイルを確認してください：%1"}},
           {"VoiceDeleteDone", {"已删除离线语音模型。", "オフライン音声モデルを削除しました。"}},
+          {"VoiceDeletePending", {"模型已从列表移除，文件将在释放后清理。", "モデルを一覧から削除しました。使用終了後にファイルが削除されます。"}},
           {"VoiceDeleteFailed",
            {"无法删除正在使用中的模型文件，请先关闭语音输入或稍后重试。",
             "使用中のモデルを削除できませんでした。音声入力をオフにしてから再試行してください。"}},
@@ -1000,6 +1019,22 @@ QString trUi(std::string_view key, bool ja) {
            {"每行填写语言、读音和词，用空格分隔。例如 zh xinghe 星河 或 ja hoshizora 星空。",
             "1行に言語・読み（ローマ字）・単語をスペース区切りで入力します。例：ja hoshizora 星空"}},
           {"ImportWords", {"从文件导入…", "ファイルから読み込む…"}},
+          {"ManageLearnedWords", {"管理已学习自造词", "学習済み単語を管理"}},
+          {"LearnedWordsTitle", {"已学习自造词", "学習済み単語"}},
+          {"LearnedWordText", {"词条", "単語"}},
+          {"LearnedWordReading", {"读音", "読み"}},
+          {"LearnedWordLanguage", {"语言", "言語"}},
+          {"LearnedWordChinese", {"中文", "中国語"}},
+          {"LearnedWordJapanese", {"日文", "日本語"}},
+          {"LearnedWordsRefresh", {"刷新", "更新"}},
+          {"LearnedWordsDelete", {"删除所选", "選択項目を削除"}},
+          {"LearnedWordsLoading", {"正在读取已学习词条…", "学習済み単語を読み込み中…"}},
+          {"LearnedWordsDeleting", {"正在删除所选词条…", "選択した単語を削除中…"}},
+          {"LearnedWordsDeleted", {"已处理所选词条。", "選択した単語の削除が完了しました。"}},
+          {"LearnedWordsEmpty", {"暂无已学习自造词。", "学習済み単語はありません。"}},
+          {"LearnedWordsCount", {"共 %1 条", "%1 件"}},
+          {"LearnedWordsLoadFailed", {"无法读取已学习自造词，请刷新重试。", "学習済み単語を読み込めませんでした。更新して再試行してください。"}},
+          {"LearnedWordsDeleteFailed", {"部分词条可能未删除，请核对列表后重试。", "削除できなかった単語がある可能性があります。一覧を確認して再試行してください。"}},
           {"WordImportHint",
            {"可直接增删、修改每一行，或导入同格式的 UTF-8 文本文件。",
             "行を追加・編集・削除するか、同じ形式の UTF-8 ファイルを読み込んでください。"}},

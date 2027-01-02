@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using System.Windows.Markup;
 
 internal sealed class SetupText
 {
@@ -13,8 +12,6 @@ internal sealed class SetupText
     {
         japanese = (language & 0x3ff) == 0x11;
     }
-
-    internal XmlLanguage Language { get { return XmlLanguage.GetLanguage(japanese ? "ja-JP" : "zh-CN"); } }
 
     internal string Pick(string chinese, string japaneseText)
     {

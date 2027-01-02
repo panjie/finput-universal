@@ -44,7 +44,7 @@ if(WITH_QT)
 endif()
 foreach(path scripts/Build-Installer.ps1 scripts/Build-Payload.ps1 scripts/Build-Arm64X.ps1
              scripts/Get-Arm64Csc.ps1 scripts/Stage-Qt.ps1 scripts/Test-Settings.ps1
-             settings/Finput.Settings.csproj installer/Setup.xaml tools/BuildJapaneseModel.cs
+             settings/Finput.Settings.csproj installer/Setup.cs tools/BuildJapaneseModel.cs
              tools/JapaneseExpressions.tsv third_party/KANJIDIC2-DTD.html assets/en.ico
              assets/finput_ja.ico assets/zh.ico assets/finput.ico LICENSE)
   if(NOT EXISTS "${STAGE}/${path}")

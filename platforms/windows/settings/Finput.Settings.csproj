@@ -13,23 +13,21 @@
     <IntermediateOutputPath Condition="'$(BuildDirectory)' != ''">$(BuildDirectory)\obj\</IntermediateOutputPath>
     <Optimize>true</Optimize>
     <CodePage>65001</CodePage>
+    <AssemblyVersionFile Condition="'$(AssemblyVersionFile)' == ''">..\AssemblyVersion.cs</AssemblyVersionFile>
     <ApplicationIcon>..\assets\finput.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System" />
     <Reference Include="System.Core" />
-    <Reference Include="System.Drawing" />
     <Reference Include="System.IO.Compression" />
     <Reference Include="System.IO.Compression.FileSystem" />
     <Reference Include="System.Web.Extensions" />
-    <Reference Include="System.Xaml" />
-    <Reference Include="WindowsBase" />
-    <Reference Include="PresentationCore" />
-    <Reference Include="PresentationFramework" />
-    <Resource Include="..\assets\finput.ico"><Link>finput.ico</Link></Resource>
-    <Page Include="Settings.xaml" />
-    <Compile Include="..\AssemblyVersion.cs"><Link>AssemblyVersion.cs</Link></Compile>
-    <Compile Include="Program.cs;SettingsWindow.cs;ThemeInstallDialog.cs;UpdateDialog.cs;UpdateService.cs;ImmersiveEditorWindow.cs;ImmersiveMarkdown.cs;Profile.cs;ThemeManager.cs;NativeThemeRenderer.cs;IndexCache.cs;VoiceAssets.cs" />
+    <Reference Include="System.Xml" />
+    <Compile Include="$(AssemblyVersionFile)"><Link>AssemblyVersion.cs</Link></Compile>
+    <Compile Include="VoiceModelCommand.cs" />
+    <Compile Include="LearnedWordCommand.cs" />
+    <Compile Include="NativeThemeValidation.cs" />
+    <Compile Include="Program.cs;UpdateCommand.cs;UpdateService.cs;ImmersiveCommit.cs;ImmersiveMarkdown.cs;Profile.cs;ThemeManager.cs;IndexCache.cs;VoiceAssets.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

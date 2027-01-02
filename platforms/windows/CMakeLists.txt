@@ -14,6 +14,7 @@ else()
   set(FINPUT_IMAGE_BASE 0x10000000)
 endif()
 set(model "${PROJECT_SOURCE_DIR}/core/model")
+configure_file(native/finput_version.h.in generated/finput_version.h @ONLY)
 add_library(theme-lua STATIC third_party/lua/lua_core.c)
 add_library(${FINPUT_TIP_TARGET} SHARED native/tip.cpp)
 add_library(FinputTheme SHARED native/theme_dll.cpp)
@@ -34,6 +35,7 @@ endforeach()
 target_link_options(FinputEngine PRIVATE -municode)
 target_link_options(finput-register PRIVATE -municode)
 target_link_libraries(FinputEngine PRIVATE winmm)
+target_include_directories(FinputEngine PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 
 # Optional 32-bit TSF text service so Finput works inside 32-bit Windows apps.
 set(FINPUT_WINDOWS_TIP32 "AUTO" CACHE STRING "Build 32-bit tip32.dll (AUTO, ON, OFF)")
@@ -72,7 +74,7 @@ if(NOT FINPUT_WINDOWS_TIP32 STREQUAL "OFF")
       "${PROJECT_SOURCE_DIR}/core/composition.hpp"
       "${PROJECT_SOURCE_DIR}/core/theme/shader.hpp")
     if(CMAKE_HOST_WIN32)
-      set(_tip32_env "${CMAKE_COMMAND}" -E env "--modify=PATH=path_list_prepend:${_tip32_bin_dir}")
+      set(_tip32_env "${CMAKE_COMMAND}" -E env --modify "PATH=path_list_prepend:${_tip32_bin_dir}")
     else()
       set(_tip32_env "")
     endif()
@@ -100,7 +102,7 @@ if(NOT FINPUT_WINDOWS_TIP32 STREQUAL "OFF")
   endif()
 endif()
 
-# Recreate the layout expected by the Windows dictionary and WPF builders.
+# Recreate the layout expected by the Windows dictionary and packaging scripts.
 # Only the build directory receives generated files and downloaded models.
 set(stage "${CMAKE_CURRENT_BINARY_DIR}/package")
 function(stage_tree source destination)
@@ -122,7 +124,7 @@ endforeach()
 foreach(name zh en finput_ja)
   configure_file("${PROJECT_SOURCE_DIR}/resources/modes/${name}.ico" "${stage}/assets/${name}.ico" COPYONLY)
 endforeach()
-configure_file(AssemblyVersion.cs "${stage}/AssemblyVersion.cs" COPYONLY)
+configure_file(AssemblyVersion.cs.in "${stage}/AssemblyVersion.cs" @ONLY)
 configure_file("${PROJECT_SOURCE_DIR}/LICENSE" "${stage}/LICENSE" COPYONLY)
 configure_file(third_party/KANJIDIC2-DTD.html "${stage}/third_party/KANJIDIC2-DTD.html" COPYONLY)
 file(GLOB notices CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/resources/*LICENSE*" "${PROJECT_SOURCE_DIR}/resources/*NOTICE*")
@@ -135,13 +137,15 @@ option(FINPUT_WINDOWS_QT "Build the shared Qt settings frontend" ${CMAKE_HOST_WI
 if(FINPUT_WINDOWS_QT)
   set(ui "${PROJECT_SOURCE_DIR}/settings")
   add_executable(finput-settings WIN32 "${ui}/main.cpp" "${PROJECT_SOURCE_DIR}/core/settings.cpp"
-    settings_backend.cpp native/settings.rc ${FINPUT_SETTINGS_SOURCES})
-  target_include_directories(finput-settings PRIVATE "${PROJECT_SOURCE_DIR}/core" "${ui}" assets)
+    "${ui}/ImmersiveWindow.cpp" "${ui}/ImmersiveWindow.hpp"
+    settings_backend.cpp maintenance_ui.cpp native/settings.rc ${FINPUT_SETTINGS_SOURCES})
+  target_include_directories(finput-settings PRIVATE "${PROJECT_SOURCE_DIR}/core" "${ui}" assets
+    "${CMAKE_CURRENT_BINARY_DIR}/generated")
   target_compile_definitions(finput-settings PRIVATE NOMINMAX FINPUT_VERSION="${PROJECT_VERSION}")
   if(CMAKE_CROSSCOMPILING)
     set(FINPUT_QT_SYSROOT "" CACHE PATH "Extracted MSYS2 UCRT64 prefix")
     find_program(MOC_EXECUTABLE moc HINTS /usr/lib/qt6 REQUIRED)
-    foreach(name SettingsWindow Widgets)
+    foreach(name SettingsWindow Widgets ImmersiveWindow)
       set(moc "${CMAKE_CURRENT_BINARY_DIR}/moc_${name}.cpp")
       add_custom_command(OUTPUT "${moc}" COMMAND "${MOC_EXECUTABLE}" -D_WIN32
         "${ui}/${name}.hpp" -o "${moc}" DEPENDS "${ui}/${name}.hpp" VERBATIM)
@@ -165,12 +169,17 @@ endif()
 if(CMAKE_HOST_WIN32)
   set(installer_args "")
   if(FINPUT_WINDOWS_QT)
-    get_filename_component(bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
-    get_filename_component(prefix "${bin}" DIRECTORY)
+    if(CMAKE_CROSSCOMPILING)
+      set(prefix "${FINPUT_QT_SYSROOT}")
+    else()
+      get_filename_component(bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
+      get_filename_component(prefix "${bin}" DIRECTORY)
+    endif()
     list(APPEND installer_args -QtPrefix "${prefix}")
     set(qt_target finput-settings)
-    if(BUILD_TESTING)
-      set(test_settings_args -NativeDir "$<TARGET_FILE_DIR:FinputEngine>" -QtPrefix "${prefix}")
+    if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
+      set(test_settings_args -NativeDir "$<TARGET_FILE_DIR:FinputEngine>" -QtPrefix "${prefix}"
+        -ExpectedVersion "${PROJECT_VERSION}")
       if(FINPUT_WIN_ARM64)
         list(APPEND test_settings_args -Arm64)
       endif()
@@ -193,13 +202,15 @@ if(CMAKE_HOST_WIN32)
       list(APPEND installer_args -Compiler64 "${FINPUT_WINDOWS_X64_CXX}")
     endif()
   endif()
-  add_custom_target(windows-installer
-    COMMAND powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass
-      -File "${stage}/scripts/Build-Installer.ps1"
-      ${installer_args} -NativeDir "$<TARGET_FILE_DIR:FinputEngine>" -Output "${PROJECT_BINARY_DIR}/FinputSetup.exe"
-    DEPENDS ${qt_target} ${tip32_target} ${FINPUT_TIP_TARGET} FinputTheme FinputEngine finput-register
-    BYPRODUCTS "${PROJECT_BINARY_DIR}/FinputSetup.exe"
-    VERBATIM USES_TERMINAL)
+  if(FINPUT_WINDOWS_QT)
+    add_custom_target(windows-installer
+      COMMAND powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass
+        -File "${stage}/scripts/Build-Installer.ps1"
+        ${installer_args} -NativeDir "$<TARGET_FILE_DIR:FinputEngine>" -Output "${PROJECT_BINARY_DIR}/FinputSetup.exe"
+      DEPENDS ${qt_target} ${tip32_target} ${FINPUT_TIP_TARGET} FinputTheme FinputEngine finput-register
+      BYPRODUCTS "${PROJECT_BINARY_DIR}/FinputSetup.exe"
+      VERBATIM USES_TERMINAL)
+  endif()
 endif()
 
 if(BUILD_TESTING)

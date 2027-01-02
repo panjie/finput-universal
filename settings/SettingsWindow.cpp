@@ -19,6 +19,7 @@
 #include <QFontDatabase>
 #include <QGraphicsOpacityEffect>
 #include <QHBoxLayout>
+#include <QHeaderView>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -44,9 +45,13 @@
 #include <QTime>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QTreeWidget>
 #include <QUrl>
 #include <QVBoxLayout>
 #include <algorithm>
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#endif
 
 namespace finput {
 
@@ -198,20 +203,6 @@ QString editorWordKey(const QString &line) {
   return lang + '\t' + reading + '\t' + word;
 }
 
-QString findFinputCli() {
-  const QString sibling =
-      QDir(QCoreApplication::applicationDirPath()).filePath("finput-cli");
-  if (QFileInfo::exists(sibling))
-    return sibling;
-  const QString inPath = QStandardPaths::findExecutable("finput-cli");
-  if (!inPath.isEmpty())
-    return inPath;
-  const QString localBin = QDir::home().filePath(".local/bin/finput-cli");
-  if (QFileInfo::exists(localBin))
-    return localBin;
-  return "finput-cli";
-}
-
 QStringList commonFonts(const QString &preferred) {
   QStringList list;
   const QStringList preferredList = {preferred,
@@ -300,15 +291,9 @@ SettingsWindow::SettingsWindow(std::filesystem::path configPath,
     versionBtn->setFixedHeight(28);
   }
   retranslators.push_back([this](bool) { applyUpdateIndicator(); });
-  if (platform::usesNativeUpdater()) {
-    connect(versionBtn, &QPushButton::clicked, this, [] {
-      platform::openNativeUpdater();
-    });
-  } else {
-    connect(versionBtn, &QPushButton::clicked, this,
-            &SettingsWindow::openUpdateDialog);
-    QTimer::singleShot(500, this, &SettingsWindow::startBackgroundUpdateCheck);
-  }
+  connect(versionBtn, &QPushButton::clicked, this,
+          &SettingsWindow::openUpdateDialog);
+  QTimer::singleShot(500, this, &SettingsWindow::startBackgroundUpdateCheck);
   railLayout->addWidget(versionBtn);
 
   rootLayout->addWidget(rail);
@@ -350,6 +335,35 @@ SettingsWindow::SettingsWindow(std::filesystem::path configPath,
 
   rootLayout->addWidget(surface, 1);
   setCentralWidget(root);
+
+#ifdef Q_OS_WIN
+  captionButtons = new QWidget(root);
+  auto *buttons = new QHBoxLayout(captionButtons);
+  buttons->setContentsMargins(0, 0, 0, 0);
+  buttons->setSpacing(0);
+  auto addButton = [&](ushort glyph) {
+    auto *button = new QPushButton(QString(QChar(glyph)), captionButtons);
+    button->setFixedSize(46, 32);
+    button->setFocusPolicy(Qt::NoFocus);
+    buttons->addWidget(button);
+    return button;
+  };
+  auto *minimize = addButton(0xe921);
+  minimize->setAccessibleName(QStringLiteral("最小化"));
+  maximizeButton = addButton(0xe922);
+  auto *closeButton = addButton(0xe8bb);
+  closeButton->setObjectName("CaptionClose");
+  captionButtons->setFixedSize(buttons->sizeHint());
+  connect(minimize, &QPushButton::clicked, this, &QWidget::showMinimized);
+  connect(maximizeButton, &QPushButton::clicked, this, [this] {
+    isMaximized() ? showNormal() : showMaximized();
+  });
+  connect(closeButton, &QPushButton::clicked, this, &QWidget::close);
+  retranslators.push_back([this, closeButton](bool ja) {
+    closeButton->setAccessibleName(ja ? "閉じる" : "关闭");
+    updateCaptionButtons();
+  });
+#endif
 
   windowEffectOverlay =
       new WindowEffectOverlay(root, &themeRuntime, &pal, &japanese);
@@ -1601,10 +1615,28 @@ void SettingsWindow::buildCandidateWindowPage() {
 }
 
 // --- Page 3: Voice (语音输入) ---
-QString SettingsWindow::voiceHelperPath() const {
-  if (const auto env = qEnvironmentVariable("FINPUT_VOICE"); !env.isEmpty())
-    return env;
-  return QCoreApplication::applicationDirPath() + "/finput-voice";
+void SettingsWindow::runVoiceCommand(QProcess &process, QStringList args) {
+  const auto appDir = QDir(QCoreApplication::applicationDirPath());
+#ifdef Q_OS_WIN
+  args.prepend("--voice-model");
+  process.start(appDir.absoluteFilePath("../Finput.Settings.exe"), args);
+#else
+  const auto helper = qEnvironmentVariable("FINPUT_VOICE", appDir.filePath("finput-voice"));
+  process.start(helper.isEmpty() ? appDir.filePath("finput-voice") : helper, args);
+#endif
+}
+
+void SettingsWindow::cancelVoiceDownload() {
+  if (!voiceDownloading || voiceCancelRequested ||
+      voiceJob->state() == QProcess::NotRunning)
+    return;
+  voiceCancelRequested = true;
+#ifdef Q_OS_WIN
+  voiceJob->closeWriteChannel();
+#else
+  voiceJob->terminate();
+#endif
+  refreshVoiceStatus();
 }
 
 void SettingsWindow::showVoiceFeedback(const QString &msg) {
@@ -1641,31 +1673,37 @@ void SettingsWindow::refreshVoiceIcons() {
 }
 
 void SettingsWindow::refreshVoiceStatus() {
-  if (platform::usesNativeVoiceManager() || voiceModels.empty())
+  if (voiceModels.empty())
     return;
   const bool anyBusy = voiceDownloading || voiceImporting;
-  bool probeOk = false;
+#ifndef Q_OS_WIN
   bool hasPwRecord = !QStandardPaths::findExecutable("pw-record").isEmpty();
+#endif
   QMap<QString, QJsonObject> statusMap;
   if (!anyBusy) {
     QProcess probe;
-    probe.start(voiceHelperPath(), {"--status-json"});
-    probeOk = probe.waitForFinished(1500) && probe.exitStatus() == QProcess::NormalExit &&
-              probe.exitCode() == 0;
+    runVoiceCommand(probe, {"--status-json"});
+    const bool probeOk = probe.waitForFinished(1500) &&
+                         probe.exitStatus() == QProcess::NormalExit && probe.exitCode() == 0;
     if (probeOk) {
       auto doc = QJsonDocument::fromJson(probe.readAllStandardOutput());
       auto root = doc.object();
+#ifndef Q_OS_WIN
       hasPwRecord = root.value("has_pw_record").toBool(hasPwRecord);
+#endif
       for (const auto &v : root.value("models").toArray()) {
         auto obj = v.toObject();
         statusMap.insert(obj.value("id").toString(), obj);
       }
     }
+    voiceStatusAvailable = std::all_of(voiceModels.begin(), voiceModels.end(),
+                                       [&](const VoiceModelRow &row) { return statusMap.contains(row.id); });
   }
+  const bool canManage = voiceStatusAvailable && !anyBusy;
 
   int installedCount = 0;
   for (auto &row : voiceModels) {
-    if (probeOk && statusMap.contains(row.id)) {
+    if (voiceStatusAvailable && statusMap.contains(row.id)) {
       const auto obj = statusMap.value(row.id);
       row.installed = obj.value("installed").toBool();
       row.active = obj.value("active").toBool();
@@ -1695,7 +1733,7 @@ void SettingsWindow::refreshVoiceStatus() {
   setPanelEnabled(voiceTriggerCard, anyInstalled);
   setPanelEnabled(voiceOverlayCard, anyInstalled);
   if (voiceImportBtn)
-    voiceImportBtn->setEnabled(!anyBusy);
+    voiceImportBtn->setEnabled(canManage);
 
   for (auto &row : voiceModels) {
     const bool isDownloadingThis = voiceDownloading && voiceBusyModelId == row.id;
@@ -1704,7 +1742,7 @@ void SettingsWindow::refreshVoiceStatus() {
 
     if (row.radio) {
       row.radio->setModelState(row.installed, row.active);
-      row.radio->setEnabled(row.installed && !row.active && !anyBusy);
+      row.radio->setEnabled(row.installed && !row.active && canManage);
       row.radio->setCursor(row.radio->isEnabled() ? Qt::PointingHandCursor : Qt::ArrowCursor);
       row.radio->setToolTip(ui::trUi("VoiceSelectModel", japanese));
     }
@@ -1737,28 +1775,28 @@ void SettingsWindow::refreshVoiceStatus() {
     if (row.selectBtn) {
       row.selectBtn->setText(ui::trUi("VoiceSelectShort", japanese));
       row.selectBtn->setVisible(row.installed && !row.active && !isBusyThis);
-      row.selectBtn->setEnabled(!anyBusy);
+      row.selectBtn->setEnabled(canManage);
     }
     if (row.downloadBtn) {
       row.downloadBtn->setText(ui::trUi("VoiceDownloadShort", japanese));
       row.downloadBtn->setVisible(!row.installed && !isBusyThis);
-      row.downloadBtn->setEnabled(!anyBusy);
+      row.downloadBtn->setEnabled(canManage);
     }
     if (row.cancelBtn) {
       row.cancelBtn->setText(ui::trUi("VoiceCancelShort", japanese));
       row.cancelBtn->setVisible(isDownloadingThis);
-      row.cancelBtn->setEnabled(isDownloadingThis);
+      row.cancelBtn->setEnabled(isDownloadingThis && !voiceCancelRequested);
     }
     if (row.redownloadBtn) {
       row.redownloadBtn->setToolTip(ui::trUi("VoiceRedownload", japanese));
       row.redownloadBtn->setVisible(row.installed && !isBusyThis);
-      row.redownloadBtn->setEnabled(!anyBusy);
+      row.redownloadBtn->setEnabled(canManage);
     }
     if (row.deleteBtn) {
       row.deleteBtn->setText(ui::trUi("VoiceDeleteShort", japanese));
       row.deleteBtn->setToolTip(ui::trUi("VoiceDelete", japanese));
       row.deleteBtn->setVisible(row.installed && !isBusyThis);
-      row.deleteBtn->setEnabled(!anyBusy);
+      row.deleteBtn->setEnabled(canManage);
     }
     if (row.progressWrap) {
       row.progressWrap->setVisible(isBusyThis);
@@ -1769,13 +1807,16 @@ void SettingsWindow::refreshVoiceStatus() {
       }
     }
   }
-  if (!anyBusy && !hasPwRecord && voiceFeedbackLabel && voiceFeedbackLabel->text().isEmpty()) {
+  if (!anyBusy && !voiceStatusAvailable && voiceFeedbackLabel->text().isEmpty())
+    showVoiceFeedback(ui::trUi("VoiceStatusFailed", japanese));
+#ifndef Q_OS_WIN
+  if (!anyBusy && !hasPwRecord && voiceFeedbackLabel->text().isEmpty())
     showVoiceFeedback(ui::trUi("VoiceMissingPwRecord", japanese));
-  }
+#endif
 }
 
 void SettingsWindow::startVoiceDownload(const QString &modelId, bool force) {
-  if (platform::usesNativeVoiceManager() || voiceDownloading || voiceImporting || !voiceJob)
+  if (voiceDownloading || voiceImporting || !voiceStatusAvailable)
     return;
   voiceDownloading = true;
   voiceCancelRequested = false;
@@ -1792,11 +1833,11 @@ void SettingsWindow::startVoiceDownload(const QString &modelId, bool force) {
   QStringList args = {"--install", modelId, "--progress"};
   if (force)
     args.append("--force");
-  voiceJob->start(voiceHelperPath(), args);
+  runVoiceCommand(*voiceJob, args);
 }
 
 void SettingsWindow::startVoiceImport() {
-  if (platform::usesNativeVoiceManager() || voiceDownloading || voiceImporting || !voiceJob)
+  if (voiceDownloading || voiceImporting || !voiceStatusAvailable)
     return;
   const QString folder =
       QFileDialog::getExistingDirectory(this, ui::trUi("VoiceImport", japanese));
@@ -1804,7 +1845,7 @@ void SettingsWindow::startVoiceImport() {
     return;
 
   QProcess inspect;
-  inspect.start(voiceHelperPath(), {"--inspect-import", folder});
+  runVoiceCommand(inspect, {"--inspect-import", folder});
   if (!inspect.waitForFinished(5000) || inspect.exitStatus() != QProcess::NormalExit ||
       inspect.exitCode() != 0) {
     showVoiceFeedback(
@@ -1812,9 +1853,14 @@ void SettingsWindow::startVoiceImport() {
             .arg(QString::fromUtf8(inspect.readAllStandardError()).trimmed()));
     return;
   }
-  const auto lines = QString::fromUtf8(inspect.readAllStandardOutput())
-                         .split('\n', Qt::SkipEmptyParts);
-  QString selected = lines.isEmpty() ? QStringLiteral("sense-voice-small-int8") : lines.first().trimmed();
+  auto lines = QString::fromUtf8(inspect.readAllStandardOutput()).trimmed().split('\n', Qt::SkipEmptyParts);
+  for (auto &line : lines)
+    line = line.trimmed();
+  if (lines.isEmpty()) {
+    showVoiceFeedback(ui::trUi("VoiceImportFailed", japanese).arg(folder));
+    return;
+  }
+  QString selected = lines.first();
   if (lines.size() > 1) {
     QDialog picker(this);
     picker.setWindowTitle(ui::trUi("VoiceChooseImport", japanese));
@@ -1851,14 +1897,14 @@ void SettingsWindow::startVoiceImport() {
       row.progressLabel->setText(ui::trUi("VoiceExtracting", japanese));
     }
   }
-  voiceJob->start(voiceHelperPath(), {"--import-dir", folder, "--model", selected, "--progress"});
+  runVoiceCommand(*voiceJob, {"--import-dir", folder, "--model", selected, "--progress"});
 }
 
 void SettingsWindow::selectVoiceModel(const QString &modelId) {
-  if (platform::usesNativeVoiceManager() || voiceDownloading || voiceImporting)
+  if (voiceDownloading || voiceImporting || !voiceStatusAvailable)
     return;
   QProcess proc;
-  proc.start(voiceHelperPath(), {"--select", modelId});
+  runVoiceCommand(proc, {"--select", modelId});
   const bool ok = proc.waitForFinished(5000) && proc.exitStatus() == QProcess::NormalExit &&
                   proc.exitCode() == 0;
   showVoiceFeedback(ok ? QString() : ui::trUi("VoiceSwitchFailed", japanese));
@@ -1866,10 +1912,10 @@ void SettingsWindow::selectVoiceModel(const QString &modelId) {
 }
 
 void SettingsWindow::deleteVoiceModel(const QString &modelId) {
-  if (platform::usesNativeVoiceManager() || voiceDownloading || voiceImporting)
+  if (voiceDownloading || voiceImporting || !voiceStatusAvailable)
     return;
   QProcess proc;
-  proc.start(voiceHelperPath(), {"--delete", modelId});
+  runVoiceCommand(proc, {"--delete", modelId});
   const bool ok = proc.waitForFinished(5000) && proc.exitStatus() == QProcess::NormalExit &&
                   proc.exitCode() == 0;
   if (!ok) {
@@ -1880,7 +1926,7 @@ void SettingsWindow::deleteVoiceModel(const QString &modelId) {
   refreshVoiceStatus();
   const bool anyLeft = std::any_of(voiceModels.begin(), voiceModels.end(),
                                    [](const VoiceModelRow &r) { return r.installed; });
-  if (!anyLeft && settings.voiceEnabled) {
+  if (voiceStatusAvailable && !anyLeft && settings.voiceEnabled) {
     settings.voiceEnabled = false;
     if (voiceEnabledSwitch) {
       loading = true;
@@ -1889,7 +1935,8 @@ void SettingsWindow::deleteVoiceModel(const QString &modelId) {
     }
     saveNow();
   }
-  showVoiceFeedback(ui::trUi("VoiceDeleteDone", japanese));
+  const bool pending = proc.readAllStandardOutput().trimmed() == "REMOVAL_PENDING";
+  showVoiceFeedback(ui::trUi(pending ? "VoiceDeletePending" : "VoiceDeleteDone", japanese));
 }
 
 void SettingsWindow::buildVoicePage() {
@@ -1906,7 +1953,7 @@ void SettingsWindow::buildVoicePage() {
     modelHeading->setText(ui::trUi("VoiceModel", ja));
   });
   modelHeader->addWidget(modelHeading, 1, Qt::AlignVCenter);
-  if (!platform::usesNativeVoiceManager()) {
+  {
     voiceImportBtn = new QPushButton();
     voiceImportBtn->setObjectName("HeaderActionButton");
     voiceImportBtn->setFixedHeight(28);
@@ -1921,20 +1968,34 @@ void SettingsWindow::buildVoicePage() {
   }
   vl->addLayout(modelHeader);
 
+#ifdef Q_OS_WIN
+  auto *manageModels = new QPushButton();
+  manageModels->setObjectName("HeaderActionButton");
+  manageModels->setCheckable(true);
+  manageModels->setFixedHeight(28);
+  manageModels->setCursor(Qt::PointingHandCursor);
+  modelHeader->insertWidget(1, manageModels);
+  retranslators.push_back([manageModels](bool ja) {
+    manageModels->setText(ui::trUi("VoiceManageModels", ja));
+  });
+#endif
   QVBoxLayout *modelCard = nullptr;
+#ifdef Q_OS_WIN
+  auto *modelPanel = makePanelCard(vl, modelCard, 2, 17);
+  modelPanel->hide();
+  voiceImportBtn->hide();
+  connect(manageModels, &QPushButton::toggled, this, [this, modelPanel](bool expanded) {
+    modelPanel->setVisible(expanded);
+    voiceImportBtn->setVisible(expanded);
+    if (expanded) {
+      if (!voiceStatusAvailable)
+        showVoiceFeedback({});
+      refreshVoiceStatus();
+    }
+  });
+#else
   makePanelCard(vl, modelCard, 2, 17);
-
-  if (platform::usesNativeVoiceManager()) {
-    auto *models = new QPushButton();
-    models->setObjectName("HeaderActionButton");
-    retranslators.push_back([models](bool ja) {
-      models->setText(ja ? QStringLiteral("音声モデルの管理") : QStringLiteral("管理语音模型"));
-    });
-    connect(models, &QPushButton::clicked, this, [] {
-      platform::openNativeVoiceManager();
-    });
-    modelCard->addWidget(models);
-  } else {
+#endif
   voiceJob = new QProcess(this);
   voiceModels.clear();
   struct CatalogSeed {
@@ -2039,12 +2100,7 @@ void SettingsWindow::buildVoicePage() {
     row.cancelBtn->setObjectName("VoiceRowSecondaryButton");
     row.cancelBtn->setCursor(Qt::PointingHandCursor);
     row.cancelBtn->hide();
-    connect(row.cancelBtn, &QPushButton::clicked, this, [this] {
-      if (voiceDownloading && voiceJob && voiceJob->state() != QProcess::NotRunning) {
-        voiceCancelRequested = true;
-        voiceJob->terminate();
-      }
-    });
+    connect(row.cancelBtn, &QPushButton::clicked, this, &SettingsWindow::cancelVoiceDownload);
     btnRow->addWidget(row.cancelBtn);
 
     row.redownloadBtn = new QPushButton();
@@ -2099,9 +2155,8 @@ void SettingsWindow::buildVoicePage() {
   modelCard->addWidget(voiceFeedbackBar);
 
   connect(voiceJob, &QProcess::readyReadStandardOutput, this, [this] {
-    const auto lines = QString::fromUtf8(voiceJob->readAllStandardOutput())
-                           .split('\n', Qt::SkipEmptyParts);
-    for (const auto &raw : lines) {
+    while (voiceJob->canReadLine()) {
+      const auto raw = QString::fromUtf8(voiceJob->readLine());
       const auto parts = raw.trimmed().split(' ', Qt::SkipEmptyParts);
       if (parts.size() < 3 || parts[0] != "PROGRESS")
         continue;
@@ -2133,7 +2188,8 @@ void SettingsWindow::buildVoicePage() {
           [this](int code, QProcess::ExitStatus exitStatus) {
             const bool wasDownloading = voiceDownloading;
             const bool wasImporting = voiceImporting;
-            const bool cancelled = voiceCancelRequested || code == 130;
+            const bool succeeded = code == 0 && exitStatus == QProcess::NormalExit;
+            const bool cancelled = !succeeded && (voiceCancelRequested || code == 130);
             const QString err = QString::fromUtf8(voiceJob->readAllStandardError()).trimmed();
             voiceDownloading = false;
             voiceImporting = false;
@@ -2142,7 +2198,7 @@ void SettingsWindow::buildVoicePage() {
 
             if (cancelled) {
               showVoiceFeedback(ui::trUi("VoiceDownloadCancelled", japanese));
-            } else if (code == 0 && exitStatus == QProcess::NormalExit) {
+            } else if (succeeded) {
               if (!settings.voiceEnabled) {
                 settings.voiceEnabled = true;
                 if (voiceEnabledSwitch) {
@@ -2160,6 +2216,8 @@ void SettingsWindow::buildVoicePage() {
                                     .arg(err.isEmpty() ? QString::number(code) : err));
             }
             refreshVoiceStatus();
+            if (closeAfterVoiceJob)
+              QTimer::singleShot(0, this, &QWidget::close);
           });
 
   connect(voiceJob, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
@@ -2173,11 +2231,12 @@ void SettingsWindow::buildVoicePage() {
                                  japanese)
                             .arg(voiceJob->errorString()));
       refreshVoiceStatus();
+      if (closeAfterVoiceJob)
+        QTimer::singleShot(0, this, &QWidget::close);
     }
   });
 
   retranslators.push_back([this](bool) { refreshVoiceStatus(); });
-  }
 
   makeGroupHeading(vl, "VoiceTrigger", 18);
   QVBoxLayout *trigCard = nullptr;
@@ -2682,17 +2741,6 @@ void SettingsWindow::buildWordsPage() {
             .arg(QFileInfo(filePath).fileName()));
   });
   btnRow->addWidget(wordsImportBtn, 0);
-  if (platform::usesNativeWordsManager()) {
-    auto *manage = new QPushButton();
-    manage->setObjectName("HeaderActionButton");
-    retranslators.push_back([manage](bool ja) {
-      manage->setText(ja ? QStringLiteral("学習済みユーザー辞書")
-                         : QStringLiteral("管理已学习自造词"));
-    });
-    connect(manage, &QPushButton::clicked, this,
-            [] { platform::openNativeWordsManager(); });
-    btnRow->addWidget(manage, 0);
-  }
   btnRow->addStretch(1);
   card->addLayout(btnRow);
 
@@ -2712,29 +2760,122 @@ void SettingsWindow::buildWordsPage() {
     importHint->setText(ui::trUi("WordImportHint", ja));
   });
 
+#ifdef Q_OS_WIN
+  vl->setSpacing(12);
+  auto *manage = new QPushButton();
+  manage->setObjectName("HeaderActionButton");
+  manage->setCheckable(true);
+  manage->setCursor(Qt::PointingHandCursor);
+  btnRow->insertWidget(1, manage);
+
+  QVBoxLayout *learnedCard = nullptr;
+  auto *panel = makePanelCard(vl, learnedCard, 12, 16);
+  panel->hide();
+  auto *header = new QHBoxLayout();
+  auto *title = new QLabel();
+  title->setObjectName("GroupHeading");
+  header->addWidget(title, 1);
+  learnedWordsReload = new QPushButton();
+  learnedWordsReload->setObjectName("TintButton");
+  learnedWordsDelete = new QPushButton();
+  learnedWordsDelete->setObjectName("DangerButton");
+  header->addWidget(learnedWordsReload);
+  header->addWidget(learnedWordsDelete);
+  learnedCard->addLayout(header);
+
+  learnedWords = new QTreeWidget();
+  learnedWords->setObjectName("LearnedWords");
+  learnedWords->setColumnCount(3);
+  learnedWords->setRootIsDecorated(false);
+  learnedWords->setUniformRowHeights(true);
+  learnedWords->setSelectionMode(QAbstractItemView::ExtendedSelection);
+  learnedWords->setMinimumHeight(220);
+  learnedWords->header()->setStretchLastSection(false);
+  learnedWords->header()->setSectionResizeMode(0, QHeaderView::Stretch);
+  learnedWords->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+  learnedWords->header()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
+  learnedWords->setSortingEnabled(true);
+  learnedWords->sortItems(0, Qt::AscendingOrder);
+  learnedCard->addSpacing(8);
+  learnedCard->addWidget(learnedWords);
+  learnedWordsStatus = new QLabel();
+  learnedWordsStatus->setObjectName("RowHint");
+  learnedWordsStatus->setWordWrap(true);
+  learnedCard->addSpacing(6);
+  learnedCard->addWidget(learnedWordsStatus);
+  retranslators.push_back([this, manage, title](bool ja) {
+    manage->setText(ui::trUi("ManageLearnedWords", ja));
+    title->setText(ui::trUi("LearnedWordsTitle", ja));
+    learnedWords->setAccessibleName(title->text());
+    learnedWords->setHeaderLabels({ui::trUi("LearnedWordText", ja),
+                                   ui::trUi("LearnedWordReading", ja),
+                                   ui::trUi("LearnedWordLanguage", ja)});
+    learnedWordsReload->setText(ui::trUi("LearnedWordsRefresh", ja));
+    learnedWordsDelete->setText(ui::trUi("LearnedWordsDelete", ja));
+  });
+  connect(manage, &QPushButton::toggled, this, [this, panel](bool expanded) {
+    panel->setVisible(expanded);
+    if (expanded) {
+      learnedWordResult = nullptr;
+      refreshAssembledWords();
+      QTimer::singleShot(0, panel, [this, panel] {
+        if (panel->isVisible())
+          scroller->ensureWidgetVisible(learnedWords, 0, 12);
+      });
+    }
+  });
+  connect(learnedWordsReload, &QPushButton::clicked, this, [this] {
+    learnedWordResult = nullptr;
+    refreshAssembledWords();
+  });
+  connect(learnedWordsDelete, &QPushButton::clicked, this,
+          &SettingsWindow::deleteSelectedLearnedWords);
+  connect(learnedWords, &QTreeWidget::itemSelectionChanged, this,
+          &SettingsWindow::updateLearnedWordActions);
+  updateLearnedWordActions();
+#endif
   vl->addStretch(1);
   pages->addWidget(page);
 }
 
 void SettingsWindow::refreshAssembledWords() {
-  if (!wordsEdit || wordProc || platform::usesNativeWordsManager())
+  if (!wordsEdit || wordProc || deletingLearnedWords)
     return;
   wordsLoadedOnce = true;
   wordsLoading = true;
-  wordsEdit->setReadOnly(true);
-  if (wordsImportBtn)
+  if (learnedWords) {
+    updateLearnedWordActions();
+    learnedWordsStatus->setText(ui::trUi("LearnedWordsLoading", japanese));
+  } else {
+    wordsEdit->setReadOnly(true);
     wordsImportBtn->setEnabled(false);
+    wordImportStatus->setText(ui::trUi("LearnedWordsLoading", japanese));
+  }
   pendingAssembledKeys.clear();
-  if (wordImportStatus)
-    wordImportStatus->setText(
-        japanese ? QStringLiteral("学習済み語句を読み込み中…")
-                 : QStringLiteral("正在读取已学习词条…"));
   // Pop tasks from the back. Only merge once both languages finish loading.
   wordTasks.insert(wordTasks.begin(), {{"ja", {}, {}}, {"zh", {}, {}}});
   nextWordTask();
 }
 
 void SettingsWindow::mergeAssembledWords(const std::vector<QString> &keys) {
+  if (learnedWords) {
+    learnedWords->setSortingEnabled(false);
+    learnedWords->clear();
+    for (const auto &key : keys) {
+      const auto fields = key.split('\t');
+      const bool chinese = fields[0] == "zh";
+      auto *item = new QTreeWidgetItem(learnedWords,
+          {fields[2], fields[1], ui::trUi(chinese ? "LearnedWordChinese" : "LearnedWordJapanese", japanese)});
+      item->setData(0, Qt::UserRole, key);
+    }
+    learnedWords->setSortingEnabled(true);
+    const auto message = learnedWordResult ? ui::trUi(learnedWordResult, japanese) : QString();
+    const auto count = ui::trUi(keys.empty() ? "LearnedWordsEmpty" : "LearnedWordsCount", japanese);
+    learnedWordsStatus->setText((message.isEmpty() ? QString() : message + " ") +
+                                (keys.empty() ? count : count.arg(keys.size())));
+    updateLearnedWordActions();
+    return;
+  }
   std::set<QString> configured;
   for (const auto &line : wordsEdit->toPlainText().split('\n')) {
     const QString k = editorWordKey(line);
@@ -2765,9 +2906,9 @@ void SettingsWindow::mergeAssembledWords(const std::vector<QString> &keys) {
 }
 
 void SettingsWindow::commitWordsDraft() {
-  if (loading || wordsLoading || !wordsEdit)
+  if (loading || !wordsEdit || (!learnedWords && wordsLoading))
     return;
-  if (wordProc) {
+  if (wordProc && !learnedWords) {
     wordsDirtyDuringSave = true;
     return;
   }
@@ -2796,35 +2937,67 @@ void SettingsWindow::commitWordsDraft() {
     saveNow();
   }
 
-  std::vector<QString> zhRemoved, jaRemoved;
+  std::vector<QString> removed;
   for (const auto &key : assembledWords) {
-    if (kept.count(key))
-      continue;
-    if (key.startsWith("ja\t"))
-      jaRemoved.push_back(key);
-    else if (key.startsWith("zh\t"))
-      zhRemoved.push_back(key);
+    if (!kept.count(key))
+      removed.push_back(key);
   }
-  auto enqueue = [this](const QString &lang,
-                        const std::vector<QString> &keys) {
-    const int prefixLen = lang.size() + 1;
-    for (size_t pos = 0; pos < keys.size(); pos += 64) {
-      const size_t end = std::min(keys.size(), pos + 64);
+  queueWordDeletes(removed);
+  if (!wordTasks.empty())
+    nextWordTask();
+}
+
+void SettingsWindow::queueWordDeletes(const std::vector<QString> &keys) {
+  for (const QString &lang : {QStringLiteral("zh"), QStringLiteral("ja")}) {
+    std::vector<QString> matching;
+    for (const auto &key : keys)
+      if (key.startsWith(lang + '\t'))
+        matching.push_back(key);
+    for (size_t pos = 0; pos < matching.size(); pos += 64) {
+      const size_t end = std::min(matching.size(), pos + 64);
       QStringList batch;
       std::vector<QString> chunk;
       for (size_t i = pos; i < end; ++i) {
-        batch.append(keys[i].mid(prefixLen));
-        chunk.push_back(keys[i]);
+        batch.append(matching[i].mid(lang.size() + 1));
+        chunk.push_back(matching[i]);
       }
       wordTasks.push_back(
           {lang, ("delete_batch\n" + batch.join('\n')).toUtf8(),
            std::move(chunk)});
     }
-  };
-  enqueue("zh", zhRemoved);
-  enqueue("ja", jaRemoved);
-  if (!wordTasks.empty())
-    nextWordTask();
+  }
+}
+
+void SettingsWindow::updateLearnedWordActions() {
+  const bool busy = wordsLoading || deletingLearnedWords;
+  learnedWordsReload->setEnabled(!busy);
+  learnedWordsDelete->setEnabled(!busy && !learnedWords->selectedItems().isEmpty());
+}
+
+void SettingsWindow::deleteSelectedLearnedWords() {
+  if (wordsLoading || deletingLearnedWords)
+    return;
+  std::vector<QString> keys;
+  for (const auto *item : learnedWords->selectedItems())
+    keys.push_back(item->data(0, Qt::UserRole).toString());
+  queueWordDeletes(keys);
+  if (wordTasks.empty())
+    return;
+  deletingLearnedWords = true;
+  learnedWordsStatus->setText(ui::trUi("LearnedWordsDeleting", japanese));
+  updateLearnedWordActions();
+  nextWordTask();
+}
+
+void SettingsWindow::finishLearnedWordDelete(bool success) {
+  deletingLearnedWords = false;
+  learnedWordResult = success ? "LearnedWordsDeleted" : "LearnedWordsDeleteFailed";
+  const bool close = closeAfterWordJob && success;
+  closeAfterWordJob = false;
+  if (close)
+    QTimer::singleShot(0, this, &QWidget::close);
+  else
+    refreshAssembledWords();
 }
 
 void SettingsWindow::flushPendingWordDeletes() {
@@ -2838,18 +3011,13 @@ void SettingsWindow::flushPendingWordDeletes() {
     if (wordProc && wordProc->state() != QProcess::NotRunning)
       stopWordProc();
   }
-  const auto cli = findFinputCli();
-  if (cli.isEmpty()) {
-    wordTasks.clear();
-    return;
-  }
   while (!wordTasks.empty()) {
     const auto task = wordTasks.back();
     wordTasks.pop_back();
     if (task.payload.isEmpty())
       continue;
     QProcess syncProc;
-    syncProc.start(cli, {"--manage-words", task.lang, "-"});
+    platform::startLearnedWordCommand(syncProc, path, task.lang, "-");
     if (syncProc.waitForStarted(1000)) {
       syncProc.write(task.payload);
       syncProc.closeWriteChannel();
@@ -2861,6 +3029,16 @@ void SettingsWindow::flushPendingWordDeletes() {
 void SettingsWindow::wordTaskFailed() {
   wordTasks.clear();
   pendingAssembledKeys.clear();
+  if (learnedWords) {
+    if (deletingLearnedWords)
+      return finishLearnedWordDelete(false);
+    wordsLoading = false;
+    learnedWords->clear();
+    const auto message = learnedWordResult ? ui::trUi(learnedWordResult, japanese) + " " : QString();
+    learnedWordsStatus->setText(message + ui::trUi("LearnedWordsLoadFailed", japanese));
+    updateLearnedWordActions();
+    return;
+  }
   const bool wasLoading = wordsLoading;
   wordsLoading = false;
   if (wasLoading) {
@@ -2881,6 +3059,8 @@ void SettingsWindow::wordTaskFailed() {
 
 void SettingsWindow::nextWordTask() {
   if (wordTasks.empty()) {
+    if (deletingLearnedWords)
+      return finishLearnedWordDelete(true);
     if (wordsLoading) {
       wordsLoading = false;
       mergeAssembledWords(pendingAssembledKeys);
@@ -2889,7 +3069,7 @@ void SettingsWindow::nextWordTask() {
         wordsEdit->setReadOnly(false);
       if (wordsImportBtn)
         wordsImportBtn->setEnabled(true);
-      if (wordImportStatus)
+      if (!learnedWords && wordImportStatus)
         wordImportStatus->clear();
     }
     if (wordsDirtyDuringSave) {
@@ -2898,9 +3078,6 @@ void SettingsWindow::nextWordTask() {
     }
     return;
   }
-  const auto cli = findFinputCli();
-  if (cli.isEmpty())
-    return wordTaskFailed();
   const auto task = wordTasks.back();
   wordTasks.pop_back();
   auto *proc = new QProcess(this);
@@ -2922,17 +3099,21 @@ void SettingsWindow::nextWordTask() {
             if (!task.payload.isEmpty()) {
               bool ok = false;
               int count = out.trimmed().toInt(&ok);
-              if (!ok || count < 0 || count > 64)
+              if (!ok || count < 0 || static_cast<size_t>(count) > task.keys.size())
                 return wordTaskFailed();
               for (const auto &k : task.keys) {
                 assembledWords.erase(k);
                 assembledOnly.erase(k);
               }
             } else {
-              for (const auto &line :
+              for (auto line :
                    QString::fromUtf8(out).split('\n', Qt::SkipEmptyParts)) {
+                if (line.endsWith('\r'))
+                  line.chop(1);
+                if (line.isEmpty())
+                  continue;
                 const auto tab = line.indexOf('\t');
-                if (tab <= 0 || tab + 1 == line.size())
+                if (tab <= 0 || tab + 1 == line.size() || line.indexOf('\t', tab + 1) >= 0)
                   return wordTaskFailed();
                 pendingAssembledKeys.push_back(task.lang + '\t' + line);
               }
@@ -2943,17 +3124,19 @@ void SettingsWindow::nextWordTask() {
     if (proc->state() != QProcess::NotRunning)
       proc->kill();
   });
-  proc->start(cli, {"--manage-words", task.lang,
-                    task.payload.isEmpty() ? "list" : "-"});
-  if (!task.payload.isEmpty())
-    proc->write(task.payload);
-  proc->closeWriteChannel();
+  connect(proc, &QProcess::started, this, [proc, payload = task.payload] {
+    if (!payload.isEmpty())
+      proc->write(payload);
+    proc->closeWriteChannel();
+  });
+  platform::startLearnedWordCommand(*proc, path, task.lang,
+                                    task.payload.isEmpty() ? "list" : "-");
 }
 
 void SettingsWindow::selectPage(int index) {
   if (index < 0 || index >= 8)
     return;
-  if (index == 7 && !wordsLoadedOnce)
+  if (index == 7 && !learnedWords && !wordsLoadedOnce)
     refreshAssembledWords();
   currentPageIdx = index;
   for (int i = 0; i < pages->count(); ++i) {
@@ -2993,6 +3176,15 @@ void SettingsWindow::applyTheme() {
   }
 
   setStyleSheet(ui::buildWindowStyleSheet(pal));
+#ifdef Q_OS_WIN
+  captionButtons->setStyleSheet(QStringLiteral(
+      "QPushButton { background: transparent; border: none; color: %1;"
+      " font: 10px 'Segoe MDL2 Assets'; }"
+      "QPushButton:hover { background: %2; }"
+      "QPushButton:pressed { background: %3; }"
+      "QPushButton#CaptionClose:hover { background: #c42b1c; color: white; }")
+      .arg(pal.ink.name(), pal.tint.name(), pal.line.name()));
+#endif
   brandLogo->setColor(pal.railMark);
   for (auto *btn : navButtons)
     btn->setPaletteColors(pal);
@@ -3019,9 +3211,52 @@ void SettingsWindow::syncWindowEffect() {
   static_cast<WindowEffectOverlay *>(windowEffectOverlay)->sync(running);
 }
 
+#ifdef Q_OS_WIN
+void SettingsWindow::updateCaptionButtons() {
+  maximizeButton->setText(QString(QChar(isMaximized() ? 0xe923 : 0xe922)));
+  maximizeButton->setAccessibleName(isMaximized() ? (japanese ? "元に戻す" : "还原") : "最大化");
+}
+
+bool SettingsWindow::nativeEvent(const QByteArray &type, void *message, qintptr *result) {
+  const auto *msg = static_cast<MSG *>(message);
+  if (msg->message == WM_NCCALCSIZE && msg->wParam) {
+    // Keep Windows' resize borders and maximized work area, but draw the caption ourselves.
+    auto &rect = reinterpret_cast<NCCALCSIZE_PARAMS *>(msg->lParam)->rgrc[0];
+    const RECT frame = rect;
+    DefWindowProcW(msg->hwnd, msg->message, msg->wParam, msg->lParam);
+    // Maximized windows extend beyond the work area by one resize border.
+    rect.top = frame.top + (IsZoomed(msg->hwnd) ? rect.left - frame.left : 0);
+    *result = 0;
+    return true;
+  }
+  if (msg->message == WM_NCHITTEST && captionButtons) {
+    POINT pt{SHORT(LOWORD(msg->lParam)), SHORT(HIWORD(msg->lParam))};
+    ScreenToClient(msg->hwnd, &pt);
+    RECT client;
+    GetClientRect(msg->hwnd, &client);
+    const auto scale = devicePixelRatioF();
+    if (pt.x >= 0 && pt.x < client.right && pt.y >= 0 &&
+        pt.y < captionButtons->height() * scale) {
+      if (!IsZoomed(msg->hwnd) && pt.y < 5 * scale) {
+        *result = pt.x < 8 * scale ? HTTOPLEFT
+                  : pt.x >= client.right - 8 * scale ? HTTOPRIGHT : HTTOP;
+      } else {
+        const bool onButton = pt.x >= client.right - captionButtons->width() * scale;
+        *result = onButton ? HTCLIENT : HTCAPTION;
+      }
+      return true;
+    }
+  }
+  return QMainWindow::nativeEvent(type, message, result);
+}
+#endif
+
 bool SettingsWindow::eventFilter(QObject *obj, QEvent *event) {
   if (obj == centralWidget() && event->type() == QEvent::Resize &&
       windowEffectOverlay) {
+#ifdef Q_OS_WIN
+    captionButtons->move(centralWidget()->width() - captionButtons->width(), 0);
+#endif
     windowEffectOverlay->setGeometry(centralWidget()->rect());
     windowEffectOverlay->raise();
   }
@@ -3040,6 +3275,10 @@ void SettingsWindow::hideEvent(QHideEvent *event) {
 
 void SettingsWindow::changeEvent(QEvent *event) {
   QMainWindow::changeEvent(event);
+#ifdef Q_OS_WIN
+  if (maximizeButton && event->type() == QEvent::WindowStateChange)
+    updateCaptionButtons();
+#endif
   if (event && event->type() == QEvent::WindowStateChange)
     syncWindowEffect();
 }
@@ -3146,7 +3385,7 @@ void SettingsWindow::syncUiFromSettings() {
   rebuildThemePluginsList();
   updateLanguageAvailability();
   updatePreviews();
-  if (currentPageIdx == 7)
+  if (currentPageIdx == 7 && !learnedWords)
     refreshAssembledWords();
 }
 
@@ -3164,6 +3403,19 @@ void SettingsWindow::resetToDefaults() {
 }
 
 void SettingsWindow::closeEvent(QCloseEvent *event) {
+  if (deletingLearnedWords) {
+    closeAfterWordJob = true;
+    event->ignore();
+    return;
+  }
+#ifdef Q_OS_WIN
+  if (voiceDownloading || voiceImporting) {
+    closeAfterVoiceJob = true;
+    cancelVoiceDownload();
+    event->ignore();
+    return;
+  }
+#endif
   if (wordsSaveTimer && wordsSaveTimer->isActive()) {
     wordsSaveTimer->stop();
     commitWordsDraft();
@@ -3180,6 +3432,9 @@ void SettingsWindow::saveNow() {
 }
 
 QString SettingsWindow::updateHelperPath() const {
+#ifdef Q_OS_WIN
+  return QDir(QCoreApplication::applicationDirPath()).absoluteFilePath("../Finput.Settings.exe");
+#else
   if (const auto env = qEnvironmentVariable("FINPUT_UPDATE"); !env.isEmpty())
     return env;
   const QString sibling = QCoreApplication::applicationDirPath() + "/finput-update";
@@ -3189,6 +3444,7 @@ QString SettingsWindow::updateHelperPath() const {
   if (QFileInfo(installed).isExecutable())
     return installed;
   return sibling;
+#endif
 }
 
 QString SettingsWindow::installedVersion() const {
@@ -3233,9 +3489,7 @@ void SettingsWindow::applyUpdateIndicator() {
 }
 
 void SettingsWindow::startBackgroundUpdateCheck() {
-  if (platform::usesNativeUpdater())
-    return;
-  if (QGuiApplication::platformName() == "offscreen" ||
+  if (updateDialogOpen || QGuiApplication::platformName() == "offscreen" ||
       qEnvironmentVariable("FINPUT_DISABLE_UPDATE_CHECK") == "1")
     return;
   const QString helper = updateHelperPath();
@@ -3263,6 +3517,7 @@ void SettingsWindow::startBackgroundUpdateCheck() {
                 latestUpdate.releaseUrl = obj.value("release_url").toString();
                 latestUpdate.assetName = obj.value("asset_name").toString();
                 latestUpdate.assetSize = obj.value("asset_size").toInteger();
+                updateCheckAge.start();
                 applyUpdateIndicator();
               }
             }
@@ -3274,11 +3529,15 @@ void SettingsWindow::startBackgroundUpdateCheck() {
       bgUpdateProc = nullptr;
     }
   });
+#ifdef Q_OS_WIN
+  bgUpdateProc->start(helper, {"--update", "check", "--json"});
+#else
   bgUpdateProc->start(helper, {"check", "--json"});
+#endif
 }
 
 void SettingsWindow::openUpdateDialog() {
-  if (voiceDownloading || voiceImporting)
+  if (voiceDownloading || voiceImporting || deletingLearnedWords)
     return;
   if (bgUpdateProc && bgUpdateProc->state() != QProcess::NotRunning) {
     bgUpdateProc->terminate();
@@ -3473,6 +3732,9 @@ void SettingsWindow::openUpdateDialog() {
     busy = true;
     downloading = false;
     cancelRequested = false;
+    latestUpdate.checked = false;
+    updateCheckAge.invalidate();
+    applyUpdateIndicator();
     renderChecking();
     proc = new QProcess(&dlg);
     connect(proc, &QProcess::finished, &dlg,
@@ -3513,6 +3775,7 @@ void SettingsWindow::openUpdateDialog() {
               latestUpdate.releaseUrl = obj.value("release_url").toString();
               latestUpdate.assetName = obj.value("asset_name").toString();
               latestUpdate.assetSize = obj.value("asset_size").toInteger();
+              updateCheckAge.start();
               applyUpdateIndicator();
               renderResult(latestUpdate);
             });
@@ -3525,7 +3788,11 @@ void SettingsWindow::openUpdateDialog() {
         renderError(ui::trUi("UpdateCheckFailed", japanese).arg(err), true);
       }
     });
+#ifdef Q_OS_WIN
+    proc->start(helper, {"--update", "check", "--json"});
+#else
     proc->start(helper, {"check", "--json"});
+#endif
   };
 
   auto startStage = [&] {
@@ -3549,9 +3816,8 @@ void SettingsWindow::openUpdateDialog() {
     connect(proc, &QProcess::readyReadStandardOutput, &dlg, [&] {
       if (!proc)
         return;
-      const auto lines = QString::fromUtf8(proc->readAllStandardOutput())
-                             .split('\n', Qt::SkipEmptyParts);
-      for (const auto &raw : lines) {
+      while (proc->canReadLine()) {
+        const auto raw = QString::fromUtf8(proc->readLine());
         const auto parts = raw.trimmed().split(' ', Qt::SkipEmptyParts);
         if (parts.size() < 2 || parts[0] != "PROGRESS")
           continue;
@@ -3622,14 +3888,24 @@ void SettingsWindow::openUpdateDialog() {
         renderError(ui::trUi("UpdateInstallFailed", japanese).arg(err), false);
       }
     });
+#ifdef Q_OS_WIN
+    proc->start(helper, {"--update", "stage", "--progress", "--parent",
+                         QString::number(QCoreApplication::applicationPid())});
+#else
     proc->start(helper, {"stage", "--progress"});
+#endif
   };
 
   connect(secondaryBtn, &QPushButton::clicked, &dlg, [&] {
     if (busy && proc) {
       cancelRequested = true;
       secondaryBtn->setEnabled(false);
+#ifdef Q_OS_WIN
+      if (downloading) proc->closeWriteChannel();
+      else proc->terminate();
+#else
       proc->terminate();
+#endif
       return;
     }
     dlg.reject();
@@ -3654,6 +3930,12 @@ void SettingsWindow::openUpdateDialog() {
   connect(&dlg, &QDialog::finished, &dlg, [&] {
     if (proc && proc->state() != QProcess::NotRunning) {
       cancelRequested = true;
+#ifdef Q_OS_WIN
+      if (downloading) {
+        proc->closeWriteChannel();
+        if (proc->waitForFinished(5000)) return;
+      }
+#endif
       proc->terminate();
       if (!proc->waitForFinished(400))
         proc->kill();
@@ -3661,18 +3943,36 @@ void SettingsWindow::openUpdateDialog() {
   });
 
   QTimer::singleShot(0, &dlg, [&] {
+#ifdef Q_OS_WIN
+    // Reuse a completed background check when the settings dialog is opened shortly after it.
+    // The explicit recheck button still performs a fresh request.
+    if (latestUpdate.checked && updateCheckAge.isValid() && updateCheckAge.elapsed() < 5 * 60 * 1000)
+#else
     if (latestUpdate.checked && latestUpdate.hasUpdate)
+#endif
       renderResult(latestUpdate);
     else
       startCheck();
   });
 
+  updateDialogOpen = true;
   dlg.exec();
+  updateDialogOpen = false;
 
   if (launchApplyOnClose && !stagedDir.isEmpty()) {
     saveNow();
+#ifdef Q_OS_WIN
+    const QDir stage(stagedDir);
+    if (!QProcess::startDetached(stage.filePath("qt-ui/finput-settings.exe"),
+            {"--update-worker", stage.filePath("Finput.Updater.exe"), "--update-plan", stagedDir})) {
+      QMessageBox::warning(this, ui::trUi("UpdateDialogTitle", japanese),
+          ui::trUi("UpdateInstallFailed", japanese).arg(stage.absolutePath()));
+      return;
+    }
+#else
     QProcess::startDetached(
         helper, {"apply", "--staged", stagedDir, "--relaunch", QCoreApplication::applicationFilePath()});
+#endif
     close();
   }
 }

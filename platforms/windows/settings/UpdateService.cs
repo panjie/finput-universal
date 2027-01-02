@@ -12,6 +12,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Web.Script.Serialization;
+using System.Xml;
 using Microsoft.Win32;
 
 namespace Finput
@@ -137,7 +138,7 @@ namespace Finput
         public static bool IsAutoCheckDisabled()
         {
             string val = Environment.GetEnvironmentVariable("FINPUT_DISABLE_UPDATE_CHECK");
-            return String.IsNullOrEmpty(EffectiveBaseUrl()) || val == "1" || String.Equals(val, "true", StringComparison.OrdinalIgnoreCase);
+            return val == "1" || String.Equals(val, "true", StringComparison.OrdinalIgnoreCase);
         }
 
         public static string NormalizeVersion(string raw)
@@ -276,7 +277,8 @@ namespace Finput
             return request;
         }
 
-        static string FetchString(string url, string allowedBaseUrl, int timeoutMs, CancellationToken ct, out HttpStatusCode statusCode)
+        static string FetchString(string url, string allowedBaseUrl, int timeoutMs, CancellationToken ct,
+            out HttpStatusCode statusCode, bool allowHtml = false)
         {
             statusCode = HttpStatusCode.OK;
             if (!IsAllowedUrl(url, allowedBaseUrl))
@@ -297,10 +299,10 @@ namespace Finput
                         {
                             string body = reader.ReadToEnd();
                             string trimmed = body.TrimStart();
-                            if (contentType.IndexOf("text/html", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            if (!allowHtml && (contentType.IndexOf("text/html", StringComparison.OrdinalIgnoreCase) >= 0 ||
                                 trimmed.StartsWith("<!DOCTYPE", StringComparison.OrdinalIgnoreCase) ||
-                                trimmed.StartsWith("<html", StringComparison.OrdinalIgnoreCase))
-                                throw new InvalidOperationException("Update server returned HTML instead of JSON (GitLab project may require authentication).");
+                                trimmed.StartsWith("<html", StringComparison.OrdinalIgnoreCase)))
+                                throw new InvalidOperationException("The update source returned an HTML page instead of release data.");
                             return body;
                         }
                     }
@@ -614,6 +616,8 @@ namespace Finput
             CancellationToken ct, string baseUrlOverride = null, bool skipMachineTipCheck = false)
         {
             string baseUrl = EffectiveBaseUrl(baseUrlOverride);
+            if (String.IsNullOrEmpty(baseUrl))
+                return CheckGitHubRelease(currentVersion, ct);
             string encodedProject = Uri.EscapeDataString(DefaultProjectPath);
             string releasesUrl = baseUrl + "/api/v4/projects/" + encodedProject + "/releases?per_page=10";
             HttpStatusCode status;
@@ -738,6 +742,103 @@ namespace Finput
                 TotalDownloadBytes = needed.Sum(m => m.Size),
                 RequiresElevation = needed.Any(m => m.RequiresTipRegistration)
             };
+        }
+
+        static UpdateCheckResult CheckGitHubRelease(string currentVersion, CancellationToken ct)
+        {
+            return EvaluateGitHubReleases(currentVersion, (url, html) => {
+                HttpStatusCode status;
+                string body = FetchString(url, "https://github.com", 10000, ct, out status, html);
+                if (status != HttpStatusCode.OK || String.IsNullOrWhiteSpace(body))
+                    throw new IOException("GitHub Releases returned HTTP " + (int)status + ".");
+                return body;
+            });
+        }
+
+        internal static UpdateCheckResult EvaluateGitHubReleases(string currentVersion, Func<string, bool, string> fetch)
+        {
+            // Use the public Releases feed. It does not share the anonymous REST API quota.
+            const string host = "https://github.com";
+            const string path = "/" + DefaultProjectPath + "/releases";
+            var feed = new XmlDocument { XmlResolver = null };
+            var readerSettings = new XmlReaderSettings {
+                DtdProcessing = DtdProcessing.Prohibit,
+                XmlResolver = null,
+                MaxCharactersInDocument = 8 * 1024 * 1024
+            };
+            using (var reader = XmlReader.Create(new StringReader(fetch(host + path + ".atom", false)), readerSettings))
+                feed.Load(reader);
+            var namespaces = new XmlNamespaceManager(feed.NameTable);
+            namespaces.AddNamespace("atom", "http://www.w3.org/2005/Atom");
+            var identity = feed.SelectSingleNode("/atom:feed/atom:id", namespaces);
+            if (identity == null || identity.InnerText != "tag:github.com,2008:" + host + path)
+                throw new InvalidDataException("Unexpected GitHub Releases feed.");
+
+            string current = NormalizeVersion(currentVersion);
+            var result = new UpdateCheckResult {
+                CurrentVersion = current, LatestVersion = current,
+                ModulesToDownload = new UpdateModuleInfo[0]
+            };
+            var candidates = new List<KeyValuePair<string, XmlNode>>();
+            foreach (XmlNode entry in feed.SelectNodes("/atom:feed/atom:entry", namespaces)) {
+                var link = entry.SelectSingleNode("atom:link[@rel='alternate']/@href", namespaces);
+                Uri url;
+                if (link == null || !Uri.TryCreate(link.Value, UriKind.Absolute, out url) ||
+                    !IsAllowedUrl(url.AbsoluteUri, host) ||
+                    !url.AbsolutePath.StartsWith(path + "/tag/", StringComparison.Ordinal)) continue;
+                string tag = Uri.UnescapeDataString(url.AbsolutePath.Substring((path + "/tag/").Length));
+                if (!Regex.IsMatch(tag, @"\Av?[0-9]+(?:\.[0-9]+){0,3}(?:\+[0-9A-Za-z.-]+)?\z")) continue;
+                string version = NormalizeVersion(tag);
+                if (CompareVersions(version, current) > 0)
+                    candidates.Add(new KeyValuePair<string, XmlNode>(tag, entry));
+            }
+            candidates.Sort((a, b) => CompareVersions(b.Key, a.Key));
+            foreach (var candidate in candidates) {
+                string tag = candidate.Key;
+                string encodedTag = Uri.EscapeDataString(tag);
+                string assets = fetch(host + path + "/expanded_assets/" + encodedTag, true);
+                if (!HasWindowsInstaller(assets, path, tag)) continue;
+                string page = host + path + "/tag/" + encodedTag;
+                // GitHub also lets publishers mark a numeric tag as a pre-release.
+                string details = fetch(page, true);
+                if (Regex.IsMatch(details, @"<span\b[^>]*\bLabel--warning\b[^>]*>\s*Pre-release\s*</span>",
+                    RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)) continue;
+                var title = candidate.Value.SelectSingleNode("atom:title", namespaces);
+                var notes = candidate.Value.SelectSingleNode("atom:content", namespaces);
+                result.HasUpdate = true;
+                result.RequiresFullInstaller = true;
+                result.LatestVersion = NormalizeVersion(tag);
+                result.ReleaseName = title == null ? tag : title.InnerText;
+                result.ReleaseNotes = notes == null ? "" : WebUtility.HtmlDecode(
+                    Regex.Replace(notes.InnerText, "<[^>]+>", "")).Trim();
+                result.ReleasePageUrl = page;
+                result.FullInstallerUrl = page;
+                break;
+            }
+            return result;
+        }
+
+        static bool HasWindowsInstaller(string html, string releasePath, string tag)
+        {
+            string prefix = releasePath + "/download/" + tag + "/";
+            string sourceZip = "/" + DefaultProjectPath + "/archive/refs/tags/" + tag + ".zip";
+            bool recognized = false;
+            foreach (Match link in Regex.Matches(html, @"\bhref\s*=\s*[""']([^""']+)[""']", RegexOptions.IgnoreCase)) {
+                string url = Uri.UnescapeDataString(WebUtility.HtmlDecode(link.Groups[1].Value));
+                if (url == sourceZip) recognized = true;
+                if (!url.StartsWith(prefix, StringComparison.Ordinal)) continue;
+                recognized = true;
+                string name = url.Substring(prefix.Length);
+                if (name.IndexOfAny(new[] { '/', '\\', '?', '#' }) >= 0) continue;
+                if ((CurrentArch == "x64" && String.Equals(name, "FinputSetup.exe", StringComparison.OrdinalIgnoreCase)) ||
+                    (name.IndexOf("windows", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                     name.IndexOf(CurrentArch, StringComparison.OrdinalIgnoreCase) >= 0 &&
+                     (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ||
+                      name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))))
+                    return true;
+            }
+            if (!recognized) throw new InvalidDataException("GitHub did not return the release asset list.");
+            return false;
         }
 
         static void ExtractVerifiedModule(string archivePath, UpdateModuleInfo module, string stageDir, CancellationToken ct)
@@ -931,7 +1032,7 @@ namespace Finput
                 ct.ThrowIfCancellationRequested();
                 string stagedUpdater = Path.Combine(stageDir, "Finput.Updater.exe");
                 string installedUpdater = Path.Combine(installDir, "Finput.Updater.exe");
-                string sourceUpdater = File.Exists(stagedUpdater) ? stagedUpdater : installedUpdater;
+                string sourceUpdater = File.Exists(installedUpdater) ? installedUpdater : stagedUpdater;
                 if (!File.Exists(sourceUpdater))
                     throw new FileNotFoundException("Finput.Updater.exe not found.", sourceUpdater);
                 string runnerUpdater = Path.Combine(planDir, "Finput.Updater.exe");

@@ -27,7 +27,7 @@ cmake --build build/windows --target windows-installer
 
 输出为 `build/windows/FinputSetup.exe`。编译目录下的引擎和 DLL 还缺少打包时准备的运行库及数据，不能单独用于安装。打包脚本在 `build/windows/platforms/windows/package` 中工作，可保留其 `.cache` 目录加快后续构建。包内的 TSF DLL 文件名包含内容哈希。
 
-安装后从输入法菜单打开设置。默认使用 Qt，Windows 配置写入和索引部署由 `Finput.Settings.exe` 处理。语音模型、已学习自造词管理和沉浸编辑继续调用原生窗口。直接运行 `Finput.Settings.exe --native` 可进入原版设置。若只需 WPF 设置，在独立构建目录中配置 `-DFINPUT_WINDOWS_QT=OFF`。此时可省略 Qt、Lua、libzip 和 pkgconf 开发包。
+安装后从输入法菜单打开 Qt 设置。点击左下角版本号可直接检查更新。语音模型、已学习自造词和沉浸编辑也在 Qt 中操作。安装包会从内嵌负载启动 Qt 安装窗口。Windows 配置写入、索引部署、更新校验和输入法注册由后台程序处理。默认读取 GitHub Releases 的公开 Atom 订阅源，并核验发行版是否包含对应架构的 Windows 安装包。可通过 `FINPUT_UPDATE_BASE_URL` 指定带有增量更新清单的 GitLab 源。仅构建原生组件时可使用 `-DFINPUT_WINDOWS_QT=OFF`，这个配置不生成安装包。
 
 ## Windows ARM64 / ARM64X 构建
 
@@ -41,19 +41,22 @@ cmake -S . -B build/windows-arm64 -G Ninja --toolchain platforms/windows/mingw-a
   -DFINPUT_WINDOWS_X64_DIR="$PWD/build/windows-x64/platforms/windows"
 cmake --build build/windows-arm64 --parallel 4
 ctest --test-dir build/windows-arm64 --output-on-failure
-cmake --build build/windows-arm64 --target windows-installer
 ```
 
-若在原生 ARM64 Windows 的 MSYS2 CLANGARM64 环境中准备了 ARM64 Qt 6 / Lua / libzip 依赖，也可开启 `-DFINPUT_WINDOWS_QT=ON`。
+生成 ARM64 安装包需要 `-DFINPUT_WINDOWS_QT=ON`。原生 ARM64 Windows 可使用 MSYS2 CLANGARM64 的 Qt 6、Lua 和 libzip。使用 LLVM-MinGW 交叉构建安装包时，还需用 `-DFINPUT_QT_SYSROOT` 指定 ARM64 Qt 依赖目录，并用 `-DMOC_EXECUTABLE` 指定能在构建机上运行的同版本 Qt moc。配置后运行 `cmake --build build/windows-arm64 --target windows-installer`。
 
 ## 验证范围
 
 - `windows-components` 检查 PE 架构（x64 / ARM64 / 32 位 x86）、TSF 导出（包含 `tip32.dll` 无 `@N` 修饰校验）和模型导出，以及打包资源与共享源文件的一致性。
 - `composition` 在本机运行共享输入逻辑，检查 UTF-8 与宽字符拼音映射。
-- 启用 Qt 时，Windows 本机的 `windows-settings` 在临时目录构建 WPF、准备配置、应用主题变更，并在移除 MSYS2 搜索路径后渲染 Qt 界面。
+- 启用 Qt 时，Windows 本机的 `windows-settings` 在临时目录构建后台程序、准备配置、应用主题变更，并在移除 MSYS2 搜索路径后渲染 Qt 设置和沉浸编辑界面。
 - 安装后仍需在 Windows 的记事本等 64 位和 32 位应用中验证 TSF 激活、中日英切换、候选窗、选词、重新登录及卸载。构建测试不注册系统输入法。
 
-仓库包含手动触发或推送 v 开头的标签时运行的 [Windows x64 工作流](../.github/workflows/windows.yml)（同时包含 32 位 `tip32.dll`）。推送工作流后可在 GitHub Actions 中运行，成功后安装包作为构建产物保留三天。公开分发前请核对随包运行库和模型的授权及源码提供要求。
+### 发布 Windows 安装包
+
+[Windows x64 工作流](../.github/workflows/windows.yml) 在推送与仓库 `VERSION` 一致的正式标签（例如 `v0.1.1`）后构建、测试和打包。通过检查后，发布任务将 `FinputSetup-windows-x64.exe` 和 `SHA256SUMS-windows-x64.txt` 上传到同标签的 GitHub Release。已有 Release 时，原有附件和发布说明会保留。没有 Release 时，任务会创建它。重跑会跳过内容相同的附件。如果同名附件内容不同，任务会停止并保留已发布文件。手动运行工作流只生成供测试的 Actions 产物，保留三天。
+
+安装包内含 32 位应用支持，Windows 程序的版本号来自根目录 `VERSION`。Qt 设置会识别正式 Release 中的 x64 安装包。使用过显示为 `1.6.1` 的旧 Windows 开发构建时，请手动安装一次采用项目版本号的安装包，之后即可按项目发布版本检查更新。公开分发前请核对随包运行库和模型的授权及源码提供要求。
 
 ## 在 Linux 上检查 Windows 组件
 

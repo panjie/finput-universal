@@ -44,6 +44,10 @@ class ImmersiveWindow final : public QWidget {
   bool transferFailed = false;
   QByteArray outgoing;
   qsizetype sent = 0;
+#ifdef Q_OS_WIN
+  quint32 targetWindow = 0;
+  quint32 targetFocus = 0;
+#endif
   void deleteDraft();
   void applyTypography();
   void updateCounts();
@@ -60,6 +64,9 @@ public:
   QString editorText() const;
   void setEditorText(const QString &text);
   bool isPreviewMode() const { return previewMode; }
+#ifdef Q_OS_WIN
+  void setWindowsTarget(quint32 foreground, quint32 focus);
+#endif
 
 signals:
   void dispatched();

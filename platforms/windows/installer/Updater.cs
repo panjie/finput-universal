@@ -1,19 +1,12 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Text;
 using System.Threading;
-using System.Threading.Tasks;
 using System.Web.Script.Serialization;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 
 internal static class Updater
 {
@@ -35,8 +28,6 @@ internal static class Updater
 
         if (args.Length == 2 && (args[0] == "--apply" || args[0] == "--apply-unattended" || args[0] == "--apply-isolated")) {
             bool isolated = args[0] == "--apply-isolated";
-            bool unattended = args[0] == "--apply-unattended";
-            bool headless = isolated || unattended;
             string planDir = args[1];
             string mutexName = isolated
                 ? @"Local\Finput.Updater.Isolated." + Guid.NewGuid().ToString("N")
@@ -45,20 +36,14 @@ internal static class Updater
             using (var mutex = new Mutex(true, mutexName, out owner)) {
                 if (!owner) {
                     string busy = SetupText.System.Pick("Finput 正在安装或更新，请稍候。", "Finput のインストールまたは更新が進行中です。");
-                    if (headless) WriteStdErr(busy);
-                    else MessageBox.Show(busy, "Finput");
+                    WriteStdErr(busy);
                     return 1;
                 }
                 try {
                     InstallEngine.StagedUpdatePlan plan = LoadPlan(planDir);
-                    if (headless) return RunConsole(planDir, plan, isolated);
-                    return RunInteractive(planDir, plan);
+                    return RunConsole(planDir, plan, isolated);
                 } catch (Exception ex) {
-                    if (headless) {
-                        WriteStdErr(ex.Message);
-                    } else {
-                        MessageBox.Show(ex.Message, SetupText.System.Pick("Finput 更新失败", "Finput の更新に失敗しました"));
-                    }
+                    WriteStdErr(ex.Message);
                     return 1;
                 } finally {
                     mutex.ReleaseMutex();
@@ -200,6 +185,12 @@ internal static class Updater
                 InstallEngine.ApplyStagedUpdate(plan, (value, message) => Console.WriteLine(value + "% " + message),
                     SetupText.System, null, skipSystemHooks);
                 CleanupAppliedPlan(planDir, plan);
+                if (!skipSystemHooks && plan.ReopenSettings) {
+                    string settings = Path.Combine(plan.InstallDir, "Finput.Settings.exe");
+                    try {
+                        using (Process.Start(new ProcessStartInfo(settings) { UseShellExecute = false })) { }
+                    } catch (System.ComponentModel.Win32Exception) { }
+                }
                 return 0;
             }
         } catch (Exception ex) {
@@ -208,146 +199,4 @@ internal static class Updater
         }
     }
 
-    static int RunInteractive(string planDir, InstallEngine.StagedUpdatePlan plan)
-    {
-        var text = SetupText.System;
-        var window = new Window {
-            Title = text.Pick("Finput 更新", "Finput アップデート"),
-            Width = 460,
-            SizeToContent = SizeToContent.Height,
-            ResizeMode = ResizeMode.CanMinimize,
-            WindowStartupLocation = WindowStartupLocation.CenterScreen,
-            Background = new SolidColorBrush(Color.FromRgb(0xF8, 0xF8, 0xF4)),
-            Foreground = new SolidColorBrush(Color.FromRgb(0x18, 0x2D, 0x25)),
-            UseLayoutRounding = true,
-            FontFamily = new FontFamily("Noto Sans SC"),
-            Language = text.Language
-        };
-
-        var assembly = Assembly.GetExecutingAssembly();
-        ImageSource iconSource = null;
-        using (var iconStream = assembly.GetManifestResourceStream("finput.ico")) {
-            if (iconStream != null) {
-                iconSource = BitmapFrame.Create(iconStream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
-                window.Icon = iconSource;
-            }
-        }
-
-        var root = new StackPanel();
-        var header = new Border {
-            Background = new SolidColorBrush(Color.FromRgb(0x18, 0x38, 0x2D)),
-            Padding = new Thickness(24, 18, 24, 18)
-        };
-        var headerRow = new StackPanel { Orientation = Orientation.Horizontal };
-        if (iconSource != null) {
-            headerRow.Children.Add(new Image {
-                Source = iconSource,
-                Width = 36,
-                Height = 36,
-                Margin = new Thickness(0, 0, 12, 0)
-            });
-        }
-        var headerTitles = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        headerTitles.Children.Add(new TextBlock {
-            Text = "Finput",
-            FontSize = 22,
-            FontWeight = FontWeights.SemiBold,
-            Foreground = new SolidColorBrush(Color.FromRgb(0xF0, 0xF6, 0xEE))
-        });
-        string verBadge = String.IsNullOrWhiteSpace(plan.TargetVersion) ? "" : ("v" + plan.TargetVersion);
-        headerTitles.Children.Add(new TextBlock {
-            Text = text.Pick("正在更新至 " + verBadge, verBadge + " へ更新しています"),
-            FontSize = 12,
-            Foreground = new SolidColorBrush(Color.FromRgb(0xBB, 0xD3, 0xC3))
-        });
-        headerRow.Children.Add(headerTitles);
-        header.Child = headerRow;
-        root.Children.Add(header);
-
-        var body = new StackPanel { Margin = new Thickness(24, 20, 24, 20) };
-        var heading = new TextBlock {
-            Text = text.Pick("正在应用更新…", "更新を適用しています…"),
-            FontSize = 18,
-            FontWeight = FontWeights.SemiBold
-        };
-        body.Children.Add(heading);
-
-        var detail = new TextBlock {
-            Text = text.Pick("正在准备更新…", "更新の準備をしています…"),
-            FontSize = 13.5,
-            Foreground = new SolidColorBrush(Color.FromRgb(0x52, 0x67, 0x5D)),
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 8, 0, 12)
-        };
-        body.Children.Add(detail);
-
-        var progress = new ProgressBar {
-            Height = 6,
-            Minimum = 0,
-            Maximum = 100,
-            Value = 5,
-            Foreground = new SolidColorBrush(Color.FromRgb(0x19, 0x5F, 0x48)),
-            Background = new SolidColorBrush(Color.FromRgb(0xE4, 0xEF, 0xE7)),
-            BorderThickness = new Thickness(0)
-        };
-        body.Children.Add(progress);
-
-        var closeBtn = new Button {
-            Content = text.Pick("关闭", "閉じる"),
-            HorizontalAlignment = HorizontalAlignment.Right,
-            Margin = new Thickness(0, 16, 0, 0),
-            Padding = new Thickness(18, 8, 18, 8),
-            Foreground = Brushes.White,
-            Background = new SolidColorBrush(Color.FromRgb(0x19, 0x5F, 0x48)),
-            BorderThickness = new Thickness(0),
-            Visibility = Visibility.Collapsed
-        };
-        closeBtn.Click += delegate { window.Close(); };
-        body.Children.Add(closeBtn);
-        root.Children.Add(body);
-        window.Content = root;
-
-        bool busy = true;
-        int exitCode = 1;
-        window.Closing += delegate(object sender, CancelEventArgs e) { e.Cancel = busy; };
-        window.ContentRendered += async delegate {
-            try {
-                await Task.Run(() => InstallEngine.ApplyStagedUpdate(plan, (value, message) => {
-                    window.Dispatcher.Invoke(new Action(() => {
-                        progress.Value = value;
-                        detail.Text = message;
-                    }));
-                }, text));
-                CleanupAppliedPlan(planDir, plan);
-                exitCode = 0;
-                busy = false;
-                if (plan.ReopenSettings && !String.IsNullOrWhiteSpace(plan.InstallDir)) {
-                    string settingsExe = Path.Combine(plan.InstallDir, "Finput.Settings.exe");
-                    if (File.Exists(settingsExe)) {
-                        string args = String.IsNullOrWhiteSpace(plan.TargetVersion)
-                            ? ""
-                            : "--updated \"" + plan.TargetVersion.Replace("\"", "") + "\"";
-                        try {
-                            using (Process.Start(new ProcessStartInfo(settingsExe, args) {
-                                WorkingDirectory = plan.InstallDir,
-                                UseShellExecute = false
-                            })) { }
-                        } catch { }
-                    }
-                }
-                window.Close();
-            } catch (Exception ex) {
-                exitCode = 1;
-                busy = false;
-                heading.Text = text.Pick("更新未完成", "更新を完了できませんでした");
-                detail.Foreground = new SolidColorBrush(Color.FromRgb(0xB4, 0x23, 0x18));
-                detail.Text = ex.Message;
-                progress.Visibility = Visibility.Collapsed;
-                closeBtn.Visibility = Visibility.Visible;
-            }
-        };
-
-        window.ShowDialog();
-        return exitCode;
-    }
 }
