@@ -1,6 +1,4 @@
-// Thin C-ABI DLL exposing Finput's native ThemeRuntime (shader VM + Lua 5.4 D2D canvas)
-// to Finput.Settings.exe (C# WPF) so Settings renders 100% pixel-identically
-// to CandidateWindow and VoiceOverlayWindow with zero duplicated rendering code.
+// C ABI for validating theme packs and rendering them into caller-provided buffers.
 #include "theme_runtime.hpp"
 #include <cstring>
 
@@ -57,7 +55,7 @@ struct DibSlot {
 
 struct ThemeDllHandle {
   finputTheme::ThemeRuntime runtime;
-  // Lazy offscreen D2D1 DCRenderTarget for rendering Lua overlays directly into WPF WriteableBitmap
+  // The offscreen Direct2D target is created when an overlay first needs it.
   ID2D1Factory *d2dFactory = nullptr;
   IDWriteFactory *dwriteFactory = nullptr;
   ID2D1DCRenderTarget *dcTarget = nullptr;

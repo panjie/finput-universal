@@ -61,10 +61,11 @@ int confirmUninstall(const QString &directory) {
   return window.exec() == QDialog::Accepted ? (all->isChecked() ? 11 : 10) : 0;
 }
 
-int showMaintenanceMessage(const QString &file) {
+int showMaintenanceMessage(const QString &file, bool error) {
   QFile input(file);
   if (!input.open(QIODevice::ReadOnly)) return 1;
-  QMessageBox message(QMessageBox::Information, QStringLiteral("Finput"),
+  QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
+  QMessageBox message(error ? QMessageBox::Critical : QMessageBox::Information, QStringLiteral("Finput"),
                       QString::fromUtf8(input.readAll()), QMessageBox::Ok);
   message.setTextFormat(Qt::PlainText);
   message.exec();

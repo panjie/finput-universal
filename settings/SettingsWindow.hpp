@@ -53,7 +53,7 @@ protected:
   void dropEvent(QDropEvent *event) override;
 
 private:
-  // Layout & UI helpers matching Settings.xaml
+  // Layout and UI helpers
   QLabel *makeGroupHeading(QVBoxLayout *parent, const char *key,
                            int topMargin = 18);
   QFrame *makePanelCard(QVBoxLayout *parent, QVBoxLayout *&inner,
@@ -68,7 +68,7 @@ private:
                             const char *rightTitleKey,
                             const char *rightCapKey, bool rightCapLiteral);
 
-  // 8 pages matching Windows Settings.xaml
+  // Settings pages
   void buildInputPage();
   void buildAppearancePage();
   void buildCandidateWindowPage();

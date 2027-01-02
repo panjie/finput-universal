@@ -239,7 +239,7 @@ SettingsWindow::SettingsWindow(std::filesystem::path configPath,
   rootLayout->setContentsMargins(0, 0, 0, 0);
   rootLayout->setSpacing(0);
 
-  // --- Left Navigation Rail (200px, exact Settings.xaml) ---
+  // Left navigation rail
   auto *rail = new QWidget(root);
   rail->setObjectName("NavRail");
   rail->setFixedWidth(200);
@@ -298,7 +298,7 @@ SettingsWindow::SettingsWindow(std::filesystem::path configPath,
 
   rootLayout->addWidget(rail);
 
-  // --- Right Content Surface (Margin 29,23,29,19 exact Settings.xaml) ---
+  // Right content surface
   auto *surface = new QWidget(root);
   surface->setObjectName("ContentSurface");
   auto *surfaceLayout = new QVBoxLayout(surface);
@@ -2717,6 +2717,7 @@ void SettingsWindow::buildWordsPage() {
 
   auto *btnRow = new QHBoxLayout();
   btnRow->setContentsMargins(0, 10, 0, 6);
+  btnRow->setSpacing(8);
   wordsImportBtn = new QPushButton();
   wordsImportBtn->setObjectName("TintButton");
   wordsImportBtn->setCursor(Qt::PointingHandCursor);
@@ -2763,7 +2764,7 @@ void SettingsWindow::buildWordsPage() {
 #ifdef Q_OS_WIN
   vl->setSpacing(12);
   auto *manage = new QPushButton();
-  manage->setObjectName("HeaderActionButton");
+  manage->setObjectName("TintButton");
   manage->setCheckable(true);
   manage->setCursor(Qt::PointingHandCursor);
   btnRow->insertWidget(1, manage);
@@ -2805,6 +2806,11 @@ void SettingsWindow::buildWordsPage() {
   learnedCard->addWidget(learnedWordsStatus);
   retranslators.push_back([this, manage, title](bool ja) {
     manage->setText(ui::trUi("ManageLearnedWords", ja));
+    wordsImportBtn->ensurePolished();
+    manage->ensurePolished();
+    const auto size = wordsImportBtn->sizeHint().expandedTo(manage->sizeHint());
+    wordsImportBtn->setFixedSize(size);
+    manage->setFixedSize(size);
     title->setText(ui::trUi("LearnedWordsTitle", ja));
     learnedWords->setAccessibleName(title->text());
     learnedWords->setHeaderLabels({ui::trUi("LearnedWordText", ja),

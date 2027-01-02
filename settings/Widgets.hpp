@@ -44,7 +44,7 @@ void drawVectorIcon(QPainter &p, IconKind kind, const QRectF &box,
 QIcon makeVectorIcon(IconKind kind, const QColor &color, int size = 14,
                      qreal strokeWidth = 1.45);
 
-// 18x18 radio ring matching Windows Settings.xaml VoiceRadioButton.
+// 18x18 radio ring for choosing an installed voice model.
 class VoiceRadioButton final : public QPushButton {
   Q_OBJECT
   Palette pal;
@@ -92,7 +92,7 @@ protected:
   void paintEvent(QPaintEvent *) override;
 };
 
-// Exact 38x22 rounded toggle switch matching Windows Settings.xaml CheckBox template.
+// Rounded 38x22 toggle switch.
 class ToggleSwitch final : public QCheckBox {
   Q_OBJECT
   Palette pal;
@@ -190,7 +190,7 @@ private:
   QRect itemRect(int idx) const;
 };
 
-// Exact dotted-grid Candidate Window preview stage from Settings.xaml.
+// Dotted-grid preview of the candidate window.
 class CandidatePreviewWidget final : public QWidget {
   Q_OBJECT
   Palette pal;
@@ -218,7 +218,7 @@ protected:
   void paintEvent(QPaintEvent *) override;
 };
 
-// Exact dark A4 stationery preview from Settings.xaml ImmersivePage.
+// Dark A4 stationery preview for the immersive editor.
 class ImmersivePreviewWidget final : public QWidget {
   Q_OBJECT
   QString fontFamily = "Noto Serif CJK SC";

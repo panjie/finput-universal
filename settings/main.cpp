@@ -59,6 +59,7 @@ int main(int argc, char **argv) {
   parser.addOption({"update-plan", "Staged update directory", "directory"});
   parser.addOption({"uninstall-confirm", "Confirm uninstallation", "directory"});
   parser.addOption({"maintenance-message", "Display a maintenance result", "file"});
+  parser.addOption({"maintenance-error", "Show the maintenance result as an error"});
   parser.addOption({"target", "Target Windows foreground window", "hwnd"});
   parser.addOption({"focus", "Target Windows input window", "hwnd"});
 #endif
@@ -77,7 +78,8 @@ int main(int argc, char **argv) {
   if (parser.isSet("uninstall-confirm"))
     return finput::platform::confirmUninstall(parser.value("uninstall-confirm"));
   if (parser.isSet("maintenance-message"))
-    return finput::platform::showMaintenanceMessage(parser.value("maintenance-message"));
+    return finput::platform::showMaintenanceMessage(parser.value("maintenance-message"),
+                                                   parser.isSet("maintenance-error"));
 #endif
 
   auto path = finput::platform::defaultSettingsFile(app.applicationDirPath());

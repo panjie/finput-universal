@@ -792,7 +792,7 @@ void CandidatePreviewWidget::paintEvent(QPaintEvent *) {
   QPainter p(this);
   p.setRenderHint(QPainter::Antialiasing, true);
 
-  // Rounded Stage background with 14x14 GridDot pattern (exact Settings.xaml)
+  // Rounded preview background with a dotted grid.
   QPainterPath stagePath;
   stagePath.addRoundedRect(QRectF(0.5, 0.5, width() - 1.0, height() - 1.0), 13, 13);
   p.fillPath(stagePath, pal.stage);

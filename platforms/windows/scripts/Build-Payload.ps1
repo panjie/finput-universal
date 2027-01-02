@@ -104,7 +104,7 @@ Copy-Item "$PSScriptRoot\Uninstall.ps1" $stage
 $framework=Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319'
 $launcher=Join-Path $stage 'Finput.Uninstall.exe'
 $launcherPlatform=if ($Arm64) { 'anycpu' } else { 'x64' }
-& "$framework\csc.exe" /nologo /target:winexe "/platform:$launcherPlatform" /optimize+ /codepage:65001 "/out:$launcher" /reference:System.Windows.Forms.dll "/win32icon:$PSScriptRoot\..\assets\finput.ico" "$PSScriptRoot\..\installer\UninstallLauncher.cs"
+& "$framework\csc.exe" /nologo /target:winexe "/platform:$launcherPlatform" /optimize+ /codepage:65001 "/out:$launcher" "/win32icon:$PSScriptRoot\..\assets\finput.ico" "$PSScriptRoot\..\installer\UninstallLauncher.cs"
 if ($LASTEXITCODE) { throw 'Could not compile Finput.Uninstall.exe' }
 
 $updater=Join-Path $stage 'Finput.Updater.exe'

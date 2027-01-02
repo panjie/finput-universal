@@ -25,7 +25,7 @@ struct Palette {
   QColor candidateEdge;
   QColor mark;
 
-  // Derived pill & status tokens matching Settings.xaml
+  // Derived colors for pill controls and status indicators.
   QColor pillTrack;
   QColor pillActive;
   QColor pillHover;

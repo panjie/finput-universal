@@ -281,9 +281,8 @@ namespace Finput
                  format == cfCanIncludeHistory || format == cfCanUploadCloud);
         }
 
-        // After OleFlushClipboard, WPF leaves a null DataObject handle (4 bytes from
-        // 32-bit apps, 8 bytes from 64-bit apps) and format metadata alongside the
-        // materialized data. Never replay a live handle.
+        // A flushed OLE clipboard can contain a null DataObject handle (4 or 8 bytes)
+        // and format metadata alongside the materialized data. Never replay a live handle.
         static bool CanRestoreOleMetadata(byte[] dataObject, bool hasPrivateData)
         {
             if (dataObject == null) return !hasPrivateData;
