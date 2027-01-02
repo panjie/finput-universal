@@ -13,7 +13,9 @@ with tempfile.TemporaryDirectory() as home:
                FCITX_ADDON_DIRS=f'{build}:{libdir}/fcitx5', FINPUT_DATA=str(build/'data'),
                FINPUT_CONFIG=home+'/settings.json',
                FINPUT_ENGINE=str(build/'finput-cli'), FINPUT_PROFILE=home+'/profile')
-    for name in ('DBUS_SESSION_BUS_ADDRESS', 'DISPLAY', 'WAYLAND_DISPLAY', 'FINPUT_POPUP'):
+    # A desktop that exports FINPUT_GNOME_PANEL must not change these cases.
+    for name in ('DBUS_SESSION_BUS_ADDRESS', 'DISPLAY', 'WAYLAND_DISPLAY', 'FINPUT_POPUP',
+                 'FINPUT_GNOME_PANEL'):
         env.pop(name, None)
     # The worker suite replays 180 edit sequences and multiple cold starts.
     default_timeout = 60 if Path(sys.argv[1]).name == 'worker-test' else 15

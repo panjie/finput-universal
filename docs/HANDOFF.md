@@ -1,8 +1,12 @@
 # Finput Universal 交接文档
 
-更新于 2027-01-01，上海时区。面向下一位接手开发的 AI。用户使用中文交流。
+更新于 2027-01-02，上海时区。面向下一位接手开发的 AI。用户使用中文交流。
 
-## 最新进展（2027-01-01 Linux 听写、特效和更新）
+## 最新进展（2026-01-02 Fedora GNOME 验收）
+
+[Fedora 验收记录](linux-packages.md#验收记录2026-01-02)：独立 GNOME 会话 7 组、真实浏览器 6 组和 CTest 29/29 均通过，测试新增日文转换与英文直通。Linux 工作流的 Arch 任务此前因容器缺少 `gcc-libs` 一直失败，已补上依赖。登录会话的人工输入、物理多屏和物理麦克风仍待验证，详见记录末尾。
+
+## 历史进展（2027-01-01 Linux 听写、特效和更新）
 
 [使用与回滚](linux-desktop.md#离线听写主题特效与自动更新)。完整资源 21/21、精简资源 17/17。隔离 Sway 下用录音样本和独立安装的 SenseVoice-Small、Qwen3-ASR-0.6B 验证两组默认快捷键，物理麦克风待验。更新器通过本地标签仓库、替身服务和真实目录交换测试，尚未通过线上新版标签升级。
 
@@ -98,7 +102,7 @@
 | Windows 原项目 | `/home/panjie/dev/finput`，参考提交 `2cf0e2c`。独立维护，本轮仅只读参考其 `settings/`，未修改 |
 | 版本控制 | 当前仓库使用本地 `main` 分支，无远端。源码快照保存在 `build/snapshots/`（接手前快照 `handoff-20261230-2207.tar.gz` 与本轮交接快照），避免清理或覆盖。不要把原仓库当作新项目提交目标 |
 | 用户偏好 | 尽快跨平台，Linux 优先，保持中日文输入体验与低延迟；设置窗口要求完全复刻 Windows 版 UI。技术栈采用 C++20、librime、Lua、CMake、Qt 6 Widgets 与原生前端 |
-| 目标平台 | 当前 Arch Linux x86_64、Omarchy、Hyprland、Fcitx5。其余平台尚未实施 |
+| 目标平台 | Arch Linux x86_64（Omarchy、Hyprland）与 Fedora 44 GNOME，均使用 Fcitx5。其余平台尚未实施 |
 | 版本号 | CMake 工程与 `finput-settings` 为 0.1.0，顶栏插件 1.0.0。规划文档中的版本号是里程碑，尚未据此正式发布 |
 | 运行状态 | `omarchy-fcitx5.service` 为 `active`，Default 组为 `keyboard-us`、`mozc`、`pinyin`、`finput`、`finput-ja`、`finput-en`，四项模型 `zh=1 zh_rerank=1 ja_lattice=1 ja_s9=1`。用户已创建 `~/.config/finput/finput_settings.json` |
 

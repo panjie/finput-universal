@@ -90,6 +90,16 @@ Firefox（RPM 与 Flatpak）原生 Wayland 经由 GTK 输入模块连接 Fcitx5�
 3. 切换到日文输入 `nihongo` 并转换，再切换到英文。多屏环境下移动窗口并检查候选位置。
 4. 若出现异常，附上 `finput-gnome` 输出、应用名称和复现步骤。容器验证覆盖输入法组读写，无法验证真实 GNOME 窗口定位或快捷键。
 
+### 验收记录（2026-01-02）
+
+在 Fedora 44 工作站（GNOME Shell 50.0、Fcitx5 5.1.25、x86_64 单显示器虚拟机）上，用提交 `58d6efe` 之后的源码构建（`build/rpm`）完成下列检查，全部通过：
+
+- **独立 GNOME 会话**（`tests/gnome-client.sh`）：客户端面板和 Shell 候选窗两组均通过，包括 GTK 4 与 Qt 6 文本框的预编辑、候选跟随光标、空格上屏和鼠标选词，顶栏菜单切换中日英，听写悬浮窗，深浅色与强调色，以及禁用扩展后的回退。`monitors 1`、`1.25`、`1.5`、`2`、`2.5` 五档双屏缩放均通过。测试包含日文 `nihongo` 转换为「日本語」和英文直通 `hello`。
+- **真实浏览器**（独立会话，同一构建）：Chrome 159 原生 Wayland 经 Fcitx5 `ibusfrontend` 输入并上屏「你好」，空格选词和鼠标点击候选卡片各通过一次。Firefox 162 Flatpak 与 Firefox 150 RPM 在 Shell 候选窗和默认客户端面板两种模式下均通过。IBus `libpinyin` 正向对照通过。
+- **CTest**：`ctest --test-dir build/rpm` 29/29 通过。RPM 内含第三方许可文件、GNOME 扩展和推荐组件。
+
+未覆盖：登录会话中的人工输入、物理多屏和物理麦克风。Mutter 拒绝非门户的 RemoteDesktop 会话，而 `xdg-desktop-portal 1.21.1` 在创建 RemoteDesktop 会话时会断言退出，因此没有用脚本操作登录桌面。桌面若导出了 `FINPUT_GNOME_PANEL`，上述测试会自行屏蔽该变量。
+
 ### 无头回归
 
 在 Fedora 44 安装 GNOME Shell、Zenity 4、Python GObject、Qt6 开发库、Fcitx5 开发库和 GTK4、Qt6 输入模块后，运行 `FINPUT_BUILD=build/rpm bash tests/gnome-client.sh`。测试在独立 D-Bus 和无头 GNOME 会话中禁用扩展，向 GTK4 和 Qt6 文本框输入 `nihao`，检查 Wayland 弹窗锚点移动、空格上屏和独立候选窗没有启动。

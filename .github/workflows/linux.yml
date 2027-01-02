@@ -15,7 +15,7 @@ jobs:
     steps:
       - name: Install Arch build dependencies
         run: |
-          pacman -Syu --noconfirm --needed git cmake python dotnet-sdk fcitx5 librime lua opencc qt6-base layer-shell-qt libzip wayland rime-prelude rime-luna-pinyin noto-fonts-cjk
+          pacman -Syu --noconfirm --needed git cmake python dotnet-sdk fcitx5 librime lua opencc qt6-base layer-shell-qt libzip wayland rime-prelude rime-luna-pinyin noto-fonts-cjk gcc-libs
           useradd -m builder
       - uses: actions/checkout@v4
         with:

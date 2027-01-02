@@ -179,6 +179,35 @@ def exercise(name, command, fallback=False):
                 editor.wait()
 
 
+def languages():
+    """Switch Japanese and English with the same keys a user would press."""
+    for name, typed, keys, expected in [('finput-ja', 'nihongo', [32, 0xff0d, 0xff0d], '日本語'),
+                                         ('finput-en', 'hello', [0xff0d], 'hello')]:
+        editor = subprocess.Popen([home / 'qt-entry'], env=dict(os.environ, QT_QPA_PLATFORM='wayland'),
+                                  stdout=subprocess.PIPE, text=True)
+        try:
+            time.sleep(1.5)
+            subprocess.run(['fcitx5-remote', '-s', name], check=True)
+            time.sleep(0.4)
+            if subprocess.check_output(['fcitx5-remote', '-n'], text=True).strip() != name:
+                raise RuntimeError(f'{name} did not activate')
+            for letter in typed:
+                key(ord(letter))
+            time.sleep(0.5)
+            for sym in keys:
+                key(sym)
+            time.sleep(0.3)
+            committed, _ = editor.communicate(timeout=4)
+            if committed.strip() != expected:
+                raise RuntimeError(f'{name} committed {committed!r}, expected {expected!r}')
+            print(f'PASS {name} {committed.strip()}')
+        finally:
+            if editor.poll() is None:
+                editor.kill()
+                editor.wait()
+    subprocess.run(['fcitx5-remote', '-s', 'finput'], check=True)
+
+
 def monitor_test(scale):
     service = 'org.gnome.Mutter.DisplayConfig'
     proxy = Gio.DBusProxy.new_for_bus_sync(Gio.BusType.SESSION, 0, None, service,
@@ -246,6 +275,7 @@ try:
     if 'FINPUT_MONITOR_SCALE' in os.environ:
         monitor_test(float(os.environ['FINPUT_MONITOR_SCALE']))
         raise SystemExit(0)
+    languages()
     exercise('GTK4', ['zenity', '--entry'])
     exercise('Qt6', [home / 'qt-entry'])
     if os.environ.get('FINPUT_GNOME_PANEL') == 'shell':
