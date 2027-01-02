@@ -82,7 +82,8 @@ internal static class Setup
             string app = Path.Combine(temporary, "qt-ui", "finput-settings.exe");
             string arguments = "--setup-worker " + Quote(assembly.Location) +
                 " --setup-directory " + Quote(destination);
-            if (InstallLocation.FindExisting() != null) arguments += " --setup-upgrade";
+            string existing = InstallLocation.FindExisting();
+            if (existing != null) arguments += " --setup-existing-directory " + Quote(existing);
             using (var window = Process.Start(new ProcessStartInfo(app, arguments) {
                 UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(app)
             })) {

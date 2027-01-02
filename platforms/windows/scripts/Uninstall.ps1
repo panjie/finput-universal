@@ -287,9 +287,10 @@ if ($Register) {
 $qtUi = Join-Path $destination 'qt-ui'
 $qtTemporary = Join-Path ([IO.Path]::GetTempPath()) ('FinputUninstallQt-' + [Guid]::NewGuid().ToString('N'))
 $qtProgram = Join-Path $qtTemporary 'finput-settings.exe'
-function Start-UninstallUi([string]$option, [string]$value) {
+function Start-UninstallUi([string]$option, [string]$value, [switch]$ErrorMessage) {
     # The option value is a resolved Windows path and cannot contain a quote.
     $arguments = '--{0} "{1}"' -f $option, $value
+    if ($ErrorMessage) { $arguments += ' --maintenance-error' }
     $start = [Diagnostics.ProcessStartInfo]::new($qtProgram, $arguments)
     $start.UseShellExecute = $false
     $start.WorkingDirectory = $qtTemporary
@@ -307,11 +308,11 @@ function Initialize-UninstallUi {
     Copy-Item -LiteralPath (Join-Path $qtUi 'platforms\qwindows.dll') -Destination $platforms
 }
 
-function Show-UninstallResult([string]$text) {
+function Show-UninstallResult([string]$text, [switch]$ErrorMessage) {
     if (Test-Path -LiteralPath $qtProgram -PathType Leaf) {
         $messageFile = Join-Path $qtTemporary 'message.txt'
         [IO.File]::WriteAllText($messageFile, $text, [Text.UTF8Encoding]::new($false))
-        if ((Start-UninstallUi 'maintenance-message' $messageFile) -eq 0) { return }
+        if ((Start-UninstallUi 'maintenance-message' $messageFile -ErrorMessage:$ErrorMessage) -eq 0) { return }
     }
     # An incomplete Qt installation can still report why it could not open the uninstaller.
     Add-Type -Name UninstallError -Namespace Finput -MemberDefinition '
@@ -446,7 +447,7 @@ try {
     Show-UninstallResult $done
 } catch {
     $failure = (Pick '卸载未完成。请关闭使用 Finput 的应用，或注销并重新登录后重试。' 'アンインストールを完了できませんでした。Finput を使用しているアプリを閉じるか、サインアウトしてからもう一度お試しください。') + "`n`n" + $_.Exception.Message
-    Show-UninstallResult $failure
+    Show-UninstallResult $failure -ErrorMessage
     exit 1
 } finally {
     if ($owned) { $mutex.ReleaseMutex() }

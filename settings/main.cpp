@@ -55,6 +55,7 @@ int main(int argc, char **argv) {
   parser.addOption({"setup-worker", "Run the Qt installer", "worker"});
   parser.addOption({"setup-directory", "Default installation directory", "path"});
   parser.addOption({"setup-upgrade", "Show upgrade options"});
+  parser.addOption({"setup-existing-directory", "Existing Finput installation", "directory"});
   parser.addOption({"update-worker", "Apply a staged Windows update", "worker"});
   parser.addOption({"update-plan", "Staged update directory", "directory"});
   parser.addOption({"uninstall-confirm", "Confirm uninstallation", "directory"});
@@ -71,7 +72,9 @@ int main(int argc, char **argv) {
 #ifdef Q_OS_WIN
   if (parser.isSet("setup-worker"))
     return finput::platform::runMaintenanceUi(parser.value("setup-worker"),
-        parser.value("setup-directory"), false, parser.isSet("setup-upgrade"));
+        parser.value("setup-directory"), false, parser.isSet("setup-existing-directory")
+            ? parser.value("setup-existing-directory")
+            : parser.isSet("setup-upgrade") ? parser.value("setup-directory") : QString());
   if (parser.isSet("update-worker"))
     return finput::platform::runMaintenanceUi(parser.value("update-worker"),
         parser.value("update-plan"), true);
