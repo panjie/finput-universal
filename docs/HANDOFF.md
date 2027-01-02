@@ -4,7 +4,7 @@
 
 ## 最新进展（2026-01-02 Fedora GNOME 验收）
 
-[Fedora 验收记录](linux-packages.md#验收记录2026-01-02)：独立 GNOME 会话 7 组、真实浏览器 6 组和 CTest 29/29 均通过，测试新增日文转换与英文直通。Linux 工作流的 Arch 任务此前因容器缺少 `gcc-libs` 一直失败，已补上依赖。登录会话的人工输入、物理多屏和物理麦克风仍待验证，详见记录末尾。
+[Fedora 验收记录](linux-packages.md#验收记录2026-01-02)：独立 GNOME 会话 7 组、真实浏览器 6 组和 CTest 29/29 均通过，测试新增日文转换与英文直通。Linux 工作流的 Arch 任务此前因容器缺少 `gcc-libs` 一直失败，已补上依赖。登录会话的人工输入、物理多屏和物理麦克风仍待验证，详见记录末尾。 `v0.1.0` 已发布为公开 Release（<https://github.com/panjie/finput-universal/releases/tag/v0.1.0>），附件为 DEB、RPM、Arch 包、通用 tar.gz 与合并的 SHA256SUMS，不含 Windows 安装包；Windows 工作流首次在 Actions 上运行，在编译 `tip32_lua_core.o` 时失败。
 
 ## 历史进展（2027-01-01 Linux 听写、特效和更新）
 
@@ -103,7 +103,7 @@
 | 版本控制 | 当前仓库使用本地 `main` 分支，无远端。源码快照保存在 `build/snapshots/`（接手前快照 `handoff-20261230-2207.tar.gz` 与本轮交接快照），避免清理或覆盖。不要把原仓库当作新项目提交目标 |
 | 用户偏好 | 尽快跨平台，Linux 优先，保持中日文输入体验与低延迟；设置窗口要求完全复刻 Windows 版 UI。技术栈采用 C++20、librime、Lua、CMake、Qt 6 Widgets 与原生前端 |
 | 目标平台 | Arch Linux x86_64（Omarchy、Hyprland）与 Fedora 44 GNOME，均使用 Fcitx5。其余平台尚未实施 |
-| 版本号 | CMake 工程与 `finput-settings` 为 0.1.0，顶栏插件 1.0.0。规划文档中的版本号是里程碑，尚未据此正式发布 |
+| 版本号 | CMake 工程与 `finput-settings` 为 0.1.0，顶栏插件 1.0.0。`v0.1.0` 标签对应提交 `a558e5e`，已发布公开 Release |
 | 运行状态 | `omarchy-fcitx5.service` 为 `active`，Default 组为 `keyboard-us`、`mozc`、`pinyin`、`finput`、`finput-ja`、`finput-en`，四项模型 `zh=1 zh_rerank=1 ja_lattice=1 ja_s9=1`。用户已创建 `~/.config/finput/finput_settings.json` |
 
 **保留 `build/`。** 除编译产物之外，里面还有已校验的下载缓存、生成好的完整数据、本地 .NET SDK、源码快照和备份路径记录。新建测试构建目录即可。此次交接未修改系统级文件。
