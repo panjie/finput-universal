@@ -16,6 +16,21 @@ def controller(method, *args):
     return json.loads(output)["data"] if output.strip() else []
 
 
+def bus_owner(name):
+    result = subprocess.run([
+        "busctl", "--user", "--auto-start=no", "--timeout=2", "--json=short",
+        "call", "org.freedesktop.DBus", "/org/freedesktop/DBus",
+        "org.freedesktop.DBus", "GetNameOwner", "s", name
+    ], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    if result.returncode != 0 or not result.stdout.strip():
+        return None
+    try:
+        data = json.loads(result.stdout).get("data")
+        return data[0] if data else None
+    except (ValueError, IndexError, TypeError):
+        return None
+
+
 def check_group(add):
     names = ("finput", "finput-ja", "finput-en")
     group, = controller("CurrentInputMethodGroup")
@@ -89,6 +104,15 @@ def main():
                 print("GNOME 顶栏、听写和强调色接口已加载。")
             else:
                 print("当前会话仍在使用旧版扩展，升级后请注销并重新登录。")
+        fcitx_owner = bus_owner("org.fcitx.Fcitx5")
+        if fcitx_owner:
+            ibus_owner = bus_owner("org.freedesktop.IBus")
+            if ibus_owner == fcitx_owner:
+                print("Chrome/Electron 原生 Wayland (text-input-v3) 已由 Fcitx5 接管。")
+            elif ibus_owner:
+                print("注意：org.freedesktop.IBus 当前由其他进程占用，Chrome/VS Code 原生 Wayland 可能无法触发中文输入；可重启 Fcitx5（如 FINPUT_GNOME_PANEL=shell fcitx5 -rd）并重新聚焦窗口。")
+            else:
+                print("提示：org.freedesktop.IBus 当前未接管，Chrome/VS Code 原生 Wayland 需启用 Fcitx5 内置的 ibusfrontend 组件。")
     packages = ("fcitx5-autostart", "fcitx5-configtool", "fcitx5-gtk3",
                 "fcitx5-gtk4", "fcitx5-qt6")
     missing = [p for p in packages if subprocess.run(["rpm", "-q", "--quiet", p]).returncode]

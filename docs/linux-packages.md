@@ -77,10 +77,16 @@ XWayland 应用提供全局坐标时保留自绘候选窗。若想让支持客�
 
 GNOME Shell 搜索框等界面可能需要 [Kimpanel 扩展](https://fcitx-im.org/wiki/Using_Fcitx_5_on_Wayland#GNOME)。独立听写悬浮窗在有 XWayland 且未指定 Qt 平台时优先使用 X11，纯 Wayland 下位置由桌面决定。
 
+#### 浏览器与 Electron 原生 Wayland
+
+Chrome、VS Code（含 Flatpak）等 Chromium/Electron 原生 Wayland 应用走 GNOME 的 `text-input-v3` 路径，由 Fcitx5 内置的 `ibusfrontend` 接管会话总线的 `org.freedesktop.IBus` 并转交给 Finput，无需切换为系统 IBus 输入法。推荐配合 `FINPUT_GNOME_PANEL=shell` 使用：既可在无 XWayland 环境下显示多行与主题自适应候选卡片，也可避免默认模式首次按需拉起 XWayland 时触发系统 `ibus-daemon --xim` 抢占 `org.freedesktop.IBus`。使用 `fcitx5 -rd` 重启 Fcitx5 后，已打开的 Chrome 或 VS Code 窗口需切走再切回一次焦点以恢复输入。
+
+Firefox（RPM 与 Flatpak）原生 Wayland 经由 GTK 输入模块连接 Fcitx5，默认客户端面板和 Shell 候选窗模式均可直接使用，无需为 Flatpak 额外开放 D-Bus 权限。
+
 ### 桌面复测
 
 1. 在 GNOME 文本编辑器和 Qt 6 文本框各输入一次 `nihao`，检查预编辑、鼠标选词、上屏和失焦隐藏。
-2. 在 Firefox、Chromium 和 VS Code 中重复测试，记录原生 Wayland 或 XWayland，以及是否使用 Flatpak。若仅个别应用失败，先检查对应的输入模块。
+2. 在 Firefox、Chrome 和 VS Code 中重复测试，记录原生 Wayland 或 XWayland，以及是否使用 Flatpak。若原生 Wayland Chrome/VS Code 仅输出英文，先运行 `finput-gnome` 检查 `org.freedesktop.IBus` 是否由 Fcitx5 接管，并在重启 Fcitx5 后重新聚焦窗口。
 3. 切换到日文输入 `nihongo` 并转换，再切换到英文。多屏环境下移动窗口并检查候选位置。
 4. 若出现异常，附上 `finput-gnome` 输出、应用名称和复现步骤。容器验证覆盖输入法组读写，无法验证真实 GNOME 窗口定位或快捷键。
 
