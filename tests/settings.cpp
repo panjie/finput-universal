@@ -13,9 +13,9 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
-#include <QListWidget>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QTreeWidget>
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
@@ -253,53 +253,49 @@ collectgarbage("collect")
   check(win.findChild<QLabel *>("StatusText") == nullptr,
         "redundant bottom status footer removed");
 
-  // Unified Words editor merges learned/assembled words into the single text box.
-  check(win.findChild<QListWidget *>() == nullptr,
-        "separate learned words list card removed");
   auto *wordsEdit = win.findChild<QPlainTextEdit *>();
-  check(wordsEdit && wordsEdit->isReadOnly(),
-        "words editor read-only until both languages load");
-  auto waitForWords = [&] {
-    for (int i = 0; i < 400 && wordsEdit->isReadOnly(); ++i) {
-      app.processEvents();
-      std::this_thread::sleep_for(std::chrono::milliseconds(10));
-    }
-    check(!wordsEdit->isReadOnly(), "words editor did not finish loading");
+  auto *wordsList = win.findChild<QTreeWidget *>("LearnedWords");
+  const bool japanese = finput::ui::isJapaneseUi(win.currentSettings().uiLanguage);
+  auto findWordButton = [&](const char *key) -> QPushButton * {
+    for (auto *button : win.findChildren<QPushButton *>())
+      if (button->text() == finput::ui::trUi(key, japanese))
+        return button;
+    return nullptr;
   };
-  waitForWords();
-  fs::remove(seed);
-  const QString mergedText = wordsEdit->toPlainText();
-  check(mergedText.contains("zh worda 自造词甲") &&
-            mergedText.contains("zh wordb 自造词乙"),
-        "loaded and merged both assembled words into unified editor");
-  check(finput::loadSettings(cfg).customWords.empty(),
-        "merging assembled words does not duplicate them into CustomWords");
+  auto *manageWords = findWordButton("ManageLearnedWords");
+  auto *reloadWords = findWordButton("LearnedWordsRefresh");
+  auto *deleteWords = findWordButton("LearnedWordsDelete");
+  check(wordsEdit && wordsList && manageWords && reloadWords && deleteWords,
+        "custom editor and learned words controls available");
+  check(!wordsList->isVisibleTo(&win) && !wordsEdit->isReadOnly(),
+        "learned words panel starts collapsed and custom editor is ready");
 
-  // Delete one assembled word and add a custom word in the same editor.
-  wordsEdit->setPlainText("zh wordb 自造词乙\nzh xinghe 星河");
-  for (int i = 0; i < 120; ++i) {
-    app.processEvents();
-    std::this_thread::sleep_for(std::chrono::milliseconds(10));
-  }
-  check(finput::loadSettings(cfg).customWords == "zh xinghe 星河",
-        "only custom word saved to CustomWords without duplicating assembled word");
-
-  // Verify deleted assembled word was removed from LevelDB while remaining one persists.
-  {
-    finput::SettingsWindow win2(cfg);
-    win2.selectPage(7);
-    auto *edit2 = win2.findChild<QPlainTextEdit *>();
-    check(edit2 != nullptr, "second window words editor present");
-    for (int i = 0; i < 400 && edit2->isReadOnly(); ++i) {
+  auto waitFor = [&](const auto &done, const char *message) {
+    for (int i = 0; i < 400 && !done(); ++i) {
       app.processEvents();
       std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
-    check(!edit2->isReadOnly(), "second window finished loading assembled words");
-    const QString reloaded = edit2->toPlainText();
-    check(!reloaded.contains("自造词甲") && reloaded.contains("zh wordb 自造词乙") &&
-              reloaded.contains("zh xinghe 星河"),
-          "deleted assembled word removed from DB and remaining + custom words kept");
-  }
+    check(done(), message);
+  };
+  manageWords->click();
+  check(wordsList->isVisibleTo(&win), "manage button opens learned words panel");
+  waitFor([&] { return reloadWords->isEnabled(); }, "learned words finished loading");
+  fs::remove(seed);
+  const auto wordA = wordsList->findItems("自造词甲", Qt::MatchExactly);
+  check(wordA.size() == 1 && wordsList->findItems("自造词乙", Qt::MatchExactly).size() == 1,
+        "both assembled words loaded into the learned words list");
+  check(wordsEdit->toPlainText().isEmpty(), "learned words stay out of the custom editor");
+
+  wordsList->setCurrentItem(wordA.front());
+  check(deleteWords->isEnabled(), "a learned word is selected for deletion");
+  deleteWords->click();
+  wordsEdit->setPlainText("zh xinghe 星河");
+  waitFor([&] { return reloadWords->isEnabled(); }, "learned words reloaded after deletion");
+  check(wordsList->findItems("自造词甲", Qt::MatchExactly).isEmpty() &&
+            wordsList->findItems("自造词乙", Qt::MatchExactly).size() == 1,
+        "deletion removed only the selected learned word from the database");
+  waitFor([&] { return finput::loadSettings(cfg).customWords == "zh xinghe 星河"; },
+          "only the custom word is stored in settings");
 
   auto boxes = win.findChildren<QCheckBox *>();
   check(boxes.size() >= 25, "expected Windows-replica toggle switches");

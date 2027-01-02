@@ -7,7 +7,6 @@
 #include <QMainWindow>
 #include <filesystem>
 #include <functional>
-#include <set>
 #include <vector>
 
 class QComboBox;
@@ -258,7 +257,7 @@ private:
   QLabel *jaFuzzyHeading = nullptr;
   QFrame *jaFuzzyCard = nullptr;
 
-  // Words page controls (unified custom + learned/assembled words editor)
+  // Custom words editor and learned words list
   QPlainTextEdit *wordsEdit = nullptr;
   QPushButton *wordsImportBtn = nullptr;
   QLabel *wordImportStatus = nullptr;
@@ -270,8 +269,6 @@ private:
   bool closeAfterWordJob = false;
   const char *learnedWordResult = nullptr;
   QTimer *wordsSaveTimer = nullptr;
-  std::set<QString> assembledWords;
-  std::set<QString> assembledOnly;
   std::vector<QString> pendingAssembledKeys;
   QProcess *wordProc = nullptr;
   struct WordTask {
@@ -280,16 +277,13 @@ private:
     std::vector<QString> keys;
   };
   std::vector<WordTask> wordTasks;
-  bool wordsLoadedOnce = false;
   bool wordsLoading = false;
-  bool wordsDirtyDuringSave = false;
   void nextWordTask();
   void wordTaskFailed();
   void stopWordProc();
   void refreshAssembledWords();
-  void mergeAssembledWords(const std::vector<QString> &keys);
+  void showLearnedWords(const std::vector<QString> &keys);
   void commitWordsDraft();
-  void flushPendingWordDeletes();
   void updateLearnedWordActions();
   void deleteSelectedLearnedWords();
   void finishLearnedWordDelete(bool success);

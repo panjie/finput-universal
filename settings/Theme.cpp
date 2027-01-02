@@ -832,7 +832,6 @@ QString trUi(std::string_view key, bool ja) {
           {"VoiceIdle30", {"30 分钟", "30 分"}},
           {"VoiceIdleNever", {"不自动释放", "解放しない"}},
           {"VoiceImport", {"本地导入…", "ローカルから読み込む…"}},
-          {"VoiceManageModels", {"管理语音模型", "音声モデルの管理"}},
           {"VoiceStatusFailed", {"无法读取语音模型状态，请重新打开设置后重试。", "音声モデルの状態を読み取れません。設定を開き直してください。"}},
           {"VoiceImportHint",
            {"从本地目录导入模型与运行库文件",
